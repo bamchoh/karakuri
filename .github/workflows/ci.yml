@@ -157,6 +157,8 @@ jobs:
             ${{ runner.temp }}/wails-dev.log
             ${{ runner.temp }}/wails-dev.err.log
           if-no-files-found: ignore
+          # e2e/.results は名前が . で始まるので、指定しないと入らない
+          include-hidden-files: true
 
       # テストが撮ったスクリーンショット（見た目を確かめるため。成功しても残す）
       - name: スクリーンショットを残す
@@ -166,6 +168,7 @@ jobs:
           name: e2e-screenshots
           path: frontend/e2e/.screenshots
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 14
 
   # Linux で、整形の検査と、競合検出を有効にしたテストを実行する。
