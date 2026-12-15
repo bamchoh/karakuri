@@ -111,16 +111,6 @@ func TestConvertValue_StringFixed(t *testing.T) {
 	}
 }
 
-func TestConvertValue_TIME_DATE(t *testing.T) {
-	// 時間・日付型は文字列のまま
-	timeTypes := []DataType{TypeTIME, TypeDATE, TypeTIME_OF_DAY, TypeDATE_AND_TIME}
-	for _, dt := range timeTypes {
-		v, err := ConvertValue("somestring", dt)
-		if err != nil || v != "somestring" {
-			t.Errorf("ConvertValue(somestring, %s) = (%v, %v)", dt, v, err)
-		}
-	}
-}
 
 func TestConvertValue_Error(t *testing.T) {
 	// 型不一致はエラー

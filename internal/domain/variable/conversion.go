@@ -77,9 +77,13 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 			return v, nil
 		}
 	case TypeTIME, TypeDATE, TypeTIME_OF_DAY, TypeDATE_AND_TIME:
-		// 時間・日付型は文字列形式で保持
+		// 時間・日付型は文字列形式で保持する。読めない文字列は断る
+		// （以前はそのまま持ち、レジスタには 0 を書いていた）
 		switch v := value.(type) {
 		case string:
+			if err := checkTimeText(v, dataType); err != nil {
+				return nil, err
+			}
 			return v, nil
 		}
 	}
@@ -683,145 +687,194 @@ func wordsToString(words []uint16) string {
 // 時間・日付型の変換関数
 // ============================================================
 
-// ParseTIME は "T#1h30m45s", "T#100ms" などをミリ秒(int32)に変換
-func ParseTIME(s string) (int32, error) {
+// stripPrefix は、先頭の型の印（"T#"・"TIME#" など。大文字と小文字は区別しない）を取り除く
+func stripPrefix(s string, prefixes ...string) (string, bool) {
 	s = strings.TrimSpace(s)
-	if !strings.HasPrefix(strings.ToUpper(s), "T#") {
-		return 0, fmt.Errorf("invalid TIME format: %s", s)
-	}
-	s = s[2:] // "T#" を削除
-
-	var totalMs int32
-	// 正規表現で h, m, s, ms を抽出（ms を m より前に置いて優先マッチさせる）
-	re := regexp.MustCompile(`(\d+(?:\.\d+)?)(ms|h|m|s|d)`)
-	matches := re.FindAllStringSubmatch(s, -1)
-	if len(matches) == 0 {
-		return 0, fmt.Errorf("invalid TIME format: %s", s)
-	}
-
-	for _, match := range matches {
-		valStr := match[1]
-		unit := match[2]
-		val, err := strconv.ParseFloat(valStr, 64)
-		if err != nil {
-			return 0, fmt.Errorf("invalid number in TIME: %s", valStr)
-		}
-
-		switch unit {
-		case "d":
-			totalMs += int32(val * 24 * 60 * 60 * 1000)
-		case "h":
-			totalMs += int32(val * 60 * 60 * 1000)
-		case "m":
-			totalMs += int32(val * 60 * 1000)
-		case "s":
-			totalMs += int32(val * 1000)
-		case "ms":
-			totalMs += int32(val)
+	upper := strings.ToUpper(s)
+	for _, p := range prefixes {
+		if strings.HasPrefix(upper, p) {
+			return s[len(p):], true
 		}
 	}
-	return totalMs, nil
+	return s, false
 }
 
-// FormatTIME はミリ秒(int32)を "T#...ms" 形式に変換
-func FormatTIME(ms int32) string {
-	if ms < 0 {
-		return fmt.Sprintf("T#%dms", ms)
+// timeUnits は TIME の単位（大きい順。この順に並んでいなければならない）
+var timeUnits = []struct {
+	name string
+	ms   int64
+}{
+	{"d", 24 * 60 * 60 * 1000},
+	{"h", 60 * 60 * 1000},
+	{"m", 60 * 1000},
+	{"s", 1000},
+	{"ms", 1},
+}
+
+// timePart は TIME の 1 つの部分（数と単位）
+var timePart = regexp.MustCompile(`^(\d+(?:\.\d+)?)(ms|d|h|m|s)_?`)
+
+// ParseTIME は "T#1h30m45s"、"T#-5s"、"TIME#100ms" などをミリ秒(int32)に変換する。
+// 単位は大きい順に 1 回ずつ（大文字も読む）、部分の間に "_" を置いてよい。小数はミリ秒に丸める。
+// 単位でない文字・int32 に収まらない値はエラー（以前は無視したり、黙ってあふれたりした）
+func ParseTIME(s string) (int32, error) {
+	orig := s
+	s, ok := stripPrefix(s, "TIME#", "T#")
+	if !ok {
+		return 0, fmt.Errorf("TIME は T#1h30m のように書いてください: %q", orig)
 	}
+	negative := false
+	if strings.HasPrefix(s, "-") {
+		negative = true
+		s = s[1:]
+	} else if strings.HasPrefix(s, "+") {
+		s = s[1:]
+	}
+	s = strings.ToLower(s)
+	if s == "" {
+		return 0, fmt.Errorf("TIME に値がありません: %q", orig)
+	}
+
+	var total float64
+	next := 0 // 次に使える単位（timeUnits の位置）
+	for s != "" {
+		m := timePart.FindStringSubmatch(s)
+		if m == nil {
+			return 0, fmt.Errorf("TIME を読めません（%q の %q）: 数と単位（d・h・m・s・ms）を並べてください", orig, s)
+		}
+		val, err := strconv.ParseFloat(m[1], 64)
+		if err != nil {
+			return 0, fmt.Errorf("TIME の数を読めません: %q", orig)
+		}
+		idx := -1
+		for i := next; i < len(timeUnits); i++ {
+			if timeUnits[i].name == m[2] {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			return 0, fmt.Errorf("TIME の単位は大きい順に 1 回ずつ書いてください: %q", orig)
+		}
+		next = idx + 1
+		total += val * float64(timeUnits[idx].ms)
+		s = s[len(m[0]):]
+	}
+
+	ms := math.Round(total)
+	if negative {
+		ms = -ms
+	}
+	if ms > math.MaxInt32 || ms < math.MinInt32 {
+		return 0, fmt.Errorf("TIME %q は範囲（T#-24d20h31m23s648ms〜T#24d20h31m23s647ms）を超えています", orig)
+	}
+	return int32(ms), nil
+}
+
+// FormatTIME はミリ秒(int32)を "T#1h30m" の形（負なら "T#-1h30m"）にする
+func FormatTIME(ms int32) string {
 	if ms == 0 {
 		return "T#0ms"
 	}
-
-	// 日、時、分、秒、ミリ秒に分解
-	days := ms / (24 * 60 * 60 * 1000)
-	ms %= 24 * 60 * 60 * 1000
-	hours := ms / (60 * 60 * 1000)
-	ms %= 60 * 60 * 1000
-	minutes := ms / (60 * 1000)
-	ms %= 60 * 1000
-	seconds := ms / 1000
-	ms %= 1000
-
-	var parts []string
-	if days > 0 {
-		parts = append(parts, fmt.Sprintf("%dd", days))
+	sign := ""
+	rest := int64(ms)
+	if rest < 0 {
+		sign = "-"
+		rest = -rest
 	}
-	if hours > 0 {
-		parts = append(parts, fmt.Sprintf("%dh", hours))
+	var b strings.Builder
+	b.WriteString("T#" + sign)
+	for _, u := range timeUnits {
+		if n := rest / u.ms; n > 0 {
+			fmt.Fprintf(&b, "%d%s", n, u.name)
+			rest %= u.ms
+		}
 	}
-	if minutes > 0 {
-		parts = append(parts, fmt.Sprintf("%dm", minutes))
-	}
-	if seconds > 0 {
-		parts = append(parts, fmt.Sprintf("%ds", seconds))
-	}
-	if ms > 0 {
-		parts = append(parts, fmt.Sprintf("%dms", ms))
-	}
-
-	return "T#" + strings.Join(parts, "")
+	return b.String()
 }
 
-// ParseDATE は "D#2024-01-01" をその日の0時0分0秒のUnix秒(uint64)に変換
+// maxDateTime は、DATE・DATE_AND_TIME の文字で書ける最後の秒（9999-12-31 23:59:59）
+const maxDateTime = 253402300799
+
+// clampDateTime は、レジスタの値（1970-01-01 からの秒）を、文字で書ける範囲に収める。
+// 範囲外の値（機器の未設定の値など）をそのまま文字にすると、読み戻せない文字になり、変数への反映が止まる
+func clampDateTime(timestamp uint64) int64 {
+	if timestamp > maxDateTime {
+		return maxDateTime
+	}
+	return int64(timestamp)
+}
+
+// ParseDATE は "D#2024-01-01"（"DATE#" も）を、その日の 0 時 0 分 0 秒の Unix 秒(uint64)に変換する（1970 年以降）
 func ParseDATE(s string) (uint64, error) {
-	s = strings.TrimSpace(s)
-	if !strings.HasPrefix(strings.ToUpper(s), "D#") {
-		return 0, fmt.Errorf("invalid DATE format: %s", s)
+	orig := s
+	s, ok := stripPrefix(s, "DATE#", "D#")
+	if !ok {
+		return 0, fmt.Errorf("DATE は D#2024-01-01 のように書いてください: %q", orig)
 	}
-	dateStr := s[2:] // "D#" を削除
-
-	t, err := time.Parse("2006-01-02", dateStr)
+	t, err := time.Parse("2006-01-02", s)
 	if err != nil {
-		return 0, fmt.Errorf("invalid DATE format: %s", s)
+		return 0, fmt.Errorf("DATE を読めません: %q", orig)
 	}
-
+	if t.Unix() < 0 {
+		return 0, fmt.Errorf("DATE は 1970-01-01 以降にしてください: %q", orig)
+	}
 	return uint64(t.Unix()), nil
 }
 
-// FormatDATE はUnix秒(uint64)を "D#2024-01-01" 形式に変換
+// FormatDATE はUnix秒(uint64)を "D#2024-01-01" 形式に変換（9999-12-31 を超える値は 9999-12-31）
 func FormatDATE(timestamp uint64) string {
-	t := time.Unix(int64(timestamp), 0).UTC()
+	t := time.Unix(clampDateTime(timestamp), 0).UTC()
 	return "D#" + t.Format("2006-01-02")
 }
 
-// ParseTIME_OF_DAY は "TOD#12:30:15" を0:00:00からのミリ秒(uint32)に変換
+// dayMs は 1 日のミリ秒
+const dayMs = 24 * 60 * 60 * 1000
+
+// ParseTIME_OF_DAY は "TOD#12:30:15"・"TOD#12:30:15.250"（"TIME_OF_DAY#" も）を 0:00:00 からのミリ秒(uint32)に変換する
 func ParseTIME_OF_DAY(s string) (uint32, error) {
-	s = strings.TrimSpace(s)
-	if !strings.HasPrefix(strings.ToUpper(s), "TOD#") {
-		return 0, fmt.Errorf("invalid TIME_OF_DAY format: %s", s)
+	orig := s
+	s, ok := stripPrefix(s, "TIME_OF_DAY#", "TOD#")
+	if !ok {
+		return 0, fmt.Errorf("TIME_OF_DAY は TOD#12:30:15 のように書いてください: %q", orig)
 	}
-	timeStr := s[4:] // "TOD#" を削除
-
-	// HH:MM:SS または HH:MM:SS.sss 形式
-	parts := strings.Split(timeStr, ":")
-	if len(parts) < 2 {
-		return 0, fmt.Errorf("invalid TIME_OF_DAY format: %s", s)
+	ms, err := parseClock(s)
+	if err != nil {
+		return 0, fmt.Errorf("TIME_OF_DAY を読めません（%v）: %q", err, orig)
 	}
-
-	hours, err := strconv.Atoi(parts[0])
-	if err != nil || hours < 0 || hours > 23 {
-		return 0, fmt.Errorf("invalid hour in TIME_OF_DAY: %s", s)
-	}
-
-	minutes, err := strconv.Atoi(parts[1])
-	if err != nil || minutes < 0 || minutes > 59 {
-		return 0, fmt.Errorf("invalid minute in TIME_OF_DAY: %s", s)
-	}
-
-	var seconds float64
-	if len(parts) >= 3 {
-		seconds, err = strconv.ParseFloat(parts[2], 64)
-		if err != nil || seconds < 0 || seconds >= 60 {
-			return 0, fmt.Errorf("invalid second in TIME_OF_DAY: %s", s)
-		}
-	}
-
-	totalMs := uint32(hours*60*60*1000 + minutes*60*1000 + int(seconds*1000))
-	return totalMs, nil
+	return uint32(ms), nil
 }
 
-// FormatTIME_OF_DAY はミリ秒(uint32)を "TOD#12:30:15" 形式に変換
+// clock は「時:分[:秒[.小数]]」
+var clock = regexp.MustCompile(`^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?$`)
+
+// parseClock は「時:分[:秒[.小数]]」を 0:00:00 からのミリ秒にする（小数で計算しないので、ずれない）
+func parseClock(s string) (int64, error) {
+	m := clock.FindStringSubmatch(s)
+	if m == nil {
+		return 0, fmt.Errorf("時:分:秒 の形ではありません")
+	}
+	h, _ := strconv.Atoi(m[1])
+	mi, _ := strconv.Atoi(m[2])
+	sec := 0
+	if m[3] != "" {
+		sec, _ = strconv.Atoi(m[3])
+	}
+	frac := 0
+	if m[4] != "" {
+		f := (m[4] + "00")[:3]
+		frac, _ = strconv.Atoi(f)
+	}
+	if h > 23 || mi > 59 || sec > 59 {
+		return 0, fmt.Errorf("時・分・秒が範囲外です")
+	}
+	return int64(h)*3600000 + int64(mi)*60000 + int64(sec)*1000 + int64(frac), nil
+}
+
+// FormatTIME_OF_DAY はミリ秒(uint32)を "TOD#12:30:15" 形式に変換する。
+// 1 日（86400000ms）以上の値（機器の未設定の値など）は、1 日で割った余りにする（読み戻せる文字にするため）
 func FormatTIME_OF_DAY(ms uint32) string {
+	ms %= dayMs
 	hours := ms / (60 * 60 * 1000)
 	ms %= 60 * 60 * 1000
 	minutes := ms / (60 * 1000)
@@ -835,40 +888,36 @@ func FormatTIME_OF_DAY(ms uint32) string {
 	return fmt.Sprintf("TOD#%02d:%02d:%02d", hours, minutes, seconds)
 }
 
-// ParseDATE_AND_TIME は "DT#2024-01-01-12:30:15" を1970-01-01 00:00:00からの秒数(uint64)に変換
+// ParseDATE_AND_TIME は "DT#2024-01-01-12:30:15"（"DATE_AND_TIME#" も）を 1970-01-01 00:00:00 からの秒数(uint64)に変換する。
+// 秒の小数は読むが、保存は秒単位
 func ParseDATE_AND_TIME(s string) (uint64, error) {
-	s = strings.TrimSpace(s)
-	if !strings.HasPrefix(strings.ToUpper(s), "DT#") {
-		return 0, fmt.Errorf("invalid DATE_AND_TIME format: %s", s)
+	orig := s
+	s, ok := stripPrefix(s, "DATE_AND_TIME#", "DT#")
+	if !ok {
+		return 0, fmt.Errorf("DATE_AND_TIME は DT#2024-01-01-12:30:15 のように書いてください: %q", orig)
 	}
-	dtStr := s[3:] // "DT#" を削除
-
-	// YYYY-MM-DD-HH:MM:SS または YYYY-MM-DD-HH:MM:SS.sss 形式
-	parts := strings.Split(dtStr, "-")
-	if len(parts) < 4 {
-		return 0, fmt.Errorf("invalid DATE_AND_TIME format: %s", s)
+	// YYYY-MM-DD-HH:MM[:SS[.sss]]
+	if len(s) < 11 || s[10] != '-' {
+		return 0, fmt.Errorf("DATE_AND_TIME を読めません: %q", orig)
 	}
-
-	dateStr := strings.Join(parts[:3], "-")
-	timeStr := parts[3]
-
-	t, err := time.Parse("2006-01-02 15:04:05", dateStr+" "+timeStr)
+	d, err := time.Parse("2006-01-02", s[:10])
 	if err != nil {
-		// ミリ秒付きの場合
-		t, err = time.Parse("2006-01-02 15:04:05.000", dateStr+" "+timeStr)
-		if err != nil {
-			return 0, fmt.Errorf("invalid DATE_AND_TIME format: %s", s)
-		}
+		return 0, fmt.Errorf("DATE_AND_TIME の日付を読めません: %q", orig)
 	}
-
-	// 秒単位のUnixタイムスタンプ
-	timestamp := uint64(t.Unix())
-	return timestamp, nil
+	ms, err := parseClock(s[11:])
+	if err != nil {
+		return 0, fmt.Errorf("DATE_AND_TIME の時刻を読めません（%v）: %q", err, orig)
+	}
+	ts := d.Unix() + ms/1000
+	if ts < 0 {
+		return 0, fmt.Errorf("DATE_AND_TIME は 1970-01-01 以降にしてください: %q", orig)
+	}
+	return uint64(ts), nil
 }
 
-// FormatDATE_AND_TIME はUnix秒(uint64)を "DT#2024-01-01-12:30:15" 形式に変換
+// FormatDATE_AND_TIME はUnix秒(uint64)を "DT#2024-01-01-12:30:15" 形式に変換（9999-12-31 23:59:59 を超える値はそこまで）
 func FormatDATE_AND_TIME(timestamp uint64) string {
-	t := time.Unix(int64(timestamp), 0).UTC()
+	t := time.Unix(clampDateTime(timestamp), 0).UTC()
 	return "DT#" + t.Format("2006-01-02-15:04:05")
 }
 
@@ -946,4 +995,20 @@ func truncateBytes(s string, maxLen int) string {
 		i--
 	}
 	return s[:i]
+}
+
+// checkTimeText は、時間・日付の型の文字列が読めるかを確かめる
+func checkTimeText(v string, dataType DataType) error {
+	var err error
+	switch dataType {
+	case TypeTIME:
+		_, err = ParseTIME(v)
+	case TypeDATE:
+		_, err = ParseDATE(v)
+	case TypeTIME_OF_DAY:
+		_, err = ParseTIME_OF_DAY(v)
+	case TypeDATE_AND_TIME:
+		_, err = ParseDATE_AND_TIME(v)
+	}
+	return err
 }

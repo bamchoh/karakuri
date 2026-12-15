@@ -2,6 +2,7 @@ package scripting
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -462,19 +463,37 @@ func (a *scriptAPI) iecObject() *goja.Object {
 	_ = o.Set("parseTime", func(s string) int64 {
 		return parse("parseTime", s, func(s string) (int64, error) { v, err := variable.ParseTIME(s); return int64(v), err })
 	})
-	_ = o.Set("formatTime", func(ms int64) string { return variable.FormatTIME(int32(ms)) })
+	// 数値が型に収まらなければエラー（以前は黙って切り詰めた。#154 HC4）
+	inRange := func(fn string, v, min, max int64) {
+		if v < min || v > max {
+			a.throw("iec.%s(%d): %d〜%d の範囲で指定してください", fn, v, min, max)
+		}
+	}
+	_ = o.Set("formatTime", func(ms int64) string {
+		inRange("formatTime", ms, math.MinInt32, math.MaxInt32)
+		return variable.FormatTIME(int32(ms))
+	})
 	_ = o.Set("parseDate", func(s string) int64 {
 		return parse("parseDate", s, func(s string) (int64, error) { v, err := variable.ParseDATE(s); return int64(v), err })
 	})
-	_ = o.Set("formatDate", func(sec int64) string { return variable.FormatDATE(uint64(sec)) })
+	_ = o.Set("formatDate", func(sec int64) string {
+		inRange("formatDate", sec, 0, math.MaxInt64)
+		return variable.FormatDATE(uint64(sec))
+	})
 	_ = o.Set("parseTimeOfDay", func(s string) int64 {
 		return parse("parseTimeOfDay", s, func(s string) (int64, error) { v, err := variable.ParseTIME_OF_DAY(s); return int64(v), err })
 	})
-	_ = o.Set("formatTimeOfDay", func(ms int64) string { return variable.FormatTIME_OF_DAY(uint32(ms)) })
+	_ = o.Set("formatTimeOfDay", func(ms int64) string {
+		inRange("formatTimeOfDay", ms, 0, 24*60*60*1000-1)
+		return variable.FormatTIME_OF_DAY(uint32(ms))
+	})
 	_ = o.Set("parseDateAndTime", func(s string) int64 {
 		return parse("parseDateAndTime", s, func(s string) (int64, error) { v, err := variable.ParseDATE_AND_TIME(s); return int64(v), err })
 	})
-	_ = o.Set("formatDateAndTime", func(sec int64) string { return variable.FormatDATE_AND_TIME(uint64(sec)) })
+	_ = o.Set("formatDateAndTime", func(sec int64) string {
+		inRange("formatDateAndTime", sec, 0, math.MaxInt64)
+		return variable.FormatDATE_AND_TIME(uint64(sec))
+	})
 	return o
 }
 
