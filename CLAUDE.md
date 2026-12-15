@@ -70,7 +70,9 @@ go build ./...
   - アプリ本体（`main.go` / `app.go`）は Wails が Linux 用のライブラリを必要とするので、Linux では `internal` だけを対象にする
 - **画面のコード（`frontend/`）は Prettier で整形する**。画面のコードを変更したら `npm run format` を実行する（整形されていないと CI が落ちる）
   - 設定は `frontend/.prettierrc.json`（改行コードは、ファイルのものをそのまま使う）。自動生成される `wailsjs/` などは `frontend/.prettierignore` で対象から外している
-- 画面の確認用テスト（Playwright）は対象外（開発サーバーと WebView2 が要る）。画面を変更したら手元で `task e2e` を実行する
+- **画面の確認用テスト（Windows）**: 開発サーバー（`wails dev`。設定フォルダは一時フォルダ）を起動して、Playwright のテストを全部流す（5 分ほど。e2e のジョブ）。失敗したときの記録（スクリーンショット・トレース・開発サーバーのログ）は Artifacts の `e2e-results`、テストが撮ったスクリーンショットは `e2e-screenshots`
+  - 実機のシリアルのテスト（`KARAKURI_SERIAL_PAIR`）と README のスクリーンショット（`README_SCREENSHOT`）は飛ばす
+  - 画面を変更したら、手元でも該当するテストを `task e2e` で流す（CI を待たずに確かめるため）
 
 ### 画面の単体テスト（Vitest）
 
