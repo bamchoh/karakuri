@@ -4,13 +4,13 @@ import { CreateVariable } from "../../wailsjs/go/main/App";
 import { application } from "../../wailsjs/go/models";
 import { DataTypeFields } from "./DataTypeFields";
 import { useEscapeKey } from "./useEscapeKey";
+import { parseScalarInput } from "../utils/valueInput";
 import {
   buildDataTypeFromForm,
   DataTypeFormValue,
   defaultDataTypeForm,
   generateDefaultForType,
   getDefaultValue,
-  parseValue,
 } from "./variableTypes";
 
 export interface AddVariableDialogHandle {
@@ -34,6 +34,8 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
     const [type, setType] = useState<DataTypeFormValue>(defaultDataTypeForm);
     // スカラー型の初期値（空欄ならデータ型の既定値）
     const [initialValue, setInitialValue] = useState("");
+    // 追加できなかった理由（ダイアログの中に出す）
+    const [error, setError] = useState("");
 
     const isOpenRef = useRef(isOpen);
     isOpenRef.current = isOpen;
@@ -50,14 +52,26 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
       try {
         const dataType = buildDataTypeFromForm(type);
         // 配列と構造体は既定値で作る。スカラーは入力された初期値を使う
-        const value =
-          type.category === "scalar"
-            ? parseValue(initialValue || getDefaultValue(dataType), dataType)
-            : generateDefaultForType(dataType, structTypes);
+        // （読めない初期値は、黙って既定値などに変えずに断る。#154 U2）
+        let value: unknown = generateDefaultForType(dataType, structTypes);
+        if (type.category === "scalar") {
+          const parsed = parseScalarInput(
+            initialValue.trim() === ""
+              ? getDefaultValue(dataType)
+              : initialValue,
+            dataType,
+          );
+          if (!parsed.ok) {
+            setError("初期値: " + parsed.error);
+            return;
+          }
+          value = parsed.value;
+        }
 
         await CreateVariable(name.trim(), dataType, value);
         await onChanged();
         setIsOpen(false);
+        setError("");
         setName("");
         setInitialValue("");
         // バイト長だけは、次に追加するときのために残す
@@ -66,8 +80,7 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
           stringLength: prev.stringLength,
         }));
       } catch (e) {
-        console.error("Failed to create variable:", e);
-        alert("変数の作成に失敗しました: " + e);
+        setError("変数の作成に失敗しました: " + e);
       }
     };
 
@@ -108,6 +121,7 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
               }
             />
           </div>
+          {error && <div className="error-message">{error}</div>}
           <div className="dialog-buttons">
             <button onClick={() => setIsOpen(false)} className="btn-secondary">
               キャンセル

@@ -78,7 +78,7 @@ go build ./...
 
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
-- 対象: `utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）
+- 対象: `utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -490,6 +490,7 @@ frontend/src/
   - OPC UA サーバーが起動中の場合はノード再構築のため `OnNodePublishingUpdated()` を呼び出す
   - バックエンド: `VariableStore.UpdateMetadata()` → `PLCService.UpdateVariable()` → `App.UpdateVariable()`
 - **値編集ダイアログ**:
+  - 入力中は文字のまま持ち、「更新」を押したときに `finalizeValue()`（`utils/valueInput.ts`）で型に合わせて読む。読めない入力は書かずに、場所（`[2].speed`）と理由をダイアログの中に出す（以前は 1 文字ごとに読み直して、`-5` が 5、`abc` が 0 になった。#154 U1）。変数追加の初期値も同じ読み方（#154 U2）
   - 再帰的エディタで複雑なデータ構造に対応
   - 構造体配列要素は折りたたみ可能（`StructArrayElementEditor`）
   - 数値入力は10進、16進（0x）、2進（0b）対応
