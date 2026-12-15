@@ -507,6 +507,14 @@ button:disabled {
   position: relative;
 }
 
+/* ラベルの高さを決めておく（行の高さを既定のままにすると、文字ごとに使われるフォントで高さが変わり、
+   日本語のフォントが少ない PC では、漢字だけのラベルが 2〜3px 下に出た） */
+.register-controls .form-group label {
+  height: 1.25rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
 /* 入力欄（input）と選択欄（select）の高さをそろえる（そのままだと、ブラウザの既定で 2px ほど違う） */
 .register-controls .form-group input,
 .register-controls .form-group select {
