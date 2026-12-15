@@ -130,8 +130,8 @@ func (s *RTUServer) processNextRequest() {
 
 	// リクエストを処理
 	response := s.processor.Process(req)
-	if response == nil {
-		// UnitIDが無効な場合は応答しない
+	if response == nil || req.UnitID == BroadcastUnitID {
+		// UnitIDが無効な場合と、ブロードキャストには応答しない
 		return
 	}
 

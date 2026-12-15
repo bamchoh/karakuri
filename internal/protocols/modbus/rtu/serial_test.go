@@ -632,3 +632,27 @@ func TestASCIIServer_StopAndRestart(t *testing.T) {
 	second.feed(BuildASCIIFrame(unhex(t, "01 03 00 00 00 01")))
 	expectASCIIResponse(t, second, "01 03 02 00 00")
 }
+
+// UnitID 0（ブロードキャスト）の書き込みは、処理するが応答しない（Modbus over Serial Line 2.1。#154 PS1）。
+// 応答すると、バスにつながったほかの局の応答とぶつかる
+func TestRTUServer_BroadcastGetsNoResponse(t *testing.T) {
+	_, line := startRTU(t, 9600, newMemHandler())
+	p := line.port(t)
+
+	p.feed(rtuFrame(t, "00 06 00 10 12 34"))
+	p.expectNoWrite(t, 200*time.Millisecond)
+
+	p.feed(rtuFrame(t, "01 03 00 10 00 01"))
+	expectRTUResponse(t, p, "01 03 02 12 34")
+}
+
+func TestASCIIServer_BroadcastGetsNoResponse(t *testing.T) {
+	_, line := startASCII(t, newMemHandler())
+	p := line.port(t)
+
+	p.feed(BuildASCIIFrame(unhex(t, "00 06 00 10 56 78")))
+	p.expectNoWrite(t, 200*time.Millisecond)
+
+	p.feed(BuildASCIIFrame(unhex(t, "01 03 00 10 00 01")))
+	expectASCIIResponse(t, p, "01 03 02 56 78")
+}

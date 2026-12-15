@@ -130,8 +130,8 @@ func (s *ASCIIServer) processNextRequest() {
 
 	// リクエストを処理（UnitID が無効な場合は応答しない）
 	response := s.processor.ProcessASCII(req)
-	if response == nil {
-		return
+	if response == nil || req.UnitID == BroadcastUnitID {
+		return // ブロードキャストは、処理するが応答しない
 	}
 
 	// レスポンスを送信
