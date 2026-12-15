@@ -1,8 +1,8 @@
 name: CI
 
 # Pull Request と main への push で、ビルドとテストを実行する。
-# 画面のテストのうち、単体テスト（Vitest）は実行する。
-# 画面を操作する確認用テスト（Playwright）は、開発サーバーと WebView2 が要るので対象外（手元で task e2e を実行する）。
+# 画面のテストは、単体テスト（Vitest）と、画面を操作する確認用テスト（Playwright）の両方を実行する。
+# Playwright は、Windows の実行環境で開発サーバー（wails dev。WebView2 は実行環境に入っている）を起動して流す（e2e のジョブ）。
 
 on:
   pull_request:
@@ -65,6 +65,111 @@ jobs:
       # 遅くなる作りに戻っていないかは、ふだんのテストが回数で確かめる（variable_datastore_scaling_test.go）
       - name: ベンチマーク（1 回ずつ）
         run: go test -count=1 -run '^$' -bench . -benchtime=1x ./internal/...
+
+  # 画面の確認用テスト（Playwright）。手元の task e2e と同じく、開発サーバー（wails dev）を起動し、ブラウザから画面を操作する。
+  # Go 側の API とプロトコルの実装も通るので、画面とホストのつながりを確かめられる。ほかのジョブと並べて動かす
+  e2e:
+    name: 画面の確認用テスト（Windows, Playwright）
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # go.mod と同じバージョンの Wails を入れる（release.yml と同じ）
+      - name: Wails を入れる
+        shell: bash
+        run: |
+          wails_version=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+          go install "github.com/wailsapp/wails/v2/cmd/wails@$wails_version"
+
+      - name: 画面の依存パッケージを入れる
+        working-directory: frontend
+        run: npm ci
+
+      # package.json で固定した Playwright に対応する Chromium
+      - name: Playwright の Chromium を入れる
+        working-directory: frontend
+        run: npx playwright install chromium
+
+      # 開発サーバーを起動し、応答したらテストを流す。
+      # テストはアプリの状態と設定を消すので、設定フォルダは一時フォルダにする。
+      # 起動とテストは 1 つのステップにする（Windows の実行環境は、ステップが終わるとその中で起動したプロセスを止める。
+      # ステップを分けたら、テストの前に開発サーバーが止まっていた）。
+      # 最初の起動は Go のビルドがあるので時間がかかる。Vite の起動を待つ時間も、既定（10 秒）より長くする
+      - name: 画面の確認用テスト
+        shell: pwsh
+        run: |
+          $env:KARAKURI_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'karakuri-e2e-config'
+          $log = Join-Path $env:RUNNER_TEMP 'wails-dev.log'
+          $err = Join-Path $env:RUNNER_TEMP 'wails-dev.err.log'
+          $p = Start-Process wails -PassThru -WorkingDirectory $env:GITHUB_WORKSPACE `
+            -ArgumentList 'dev', '-m', '-nosyncgomod', '-noreload', '-nogorebuild', '-nocolour', '-viteservertimeout', '120' `
+            -RedirectStandardOutput $log -RedirectStandardError $err
+          $ready = $false
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          while (-not $ready -and $sw.Elapsed.TotalMinutes -lt 10) {
+            if ($p.HasExited) {
+              Get-Content $log, $err
+              throw "開発サーバーが終了しました（終了コード $($p.ExitCode)）"
+            }
+            try {
+              Invoke-WebRequest -UseBasicParsing http://localhost:34115 -TimeoutSec 5 | Out-Null
+              $ready = $true
+            } catch {
+              Start-Sleep -Seconds 3
+            }
+          }
+          if (-not $ready) {
+            Get-Content $log, $err
+            throw '開発サーバーが 10 分たっても応答しません'
+          }
+          Write-Host "開発サーバーが応答しました（$([int]$sw.Elapsed.TotalSeconds) 秒）"
+
+          Push-Location frontend
+          npx playwright test
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($p.HasExited) {
+            Write-Host "開発サーバーがテストの途中で終了していました（終了コード $($p.ExitCode)）"
+            $code = 1
+          }
+          taskkill /T /F /PID $p.Id | Out-Null
+          exit $code
+
+      # 失敗したときの記録（スクリーンショット・トレース）と、開発サーバーのログ
+      - name: 失敗したときの記録を残す
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: |
+            frontend/e2e/.results
+            ${{ runner.temp }}/wails-dev.log
+            ${{ runner.temp }}/wails-dev.err.log
+          if-no-files-found: ignore
+          # e2e/.results は名前が . で始まるので、指定しないと入らない
+          include-hidden-files: true
+
+      # テストが撮ったスクリーンショット（見た目を確かめるため。成功しても残す）
+      - name: スクリーンショットを残す
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots
+          path: frontend/e2e/.screenshots
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 14
 
   # Linux で、整形の検査と、競合検出を有効にしたテストを実行する。
   # Windows の実行環境は改行を CRLF に変えるので、gofmt の検査はこちらで行う

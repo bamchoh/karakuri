@@ -379,12 +379,20 @@ test("プロトコルの名前が長くても、一覧の行は 1 行で、接�
       (el) => el.scrollWidth > el.clientWidth || el.clientWidth === 0,
     );
     expect(clipped, `${name} の名前が見えない`).toBe(false);
-    // バッジは折り返さない（1 行の高さ）。入りきらない分は省略され、マウスを載せると全部が出る
-    const lines = await badge.evaluate((el) => {
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 16;
-      return Math.round(el.getBoundingClientRect().height / lh);
+    // バッジは折り返さない（1 行の高さ）。入りきらない分は省略され、マウスを載せると全部が出る。
+    // 同じ文字を折り返さずに並べた複製と、高さを比べる（行の高さはフォントで変わるので、数値で決めない）
+    const wrapped = await badge.evaluate((el) => {
+      const probe = el.cloneNode(true) as HTMLElement;
+      probe.style.whiteSpace = "nowrap";
+      probe.style.position = "absolute";
+      probe.style.width = "max-content";
+      probe.style.visibility = "hidden";
+      el.parentElement!.appendChild(probe);
+      const oneLine = probe.getBoundingClientRect().height;
+      probe.remove();
+      return el.getBoundingClientRect().height > oneLine + 1;
     });
-    expect(lines, `${name} のバッジが折り返している`).toBeLessThanOrEqual(1);
+    expect(wrapped, `${name} のバッジが折り返している`).toBe(false);
     await expect(badge).toHaveAttribute("title", /.+/);
   }
   await shot(page, "client-list-long-protocol");
