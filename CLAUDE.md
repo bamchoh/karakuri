@@ -654,6 +654,12 @@ JavaScript（goja）でPLC動作を記述。
   - それより大きい・小さい値と、小数のある値（1.7）は、エラーにする（以前は黙って切り詰めていて、INT に 70000 を書くと 4464 になった）
   - LINT / ULINT は、10 進の文字列も受け付ける（JSON の数値で桁を落とさないため）
 - **REAL**: float32 に収まらない値はエラー（以前は +Inf になった）
+- **TIME / DATE / TIME_OF_DAY / DATE_AND_TIME**: 読めない文字列はエラー（以前はそのまま持ち、レジスタには 0 を書いた。#154 HC6）。読み方は `ParseTIME()` など
+  - TIME: `T#` か `TIME#`（大文字・小文字どちらも）、符号（`T#-5s`）、単位（d・h・m・s・ms。大文字も）を大きい順に 1 回ずつ、間に `_` を置いてよい。小数はミリ秒に丸める。int32 に収まらない値（`T#25d`）・単位でない文字はエラー（以前は符号を落とし、あふれ、余分な文字を無視した。#154 HC4）
+  - TIME_OF_DAY / DATE_AND_TIME の時刻は `時:分[:秒[.小数 3 桁まで]]`。小数を浮動小数点で計算しない（以前は 0.6% の値が 1ms ずれた。#154 HC5）。余分な文字はエラー。DATE / DATE_AND_TIME は 1970 年以降。長い書き方（`TIME_OF_DAY#`・`DATE#`・`DATE_AND_TIME#`）も読む
+  - レジスタの値を文字にするときは、どの値でも読み戻せる文字にする（TIME_OF_DAY は 1 日で割った余り、DATE / DATE_AND_TIME は 9999-12-31 23:59:59 まで）。読み戻せない文字にすると、変数への反映が止まる
+  - スクリプトの `iec.format*()` は、型に収まらない数をエラーにする
+  - テスト: `time_conversion_test.go`
 - **STRING[n]**: n バイトを超えたら切る。複数バイトの文字（日本語など）の途中では切らない（n バイトより短くなることがある。以前は途中で切って、正しくない UTF-8 になった）
 - **変数の作成**: 初期値を指定したのに変換できなければ、エラーにする（初期値がなければ既定値。以前は、変換できない初期値も黙って既定値にしていた）
 - テスト: `conversion_test.go` の `TestConvertValue_IntegerRange` / `TestConvertValue_RealRange` / `TestConvertValue_RangeInsideStructAndArray`
