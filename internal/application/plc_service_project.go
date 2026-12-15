@@ -1,6 +1,8 @@
 package application
 
 import (
+	"fmt"
+	"sort"
 	"time"
 
 	"karakuri/internal/domain/protocol"
@@ -50,6 +52,7 @@ func (s *PLCService) ExportProject() *ProjectDataDTO {
 
 	// スクリプトを取得
 	scripts := make([]*ScriptDTO, 0, len(s.scripts))
+	order := make(map[string]int, len(s.scripts))
 	for _, sc := range s.scripts {
 		scripts = append(scripts, &ScriptDTO{
 			ID:         sc.ID,
@@ -58,7 +61,10 @@ func (s *PLCService) ExportProject() *ProjectDataDTO {
 			IntervalMs: int(sc.Interval.Milliseconds()),
 			IsRunning:  false,
 		})
+		order[sc.ID] = sc.Order
 	}
+	// 画面の並び順のまま保存する（読み込むと、ファイルの順に並ぶ。order はファイルに書かない）
+	sort.SliceStable(scripts, func(i, j int) bool { return order[scripts[i].ID] < order[scripts[j].ID] })
 
 	// モニタリング項目を取得
 	monitoringItems := make([]*MonitoringItemDTO, 0, len(s.monitoringItems))
@@ -67,7 +73,8 @@ func (s *PLCService) ExportProject() *ProjectDataDTO {
 	}
 
 	// 構造体型定義を取得
-	allStructTypes := s.variableStore.GetAllStructTypes()
+	// 使われる型を先に並べる（読み込みは順に頼らないが、ファイルとして素直に読めるように）
+	allStructTypes := sortStructTypesByDependency(s.variableStore.GetAllStructTypes())
 	structTypeDTOs := make([]StructTypeDTO, len(allStructTypes))
 	for i, st := range allStructTypes {
 		structTypeDTOs[i] = structTypeToDTO(st)
@@ -75,6 +82,7 @@ func (s *PLCService) ExportProject() *ProjectDataDTO {
 
 	// 変数を取得（s.mu.RLock() 保持中のため variableToDTO は使わず直接構築）
 	vars := s.variableStore.GetAllVariables()
+	sort.Slice(vars, func(i, j int) bool { return vars[i].Name < vars[j].Name })
 	variableDTOs := make([]*VariableDTO, 0, len(vars))
 	for _, v := range vars {
 		mappings := s.variableStore.GetMappings(v.ID)
@@ -137,6 +145,11 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// 読み込めないファイルは、いまの状態を何も変えずに断る（先に消してから途中で止まると、作業が失われる）
+	if err := s.checkProjectServers(data); err != nil {
+		return err
+	}
+
 	// 実行中のスクリプトを全て停止
 	if s.scriptEngine != nil {
 		for _, id := range s.scriptEngine.GetRunningScripts() {
@@ -160,9 +173,14 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 	// 変数ストアをクリア（構造体型・変数・マッピング・公開設定をリセット）
 	s.variableStore.ClearAll()
 
-	// 構造体型を復元（変数より先に復元する必要がある）
-	if data.StructTypes != nil {
-		for _, stDTO := range data.StructTypes {
+	// 構造体型を復元（変数より先に復元する必要がある）。
+	// ほかの構造体型を使う型は、使われる型を登録してからでないと作れない。ファイルの順に頼らず、
+	// 登録できるものがなくなるまでくり返す（以前は 1 回だけ順に読み、まだない型を使う型と、その変数を黙って捨てた）
+	pending := append([]StructTypeDTO(nil), data.StructTypes...)
+	for len(pending) > 0 {
+		var rest []StructTypeDTO
+		var lastErr = map[string]error{}
+		for _, stDTO := range pending {
 			fields := make([]variable.StructField, len(stDTO.Fields))
 			for i, f := range stDTO.Fields {
 				fields[i] = variable.StructField{
@@ -172,10 +190,19 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 			}
 			st, err := variable.NewStructTypeDef(stDTO.Name, fields, s.variableStore.TypeResolver())
 			if err != nil {
+				rest = append(rest, stDTO)
+				lastErr[stDTO.Name] = err
 				continue
 			}
 			s.variableStore.RegisterStructType(st)
 		}
+		if len(rest) == len(pending) {
+			for _, stDTO := range rest {
+				s.appLog.Warnf(logSourceProject, "構造体型 %s を読み込めないので、読み飛ばしました（%v）", stDTO.Name, lastErr[stDTO.Name])
+			}
+			break
+		}
+		pending = rest
 	}
 
 	// 変数を復元（構造体型復元後・サーバー復元前）。
@@ -185,6 +212,7 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 		for _, dto := range data.Variables {
 			v, err := s.variableStore.CreateVariable(dto.Name, variable.DataType(dto.DataType), dto.Value)
 			if err != nil {
+				s.appLog.Warnf(logSourceProject, "変数 %s（%s）を読み込めないので、読み飛ばしました（%v）", dto.Name, dto.DataType, err)
 				continue
 			}
 			if dto.ID != "" {
@@ -281,4 +309,64 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 	go s.emitScriptsChanged()
 
 	return nil
+}
+
+// checkProjectServers は、ファイルのサーバーを、この版で作れるかを確かめる（何も変えない。s.mu を持って呼ぶ）
+func (s *PLCService) checkProjectServers(data *ProjectDataDTO) error {
+	seen := map[string]bool{}
+	for _, snap := range data.Servers {
+		if _, ok := s.factories[protocol.ProtocolType(snap.ProtocolType)]; !ok {
+			return fmt.Errorf("この版の Karakuri が知らないプロトコルのサーバーがあります: %s（新しい版で保存したファイルかもしれません）", snap.ProtocolType)
+		}
+		if seen[snap.ProtocolType] {
+			return fmt.Errorf("同じプロトコルのサーバーが 2 つあります: %s", snap.ProtocolType)
+		}
+		seen[snap.ProtocolType] = true
+	}
+	return nil
+}
+
+// sortStructTypesByDependency は、構造体型を、使われる型が先に来る順に並べる（同じ段は名前の順）
+func sortStructTypesByDependency(types []*variable.StructTypeDef) []*variable.StructTypeDef {
+	byName := make(map[string]*variable.StructTypeDef, len(types))
+	names := make([]string, 0, len(types))
+	for _, st := range types {
+		byName[st.Name] = st
+		names = append(names, st.Name)
+	}
+	sort.Strings(names)
+
+	out := make([]*variable.StructTypeDef, 0, len(types))
+	done := map[string]bool{}
+	var visit func(name string)
+	visit = func(name string) {
+		st, ok := byName[name]
+		if !ok || done[name] {
+			return
+		}
+		done[name] = true // 循環していても止まるように、先に印を付ける
+		for _, f := range st.Fields {
+			visit(string(structOf(f.DataType)))
+		}
+		out = append(out, st)
+	}
+	for _, n := range names {
+		visit(n)
+	}
+	return out
+}
+
+// structOf は、型（配列なら要素の型）が構造体型ならその名前を、そうでなければ空を返す
+func structOf(dt variable.DataType) variable.DataType {
+	for dt.IsArrayType() {
+		elem, _, err := variable.ParseArrayType(dt)
+		if err != nil {
+			return ""
+		}
+		dt = elem
+	}
+	if dt.IsStructType() {
+		return dt
+	}
+	return ""
 }

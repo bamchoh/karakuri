@@ -182,11 +182,21 @@ func (s *VariableStore) DeleteStructType(name string) error {
 		return fmt.Errorf("struct type %s not found", name)
 	}
 
-	// 使用中の変数がないかチェック
-	dt := DataType(name)
+	// 使っている変数・構造体型がないかを確かめる。配列の要素・ほかの構造体のフィールドとして使うものも数える
+	// （以前は、変数の型が名前と同じときだけ断っていて、消したあとその変数に書けなくなった）
 	for _, v := range s.variables {
-		if v.DataType == dt {
-			return fmt.Errorf("struct type %s is in use by variable %s", name, v.Name)
+		if s.dependsOnStruct(v.DataType, name, nil) {
+			return fmt.Errorf("構造体型 %s は変数 %s が使っているので、削除できません", name, v.Name)
+		}
+	}
+	for otherName, st := range s.structTypes {
+		if otherName == name {
+			continue
+		}
+		for _, f := range st.Fields {
+			if s.dependsOnStruct(f.DataType, name, nil) {
+				return fmt.Errorf("構造体型 %s は構造体型 %s が使っているので、削除できません", name, otherName)
+			}
 		}
 	}
 
