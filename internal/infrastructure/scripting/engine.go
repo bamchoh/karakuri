@@ -92,6 +92,20 @@ type runningScript struct {
 	vm     *goja.Runtime
 }
 
+// stop は周期実行を止め、実行中のコードも打ち切る。
+// 取り消しだけでは、実行中のコード（無限ループなど）は終わるまで動き続けるので、VM に割り込む
+// （Go の関数の呼び出しの中なら、そこから戻った時点で止まる）
+func (rs *runningScript) stop() {
+	rs.cancel()
+	rs.vm.Interrupt(errScriptStopped)
+}
+
+// errScriptStopped は、停止したときに実行中のコードへ割り込む理由
+var errScriptStopped = fmt.Errorf("スクリプトを停止しました")
+
+// runOnceTimeout は「1 回実行」の時間の上限（無限ループでも戻ってくるように。テストで短くする）
+var runOnceTimeout = 10 * time.Second
+
 // NewScriptEngine は新しいスクリプトエンジンを作成する
 func NewScriptEngine(varStore *variable.VariableStore) *ScriptEngine {
 	return &ScriptEngine{
@@ -258,9 +272,14 @@ func (e *ScriptEngine) startScript(s *script.Script) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
+	// 周期が 0 以下だと、周期実行のタイマーを作れない（作ろうとするとゴルーチンの中で panic して、アプリが落ちる）
+	if s.Interval <= 0 {
+		return fmt.Errorf("周期は 1ms 以上にしてください（%v）", s.Interval)
+	}
+
 	// 既に実行中の場合は停止
 	if existing, ok := e.scripts[s.ID]; ok {
-		existing.cancel()
+		existing.stop()
 		delete(e.scripts, s.ID)
 	}
 
@@ -363,7 +382,7 @@ func (e *ScriptEngine) StopScript(scriptID string) error {
 		return fmt.Errorf("script not found: %s", scriptID)
 	}
 
-	rs.cancel()
+	rs.stop()
 	delete(e.scripts, scriptID)
 	return nil
 }
@@ -374,7 +393,7 @@ func (e *ScriptEngine) StopAll() {
 	defer e.mu.Unlock()
 
 	for id, rs := range e.scripts {
-		rs.cancel()
+		rs.stop()
 		delete(e.scripts, id)
 	}
 }
@@ -449,7 +468,12 @@ func (e *ScriptEngine) runOnce(code string) (result any, err error) {
 		program = wrapped
 	}
 
-	value, err := e.createVM("", OnceScriptName).RunProgram(program)
+	vm := e.createVM("", OnceScriptName)
+	timer := time.AfterFunc(runOnceTimeout, func() {
+		vm.Interrupt(fmt.Errorf("%v たっても終わらないので打ち切りました", runOnceTimeout))
+	})
+	defer timer.Stop()
+	value, err := vm.RunProgram(program)
 	if err != nil {
 		return nil, err
 	}

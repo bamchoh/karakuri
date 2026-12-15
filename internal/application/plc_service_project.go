@@ -248,11 +248,17 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 		s.nextOrder = 0
 		s.scripts = make(map[string]*script.Script)
 		for _, dto := range data.Scripts {
+			interval := time.Duration(dto.IntervalMs) * time.Millisecond
+			if checkScriptInterval(dto.IntervalMs) != nil {
+				// 手で直したファイルなどで周期が 0 以下なら、既定の周期にする（そのまま開始するとアプリが落ちていた）
+				interval = defaultScriptInterval
+				s.scriptLog(dto.ID, dto.Name).Warnf("スクリプトの周期（%d ms）が使えないので、%v にしました", dto.IntervalMs, defaultScriptInterval)
+			}
 			sc := script.NewScript(
 				dto.ID,
 				dto.Name,
 				dto.Code,
-				time.Duration(dto.IntervalMs)*time.Millisecond,
+				interval,
 				s.nextOrder,
 			)
 			s.scripts[dto.ID] = sc

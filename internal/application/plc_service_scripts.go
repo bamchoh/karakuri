@@ -14,8 +14,22 @@ import (
 
 // === スクリプト管理 ===
 
+// defaultScriptInterval は、プロジェクトファイルの周期が使えない（0 以下）ときに使う周期
+const defaultScriptInterval = time.Second
+
+// checkScriptInterval は周期を確かめる（0 以下では周期実行のタイマーを作れない）
+func checkScriptInterval(intervalMs int) error {
+	if intervalMs <= 0 {
+		return fmt.Errorf("周期は 1ms 以上にしてください（%d ms）", intervalMs)
+	}
+	return nil
+}
+
 // CreateScript は新しいスクリプトを作成する
 func (s *PLCService) CreateScript(name, code string, intervalMs int) (*ScriptDTO, error) {
+	if err := checkScriptInterval(intervalMs); err != nil {
+		return nil, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -31,6 +45,9 @@ func (s *PLCService) CreateScript(name, code string, intervalMs int) (*ScriptDTO
 
 // UpdateScript はスクリプトを更新する
 func (s *PLCService) UpdateScript(id, name, code string, intervalMs int) error {
+	if err := checkScriptInterval(intervalMs); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
