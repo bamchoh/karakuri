@@ -169,62 +169,6 @@ export const parseValue = (input: string, dataType: string): any => {
   }
 };
 
-// 文字列として保持されているREAL/LREAL値を数値に変換
-export const coerceFloatIfNeeded = (value: any, dataType: string): any => {
-  if (
-    (dataType === "REAL" || dataType === "LREAL") &&
-    typeof value === "string"
-  ) {
-    const f = parseFloat(value);
-    return isNaN(f) ? 0 : f;
-  }
-  return value;
-};
-
-// 数値入力のパース（接頭辞で自動判定）
-export const parseNumericInput = (input: string): number => {
-  const trimmed = input.trim();
-  if (trimmed.startsWith("0x") || trimmed.startsWith("0X")) {
-    return parseInt(trimmed, 16);
-  }
-  if (trimmed.startsWith("0b") || trimmed.startsWith("0B")) {
-    return parseInt(trimmed.slice(2), 2);
-  }
-  return parseFloat(trimmed) || 0;
-};
-
-// 64ビット整数入力のパース（BigInt使用、精度損失なし）
-// 10進・16進（0x）・2進（0b）の入力に対応し、正規化された10進文字列を返す
-export const parseBigIntInput = (
-  input: string,
-  dataType: string,
-): string | null => {
-  const trimmed = input.trim();
-  if (trimmed === "" || trimmed === "-") return null;
-  try {
-    const bigVal =
-      trimmed.startsWith("0x") ||
-      trimmed.startsWith("0X") ||
-      trimmed.startsWith("0b") ||
-      trimmed.startsWith("0B")
-        ? BigInt(trimmed)
-        : BigInt(trimmed);
-    if (dataType === "LINT") {
-      const min = BigInt("-9223372036854775808");
-      const max = BigInt("9223372036854775807");
-      const clamped = bigVal < min ? min : bigVal > max ? max : bigVal;
-      return clamped.toString(10);
-    } else {
-      // ULINT
-      const max = BigInt("18446744073709551615");
-      const clamped = bigVal < 0n ? 0n : bigVal > max ? max : bigVal;
-      return clamped.toString(10);
-    }
-  } catch {
-    return null;
-  }
-};
-
 // 数値フォーマット
 export const formatNumeric = (
   value: number,

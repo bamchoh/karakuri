@@ -14,14 +14,12 @@ import { application } from "../../wailsjs/go/models";
 import { StructArrayElementEditor } from "./StructArrayElementEditor";
 import { useEscapeKey } from "./useEscapeKey";
 import {
-  coerceFloatIfNeeded,
   FlatRow,
   isArrayType,
   isStructType,
   parseArrayTypeFE,
-  parseBigIntInput,
-  parseNumericInput,
 } from "./variableTypes";
+import { finalizeValue } from "../utils/valueInput";
 
 export interface ValueEditDialogHandle {
   // 変数一覧の行の値を編集する。見出し行（構造体・配列）なら変数全体を編集する
@@ -45,6 +43,8 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
     // 行単位で編集しているときの行（変数全体を編集しているときは null）
     const [editingRow, setEditingRow] = useState<FlatRow | null>(null);
     const [editData, setEditData] = useState<any>(null);
+    // 読めない入力があったときの理由（ダイアログの中に出す）
+    const [error, setError] = useState("");
     const editDialogRef = useRef<HTMLDivElement>(null);
 
     // 編集ダイアログを開く（行単位）
@@ -57,6 +57,7 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
         setEditData(v.value);
       }
       setEditingRow(null);
+      setError("");
 
       setIsOpen(true);
     };
@@ -73,6 +74,7 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
       setEditData(
         row.value != null ? JSON.parse(JSON.stringify(row.value)) : row.value,
       );
+      setError("");
 
       setIsOpen(true);
     };
@@ -102,20 +104,25 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
     // 行単位の値更新
     const handleUpdateRow = async () => {
       if (!editingVariable) return;
+      // 入力中の文字を型に合わせて読む。読めなければ書かずに理由を出す
+      const dataType = editingRow
+        ? editingRow.dataType
+        : editingVariable.dataType;
+      const parsed = finalizeValue(editData, dataType, structTypes);
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
       try {
         if (editingRow && editingRow.valuePath.length > 0) {
           // フィールドパス（配列の添字は外部インデックス）を使って部分更新
           await UpdateVariableFieldValue(
             editingVariable.id,
             editingRow.fieldPath,
-            coerceFloatIfNeeded(editData, editingRow.dataType),
+            parsed.value,
           );
         } else {
-          const dataType = editingVariable.dataType;
-          await UpdateVariableValue(
-            editingVariable.id,
-            coerceFloatIfNeeded(editData, dataType),
-          );
+          await UpdateVariableValue(editingVariable.id, parsed.value);
         }
         await onChanged();
         setIsOpen(false);
@@ -123,8 +130,7 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
         setEditingRow(null);
         setEditData(null);
       } catch (e) {
-        console.error("Failed to update variable:", e);
-        alert("変数の更新に失敗しました: " + e);
+        setError("変数の更新に失敗しました: " + e);
       }
     };
 
@@ -178,16 +184,10 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
             type="text"
             value={String(value ?? "0")}
             onChange={(e) => {
-              // 入力中は文字列のまま保持（確定時に正規化）
+              // 入力中は文字列のまま保持（更新を押したときに読む）
               onChange(e.target.value);
             }}
             onFocus={(e) => e.target.select()}
-            onBlur={(e) => {
-              const normalized = parseBigIntInput(e.target.value, dataType);
-              if (normalized !== null) {
-                onChange(normalized);
-              }
-            }}
             placeholder={placeholder}
           />
         );
@@ -204,10 +204,6 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
               onChange(e.target.value);
             }}
             onFocus={(e) => e.target.select()}
-            onBlur={(e) => {
-              const parsed = parseFloat(e.target.value);
-              onChange(isNaN(parsed) ? 0 : parsed);
-            }}
             placeholder="例: 3.14"
           />
         );
@@ -243,18 +239,10 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
           type="text"
           value={value ?? 0}
           onChange={(e) => {
-            const parsed = parseNumericInput(e.target.value);
-            if (!isNaN(parsed)) {
-              onChange(parsed);
-            }
+            // 入力中は文字列のまま保持する（"-" や "0x" の途中で 0 にしない。更新を押したときに読む）
+            onChange(e.target.value);
           }}
           onFocus={(e) => e.target.select()}
-          onBlur={(e) => {
-            const parsed = parseNumericInput(e.target.value);
-            if (!isNaN(parsed)) {
-              onChange(parsed);
-            }
-          }}
           placeholder="10進, 0x(16進), 0b(2進)"
         />
       );
@@ -379,6 +367,9 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
               </div>
             </div>
           </div>
+          {error && (
+            <div className="error-message value-edit-error">{error}</div>
+          )}
           <div className="dialog-buttons">
             <button
               onClick={() => {

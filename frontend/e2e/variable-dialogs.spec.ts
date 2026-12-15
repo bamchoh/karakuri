@@ -71,6 +71,29 @@ test.describe("変数追加ダイアログ", () => {
     await expect(field(dialog, "初期値:")).toHaveValue("");
   });
 
+  test("初期値は 16 進でも入れられ、読めない初期値は追加せずに理由を出す", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "変数を追加" }).click();
+    const dialog = dialogByTitle(page, "変数を追加");
+    await field(dialog, "変数名:").fill("Bad");
+    await field(dialog, "データ型:").selectOption("INT");
+    await field(dialog, "初期値:").fill("12abc");
+    await dialog.getByRole("button", { name: "追加" }).click();
+    // 以前は 12 で作られた（#154 U2）
+    await expect(dialog.locator(".error-message")).toContainText("12abc");
+    await expect(dialog).toBeVisible();
+    await expect(variableRow(page, "Bad")).toHaveCount(0);
+    await shot(page, "add-bad-initial");
+
+    await field(dialog, "初期値:").fill("0x10");
+    await dialog.getByRole("button", { name: "追加" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(variableRow(page, "Bad").locator("td.var-value")).toHaveText(
+      "16",
+    );
+  });
+
   test("キャンセルしても入力は残り、Esc でも閉じる", async ({ page }) => {
     await page.getByRole("button", { name: "変数を追加" }).click();
     const dialog = dialogByTitle(page, "変数を追加");
@@ -564,6 +587,33 @@ test.describe("値を編集ダイアログ", () => {
     await expect(
       variableRow(page, "Counter").locator("td.var-value"),
     ).toHaveText("16");
+  });
+
+  test("負の数を 1 文字ずつ打てて、読めない入力は書かずに理由を出す", async ({
+    page,
+  }) => {
+    await createVariable(page, "Counter", "INT", 1);
+    const dialog = dialogByTitle(page, "値を編集");
+    const value = variableRow(page, "Counter").locator("td.var-value");
+
+    // 以前は "-" を打った時点で 0 になり、"-5" が 5 になった（#154 U1）
+    await value.click();
+    await dialog.locator("input").fill("");
+    await dialog.locator("input").pressSequentially("-5");
+    await expect(dialog.locator("input")).toHaveValue("-5");
+    await dialog.getByRole("button", { name: "更新" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(value).toHaveText("-5");
+
+    // 以前は 0 が書かれた
+    await value.click();
+    await dialog.locator("input").fill("abc");
+    await dialog.getByRole("button", { name: "更新" }).click();
+    await expect(dialog.locator(".error-message")).toContainText("abc");
+    await expect(dialog).toBeVisible();
+    await shot(page, "value-edit-bad-input");
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+    await expect(value).toHaveText("-5");
   });
 
   test("BOOL・REAL・STRING を編集できる", async ({ page }) => {
