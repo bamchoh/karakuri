@@ -3,6 +3,7 @@ import {
   api,
   dialogByTitle,
   escapeRegExp,
+  nextDialogMessage,
   openApp,
   openServers,
   openVariables,
@@ -161,10 +162,18 @@ test.describe("サーバーの追加と削除", () => {
     await serverTab(page, "OPC UA").click();
     await expect(serverTab(page, "OPC UA")).toHaveClass(/selected/);
 
+    // 確かめて「キャンセル」なら消さない（#154 U3）
+    page.once("dialog", (d) => d.dismiss());
     await pane(page).locator(".btn-danger").click();
+    await expect(serverTab(page, "OPC UA")).toHaveCount(1);
+
+    const message = nextDialogMessage(page);
+    await pane(page).locator(".btn-danger").click();
+    expect(await message).toContain("OPC UA");
     await expect(serverTab(page, "OPC UA")).toHaveCount(0);
     await expect(serverTab(page, "Modbus TCP")).toHaveClass(/selected/);
 
+    void nextDialogMessage(page);
     await pane(page).locator(".btn-danger").click();
     await expect(page.locator(".server-tab-item")).toHaveCount(0);
     await expect(page.locator(".server-instance-empty")).toContainText(

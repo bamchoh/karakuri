@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync"
 
 	"karakuri/internal/application"
 	"karakuri/internal/infrastructure/appconfig"
@@ -36,6 +37,11 @@ type App struct {
 	httpAPIPort int
 	// 最後に開いた（保存した）プロジェクトのファイル。保存のダイアログの最初の場所と名前に使う
 	projectPath string
+
+	// 起動した・開いた・保存したときのプロジェクトの中身（PLCService.ProjectFingerprint）。
+	// いまの中身と違えば、保存していない変更がある（開く・閉じる前に確かめる）
+	fingerprintMu    sync.Mutex
+	savedFingerprint string
 }
 
 // NewApp creates a new App application struct
@@ -99,6 +105,48 @@ func (a *App) startup(ctx context.Context) {
 	} else {
 		a.plcService.AppLog().Infof(logSourceHTTPAPI, "HTTP API サーバーを起動しました: http://localhost:%d/api", a.httpAPIPort)
 	}
+
+	a.markProjectSaved()
+}
+
+// markProjectSaved は、いまのプロジェクトの中身を「保存した状態」として覚える
+func (a *App) markProjectSaved() {
+	fp := a.plcService.ProjectFingerprint()
+	a.fingerprintMu.Lock()
+	a.savedFingerprint = fp
+	a.fingerprintMu.Unlock()
+}
+
+// projectModified は、起動した・開いた・保存したあとに、プロジェクトの中身が変わったかを返す（変数の値は数えない）
+func (a *App) projectModified() bool {
+	fp := a.plcService.ProjectFingerprint()
+	a.fingerprintMu.Lock()
+	defer a.fingerprintMu.Unlock()
+	return fp != a.savedFingerprint
+}
+
+// confirmDiscard は、保存していない変更があれば、捨ててよいかを確かめる（変更がなければ true）
+func (a *App) confirmDiscard(title, message string) bool {
+	if !a.projectModified() {
+		return true
+	}
+	answer, err := runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
+		Type:          runtime.QuestionDialog,
+		Title:         title,
+		Message:       message,
+		Buttons:       []string{"Yes", "No"},
+		DefaultButton: "No",
+		CancelButton:  "No",
+	})
+	if err != nil {
+		return true // 確かめられないときは、これまでどおり続ける
+	}
+	return answer == "Yes"
+}
+
+// beforeClose は、ウィンドウを閉じる前に呼ばれる。保存していない変更を捨てないなら、閉じるのをやめる（true を返す。#154 U5）
+func (a *App) beforeClose(ctx context.Context) bool {
+	return !a.confirmDiscard("Karakuri を終了", "プロジェクトに保存していない変更があります。保存せずに終了しますか?")
 }
 
 // shutdown is called when the app closes
@@ -574,6 +622,7 @@ func (a *App) ExportProject() (string, error) {
 		return "", err
 	}
 	a.projectPath = path
+	a.markProjectSaved()
 	return path, nil
 }
 
@@ -581,6 +630,11 @@ func (a *App) ExportProject() (string, error) {
 //
 // 読み込んだファイルのパスを返す（ダイアログでやめたときは空）。
 func (a *App) ImportProject() (string, error) {
+	// いまの作業を置き換えるので、保存していない変更があれば確かめる（#154 U5）
+	if !a.confirmDiscard("プロジェクトを開く", "プロジェクトに保存していない変更があります。保存せずに別のプロジェクトを開きますか?") {
+		return "", nil
+	}
+
 	// ファイル選択ダイアログを表示
 	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Title: "プロジェクトをインポート",
@@ -613,6 +667,7 @@ func (a *App) ImportProject() (string, error) {
 		return "", err
 	}
 	a.projectPath = path
+	a.markProjectSaved()
 
 	runtime.EventsEmit(a.ctx, "project:imported") // インポート完了イベントをフロントエンドに通知
 

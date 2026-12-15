@@ -378,6 +378,8 @@ frontend/src/
 
 - **上のヘッダーはない**（issue #108）。アプリの名前とバージョンは、ウィンドウのタイトルバーに出す（`App.tsx` が `WindowSetTitle()` と `document.title` に入れる。文字は `utils/windowTitle.ts` の `windowTitle()`）
   - プロジェクトを開いた・保存したあとは「ファイル名 - Karakuri v0.0.43」。`ExportProject()` / `ImportProject()` が、選んだファイルのパスを返す（やめたときは空）
+  - **保存していない変更の確認**: 起動した・開いた・保存したときのプロジェクトの中身（`PLCService.ProjectFingerprint()`。変数の値と並び順は数えない）を `app.go` が覚えておき、違っていれば、別のプロジェクトを開く前（`ImportProject()`）とウィンドウを閉じる前（`OnBeforeClose`）に、ネイティブのダイアログで確かめる（#154 U5）。開く・保存に失敗したら、画面に出す
+  - サーバー・接続先・保存したコマンドの削除は、確かめてから消す（`confirm()`。#154 U3）。スクリプトの編集欄に保存していない変更があれば、一覧に `*` を付け、ほかのスクリプトを選ぶ・追加する前に確かめる（#154 U4）
   - プロジェクトを開く・保存は左の帯（`Sidebar`）の下端、HTTP API の URL は下の帯の右端（`AppLogPanel` の `status`）
 - **ページ（通信・変数・スクリプト）は、ほかのページを見ている間も作り直さず、隠すだけ**（`App.tsx` の `Page`。`.app-page-hidden`）。選んでいたサーバー・タブ・レジスタの表示・入力中の内容が、戻ったときに残る
   - 隠れている間は、周期的な読み直しを止める。タイマーを足すときは `usePageActive()`（`components/usePageActive.ts`）が true の間だけ動かす

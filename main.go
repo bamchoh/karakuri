@@ -32,6 +32,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 24, G: 27, B: 32, A: 1}, // 画面の --bg-panel と同じ色
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
+		OnBeforeClose:    app.beforeClose,
 		Windows: &windows.Options{
 			WebviewBrowserPath: os.Getenv(webview2PathEnv),
 		},
