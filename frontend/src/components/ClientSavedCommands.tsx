@@ -27,6 +27,7 @@ export function ClientSavedCommands({
   const [error, setError] = useState<string | null>(null);
 
   const handleRemove = async (c: application.ClientSavedCommandDTO) => {
+    if (!confirm(`保存したコマンド "${c.name}" を削除しますか?`)) return;
     try {
       setError(null);
       await RemoveClientSavedCommand(clientId, c.id);

@@ -69,16 +69,34 @@ function ScriptEditPanel({
   onSave,
   onRunOnce,
   onDelete,
+  onDirtyChange,
 }: {
   script: application.ScriptDTO;
   presets: application.IntervalPresetDTO[];
   onSave: (name: string, code: string, intervalMs: number) => void;
   onRunOnce: (code: string) => void;
   onDelete: () => void;
+  // 保存していない変更があるかが変わったときに呼ぶ（ほかのスクリプトを選ぶ前に確かめるため）
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [name, setName] = useState(script.name);
   const [code, setCode] = useState(script.code);
   const [intervalMs, setIntervalMs] = useState(script.intervalMs);
+  const dirty =
+    name !== script.name ||
+    code !== script.code ||
+    intervalMs !== script.intervalMs;
+  useEffect(() => {
+    onDirtyChange(dirty);
+    // 変わったときだけ知らせる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty]);
+  useEffect(
+    () => () => onDirtyChange(false),
+    // 外したとき（ほかのスクリプトを選んだ・消した）に知らせる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   return (
     <div className="script-panel">
@@ -167,6 +185,22 @@ export function ScriptPanel({
   const [scripts, setScripts] = useState<application.ScriptDTO[]>([]);
   const [presets, setPresets] = useState<application.IntervalPresetDTO[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 選んでいるスクリプトの編集欄に、保存していない変更があるか
+  const [editorDirty, setEditorDirty] = useState(false);
+  // selectScript は、ほかのスクリプトを選ぶ。保存していない変更があれば、捨ててよいかを確かめる
+  // （以前は黙って捨てていた。#154 U4）
+  const selectScript = (id: string | null): boolean => {
+    if (id === selectedId) return true;
+    if (
+      editorDirty &&
+      !confirm("スクリプトに保存していない変更があります。捨てますか?")
+    ) {
+      return false;
+    }
+    setEditorDirty(false);
+    setSelectedId(id);
+    return true;
+  };
   // 保存・削除・開始・停止に失敗したときのエラー（次の操作が成功すると消える）。
   // スクリプトの実行中のエラーは、ここではなくコンソールに出る
   const [error, setError] = useState<string | null>(null);
@@ -180,7 +214,7 @@ export function ScriptPanel({
   // ログの行から移ってきたときは、そのスクリプトを選ぶ（一覧を読み込んでから）
   useEffect(() => {
     if (!selectRequest || !scripts.some((s) => s.id === selectRequest)) return;
-    setSelectedId(selectRequest);
+    selectScript(selectRequest);
     onSelectRequestHandled?.();
   }, [selectRequest, scripts, onSelectRequestHandled]);
 
@@ -275,8 +309,16 @@ export function ScriptPanel({
     await loadScripts();
   };
 
-  const handleNew = () =>
-    run(async () => {
+  const handleNew = () => {
+    // 新しいスクリプトを選ぶので、先に、保存していない変更を捨ててよいかを確かめる
+    if (
+      editorDirty &&
+      !confirm("スクリプトに保存していない変更があります。捨てますか?")
+    ) {
+      return;
+    }
+    setEditorDirty(false);
+    return run(async () => {
       const created = await CreateScript(
         generateNewScriptName(scripts),
         DEFAULT_CODE,
@@ -286,6 +328,7 @@ export function ScriptPanel({
       await loadScripts();
       setSelectedId(created.id);
     });
+  };
 
   const handleSave = (
     id: string,
@@ -341,7 +384,7 @@ export function ScriptPanel({
               <div
                 key={script.id}
                 className={`server-tab-item${isSelected ? " selected" : ""}`}
-                onClick={() => setSelectedId(script.id)}
+                onClick={() => selectScript(script.id)}
               >
                 <div className="server-tab-left">
                   <div
@@ -349,6 +392,14 @@ export function ScriptPanel({
                     title={isRunning ? "Running" : "Stopped"}
                   />
                   <span className="server-tab-name">{script.name}</span>
+                  {isSelected && editorDirty && (
+                    <span
+                      className="script-dirty-mark"
+                      title="保存していない変更があります"
+                    >
+                      *
+                    </span>
+                  )}
                   {script.name && (
                     <span className="script-interval">
                       {presets.find((p) => p.ms === script.intervalMs)?.label ||
@@ -387,6 +438,7 @@ export function ScriptPanel({
                   }
                   onRunOnce={handleRunOnce}
                   onDelete={() => handleDelete(selectedScript.id)}
+                  onDirtyChange={setEditorDirty}
                 />
               ) : (
                 <p className="empty-message">スクリプトが選択されていません</p>

@@ -200,3 +200,40 @@ test("削除すると、同じ位置のスクリプトが選ばれる", async ({
   await expect(editor(page).getByLabel("名前")).toHaveValue("C");
   expect((await getScripts(page)).map((s) => s.name)).toEqual(["A", "C"]);
 });
+
+// 保存していない変更があるまま、ほかのスクリプトを選ぶ・追加するときは、捨ててよいかを確かめる（#154 U4）。
+// 以前は黙って捨てていた
+test("保存していない変更は印が付き、ほかのスクリプトを選ぶ前に確かめる", async ({
+  page,
+}) => {
+  await createScript(page, "A", "1");
+  await createScript(page, "B", "2");
+  await row(page, "A").click();
+  await editor(page).getByLabel("コード").fill("// 書きかけ");
+  await expect(row(page, "A").locator(".script-dirty-mark")).toBeVisible();
+  await shot(page, "script-dirty");
+
+  // 「キャンセル」なら、選び直さず、入力も残る
+  page.once("dialog", (d) => d.dismiss());
+  await row(page, "B").click();
+  await expect(row(page, "A")).toHaveClass(/selected/);
+  await expect(editor(page).getByLabel("コード")).toHaveValue("// 書きかけ");
+
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByTitle("スクリプトを追加").click();
+  await expect(page.locator(".server-tab-item")).toHaveCount(2);
+
+  // 「OK」なら捨てて選び直す
+  page.once("dialog", (d) => d.accept());
+  await row(page, "B").click();
+  await expect(row(page, "B")).toHaveClass(/selected/);
+  await expect(editor(page).getByLabel("コード")).toHaveValue("2");
+  await expect(page.locator(".script-dirty-mark")).toHaveCount(0);
+
+  // 保存すれば印は消え、確かめずに選び直せる
+  await editor(page).getByLabel("コード").fill("3");
+  await editor(page).getByRole("button", { name: "保存" }).click();
+  await expect(page.locator(".script-dirty-mark")).toHaveCount(0);
+  await row(page, "A").click();
+  await expect(row(page, "A")).toHaveClass(/selected/);
+});

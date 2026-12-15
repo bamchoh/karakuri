@@ -97,7 +97,8 @@ function App() {
       const path = await ExportProject();
       if (path) setProjectPath(path);
     } catch (e) {
-      console.error(e);
+      // 以前は console にしか出ず、失敗したことがわからなかった（#154 U5）
+      alert("プロジェクトを保存できませんでした: " + e);
     }
   };
 
@@ -106,7 +107,7 @@ function App() {
       const path = await ImportProject();
       if (path) setProjectPath(path);
     } catch (e) {
-      console.error(e);
+      alert("プロジェクトを開けませんでした: " + e);
     }
   };
 

@@ -3539,3 +3539,9 @@ input.address-invalid:focus,
   margin-left: 0.75rem;
   flex: 1;
 }
+
+/* スクリプトの一覧: 保存していない変更の印 */
+.script-dirty-mark {
+  color: var(--accent);
+  font-weight: bold;
+}

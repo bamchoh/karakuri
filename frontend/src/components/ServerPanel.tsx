@@ -261,6 +261,11 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
     };
 
     const handleRemoveServer = async (protocolType: string) => {
+      const name =
+        serverInstances.find((i) => i.protocolType === protocolType)
+          ?.displayName ?? protocolType;
+      // 設定・レジスタの値・UnitID の設定・変数のマッピング先がなくなるので、確かめる（#154 U3）
+      if (!confirm(`サーバー "${name}" を削除しますか?`)) return;
       try {
         setError(null);
         await RemoveServer(protocolType);
@@ -330,6 +335,14 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
     };
 
     const handleRemoveClient = async (id: string) => {
+      const name = clients.find((c) => c.id === id)?.name ?? id;
+      // 保存したコマンド・読み取り項目・監視項目・変数のマッピングも消えるので、確かめる（#154 U3）
+      if (
+        !confirm(
+          `接続先 "${name}" を削除しますか?\n保存したコマンド・ポーリング・サブスクリプションの項目と、この接続先への変数のマッピングも消えます。`,
+        )
+      )
+        return;
       try {
         setError(null);
         await RemoveClient(id);

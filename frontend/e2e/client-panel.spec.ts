@@ -10,6 +10,7 @@ import {
   escapeRegExp,
   MODBUS_PORT,
   openClient,
+  nextDialogMessage,
   addClientFromDialog,
   selectClientTab,
   dialogByTitle,
@@ -396,4 +397,26 @@ test("プロトコルの名前が長くても、一覧の行は 1 行で、接�
     await expect(badge).toHaveAttribute("title", /.+/);
   }
   await shot(page, "client-list-long-protocol");
+});
+
+// 接続先の削除は、確かめてから消す（#154 U3）
+test("接続先の削除は確かめてから消す", async ({ page }) => {
+  const c = await api<{ id: string }>(
+    page,
+    "AddClient",
+    "modbus-tcp",
+    "消す接続先",
+  );
+  await openClient(page, "消す接続先");
+  const removeButton = page.getByRole("button", { name: "接続先を削除" });
+
+  page.once("dialog", (d) => d.dismiss());
+  await removeButton.click();
+  await expect(page.locator(".client-tab-item")).toHaveCount(1);
+
+  const message = nextDialogMessage(page);
+  await removeButton.click();
+  expect(await message).toContain("消す接続先");
+  await expect(page.locator(".client-tab-item")).toHaveCount(0);
+  expect(c.id).toBeTruthy();
 });
