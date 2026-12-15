@@ -1,8 +1,10 @@
 package adapter
 
 import (
+	"fmt"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,6 +36,9 @@ type DeviceSync struct {
 
 	mu      sync.Mutex
 	entries map[string]*syncEntry // 変数 ID → 状態
+
+	// beforeApplyUpdates はテスト用: ApplyRead が d.mu を外してから変数を更新するまでの間に呼ぶ
+	beforeApplyUpdates func()
 }
 
 // 変数の同期の状態
@@ -84,7 +89,11 @@ type syncEntry struct {
 	address    uint32
 	endianness string
 	dataType   variable.DataType
-	count      int // ワード数（ビットのエリアなら 1）
+	layout     string // 型の並び（構造体のフィールドの順・型まで。構造体型を変えたら作り直すため）
+	count      int    // ワード数（ビットのエリアなら 1）
+
+	changes   uint64      // この同期以外から変数が変わった回数
+	userValue interface{} // この同期以外から最後に書かれた値
 
 	synced       bool // 機器から一度でも読めたか
 	last         DeviceImage
@@ -136,9 +145,11 @@ func (d *DeviceSync) entryLocked(v *variable.Variable, m *variable.ProtocolMappi
 	if ok && !area.IsBit {
 		count = v.DataType.WordCountWithResolver(d.varStore.TypeResolver())
 	}
+	layout := layoutOf(v.DataType, d.varStore.TypeResolver(), 0)
 	e := d.entries[v.ID]
-	if e == nil || e.area != m.MemoryArea || e.address != m.Address || e.endianness != m.Endianness || e.dataType != v.DataType || e.count != count {
-		e = &syncEntry{area: m.MemoryArea, address: m.Address, endianness: m.Endianness, dataType: v.DataType, count: count}
+	if e == nil || e.area != m.MemoryArea || e.address != m.Address || e.endianness != m.Endianness || e.dataType != v.DataType || e.layout != layout || e.count != count {
+		// マッピング・型（構造体型のフィールドの順や型も）が変わったら、機器から読み直すまで書かない
+		e = &syncEntry{area: m.MemoryArea, address: m.Address, endianness: m.Endianness, dataType: v.DataType, layout: layout, count: count}
 		switch {
 		case !ok:
 			e.state, e.readErr = SyncStateInvalid, "接続先にないエリアです: "+m.MemoryArea
@@ -174,6 +185,8 @@ func (d *DeviceSync) OnVariableChanged(v *variable.Variable, mappings []variable
 	}
 	d.mu.Lock()
 	e := d.entryLocked(v, m)
+	e.changes++
+	e.userValue = v.Value
 	notify := false
 	if e.state != SyncStateInvalid && e.synced && d.areas[e.area].ReadOnly {
 		// 読むだけのエリア: 機器に書けないので、次の読み取りで機器の値に戻す
@@ -266,8 +279,9 @@ func (e *syncEntry) inBlock(b ReadBlock) bool {
 // ApplyRead は読めた内容を、範囲に入る変数に反映する。words / bits は block.Address からの内容
 func (d *DeviceSync) ApplyRead(block ReadBlock, words []uint16, bits []bool, at time.Time) {
 	type update struct {
-		id    string
-		value interface{}
+		id      string
+		value   interface{}
+		changes uint64 // 読んだ時点の、この同期以外から変わった回数
 	}
 	var updates []update
 
@@ -314,13 +328,63 @@ func (d *DeviceSync) ApplyRead(block ReadBlock, words []uint16, bits []bool, at 
 		}
 		e.last = img
 		e.synced = true
-		updates = append(updates, update{id: mv.v.ID, value: value})
+		updates = append(updates, update{id: mv.v.ID, value: value, changes: e.changes})
 	}
 	d.mu.Unlock()
 
+	if d.beforeApplyUpdates != nil {
+		d.beforeApplyUpdates()
+	}
 	for _, u := range updates {
 		// 自分を通知先から外す（読んだ値を機器へ書き戻さない）
 		_ = d.varStore.UpdateValueFrom(u.id, u.value, d)
+	}
+
+	// d.mu を外していた間に、ほかから変数が書かれていたら、読んだ値で上書きしてしまっている。
+	// 書かれた値に戻す（書き込み未反映は OnVariableChanged が付けてあるので、機器へも送られる。#154 CL2）
+	for round := 0; round < 3 && len(updates) > 0; round++ {
+		var restores []update
+		d.mu.Lock()
+		for _, u := range updates {
+			if e := d.entries[u.id]; e != nil && e.changes != u.changes {
+				restores = append(restores, update{id: u.id, value: e.userValue, changes: e.changes})
+			}
+		}
+		d.mu.Unlock()
+		for _, r := range restores {
+			_ = d.varStore.UpdateValueFrom(r.id, r.value, d)
+		}
+		updates = restores
+	}
+}
+
+// layoutOf は、型の並びを表す文字列（構造体はフィールドの名前・型・位置まで）。
+// 型の名前とワード数が同じでも、構造体型のフィールドの順や型を変えたら違う文字列になる
+func layoutOf(dt variable.DataType, resolver variable.TypeResolver, depth int) string {
+	if depth > 16 {
+		return string(dt)
+	}
+	switch {
+	case dt.IsArrayType():
+		elem, size, err := variable.ParseArrayType(dt)
+		if err != nil {
+			return string(dt)
+		}
+		return fmt.Sprintf("[%d]%s", size, layoutOf(elem, resolver, depth+1))
+	case dt.IsStructType() && resolver != nil:
+		def, err := resolver.ResolveStructDef(string(dt))
+		if err != nil {
+			return string(dt)
+		}
+		var b strings.Builder
+		b.WriteString(string(dt) + "{")
+		for _, f := range def.Fields {
+			fmt.Fprintf(&b, "%s@%d:%s;", f.Name, f.Offset, layoutOf(f.DataType, resolver, depth+1))
+		}
+		b.WriteString("}")
+		return b.String()
+	default:
+		return string(dt)
 	}
 }
 
@@ -370,15 +434,30 @@ func (d *DeviceSync) PendingWrites() []PendingWrite {
 // WriteDone は書き込みが反映されたことを記録する（送っている間に値がまた変わっていたら、書き込み未反映のまま）
 func (d *DeviceSync) WriteDone(w PendingWrite) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	e := d.entries[w.VariableID]
 	if e == nil || e.area != w.Area || e.address != w.Address {
+		d.mu.Unlock()
 		return
 	}
 	e.last = w.Image
 	e.writeErr = ""
 	if e.pending != nil && e.pending.equal(w.Image) {
 		e.pending = nil
+	}
+	// 送っている間に、変数が元の値（送る前の機器の値）に戻っていたら、OnVariableChanged は「書かなくてよい」にしている。
+	// 機器はいま送った値なので、変数の値を送り直す（#154 CL1）
+	notify := false
+	if e.pending == nil && e.state != SyncStateInvalid && !d.areas[e.area].ReadOnly {
+		if v, err := d.varStore.GetVariable(w.VariableID); err == nil {
+			if img, ok := d.imageOf(v, e); ok && !img.equal(e.last) {
+				e.pending = &img
+				notify = true
+			}
+		}
+	}
+	d.mu.Unlock()
+	if notify && d.onPending != nil {
+		d.onPending()
 	}
 }
 
