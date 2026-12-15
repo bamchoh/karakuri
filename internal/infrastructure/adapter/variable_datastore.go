@@ -228,8 +228,13 @@ func (a *VariableBackedDataStore) writeVariableToInner(v *variable.Variable, m *
 	if !ok {
 		return
 	}
+	// ビットのエリアの 1 ワードは 16 点なので、ワード i は 16 × i 点目から（以前は i 点目に書いて、ワードどうしが重なった。#154 HC7）
+	step := uint32(1)
+	if a.isBitArea[m.MemoryArea] {
+		step = 16
+	}
 	for i, w := range words {
-		a.inner.WriteWord(m.MemoryArea, m.Address+uint32(i), w)
+		a.inner.WriteWord(m.MemoryArea, m.Address+uint32(i)*step, w)
 	}
 }
 
@@ -258,9 +263,23 @@ func (a *VariableBackedDataStore) readVariableFromInner(v *variable.Variable, m 
 	}
 
 	wordCount := v.DataType.WordCountWithResolver(a.varStore.TypeResolver())
-	words, err := a.inner.ReadWords(m.MemoryArea, m.Address, uint16(wordCount))
-	if err != nil {
-		return nil, false
+	step := uint32(1)
+	if a.isBitArea[m.MemoryArea] {
+		step = 16
+	}
+	// 1 回で読めるのは 65535 ワードまで。大きい変数は分けて読む
+	// （以前は個数を uint16 に切り詰めて、65536 ワードを超える配列の後ろが 0 になった。#154 HC15）
+	words := make([]uint16, 0, wordCount)
+	for len(words) < wordCount {
+		n := wordCount - len(words)
+		if n > 0xFFFF {
+			n = 0xFFFF
+		}
+		part, err := a.inner.ReadWords(m.MemoryArea, m.Address+uint32(len(words))*step, uint16(n))
+		if err != nil {
+			return nil, false
+		}
+		words = append(words, part...)
 	}
 	return decodeVariableWords(a.varStore, v, words, m.Endianness)
 }
