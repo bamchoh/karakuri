@@ -111,7 +111,6 @@ func TestConvertValue_StringFixed(t *testing.T) {
 	}
 }
 
-
 func TestConvertValue_Error(t *testing.T) {
 	// 型不一致はエラー
 	_, err := ConvertValue("not-a-bool", TypeBOOL)
