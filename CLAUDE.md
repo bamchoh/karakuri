@@ -312,6 +312,7 @@ internal/
   - `ProtocolCapabilities.SupportsUnitID: true` のプロトコルで利用される。ホストはこの型で判定する（個別のローカル定義は持たない）
   - 応答しない UnitID の一覧は、サーバーのオブジェクト（Modbus は `ModbusServer` の `DataStoreHandler`）が持つ。サーバーは削除するまで同じものを使うので、起動前から設定でき、起動し直しても残る
   - オフにした UnitID には、TCP / RTU / ASCII のどれも応答しない（例外応答も返さない）
+  - RTU / ASCII のサーバーは、UnitID 0（ブロードキャスト）の要求を処理する（書き込みは反映する）が、応答しない（`rtu.BroadcastUnitID`。Modbus over Serial Line 2.1。応答するとバスでほかの局の応答とぶつかる。#154 PS1）。TCP は応答する
   - Modbus TCP / RTU / ASCII のサーバーは、どれも `rtu.Processor` でリクエストを処理する（UnitID の判定もここ）。TCP（`tcp_transport.go` の `TCPTransport`）は、MBAP ヘッダーで区切って UnitID + PDU を `Processor.ProcessBody()` に渡し、応答に MBAP ヘッダーを付けるだけ
     - 以前は simonvetter/modbus のサーバーを使っていたが、このライブラリは受け取ったリクエストに必ず応答し（オフにした UnitID にも）、個数の誤りには例外を返さず接続を閉じるので、やめた（ライブラリはテストのクライアントとしてだけ使う）
 - **ScriptEngine** (`internal/infrastructure/scripting/engine.go`): gojaベースのJavaScript実行エンジン

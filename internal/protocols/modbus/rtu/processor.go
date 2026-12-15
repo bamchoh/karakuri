@@ -51,6 +51,11 @@ func (p *Processor) IsUnitIDEnabled(unitID byte) bool {
 	return p.handler.IsUnitIDEnabled(unitID)
 }
 
+// BroadcastUnitID はシリアルのブロードキャストのアドレス。
+// RTU / ASCII のサーバーは、この宛ての要求を処理する（書き込みは反映する）が、応答しない
+// （Modbus over Serial Line 2.1。応答すると、ほかの局の応答とぶつかる）。TCP は応答する
+const BroadcastUnitID = 0
+
 // ProcessBody はリクエストを処理して、UnitID・機能コード・データ（CRC を除いたもの）を返す。
 // Modbus TCP は、これに MBAP ヘッダーを付けて送る。応答しない場合（UnitID がオフ）は nil を返す
 func (p *Processor) ProcessBody(req *Request) []byte {
