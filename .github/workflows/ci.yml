@@ -101,10 +101,12 @@ jobs:
         working-directory: frontend
         run: npx playwright install chromium
 
+      # 開発サーバーを起動し、応答したらテストを流す。
       # テストはアプリの状態と設定を消すので、設定フォルダは一時フォルダにする。
-      # 開発サーバーはこのステップのあとも動き続ける（ジョブの終わりに実行環境が止める）。
+      # 起動とテストは 1 つのステップにする（Windows の実行環境は、ステップが終わるとその中で起動したプロセスを止める。
+      # ステップを分けたら、テストの前に開発サーバーが止まっていた）。
       # 最初の起動は Go のビルドがあるので時間がかかる。Vite の起動を待つ時間も、既定（10 秒）より長くする
-      - name: 開発サーバーを起動する
+      - name: 画面の確認用テスト
         shell: pwsh
         run: |
           $env:KARAKURI_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'karakuri-e2e-config'
@@ -113,26 +115,36 @@ jobs:
           $p = Start-Process wails -PassThru -WorkingDirectory $env:GITHUB_WORKSPACE `
             -ArgumentList 'dev', '-m', '-nosyncgomod', '-noreload', '-nogorebuild', '-nocolour', '-viteservertimeout', '120' `
             -RedirectStandardOutput $log -RedirectStandardError $err
+          $ready = $false
           $sw = [Diagnostics.Stopwatch]::StartNew()
-          while ($sw.Elapsed.TotalMinutes -lt 10) {
+          while (-not $ready -and $sw.Elapsed.TotalMinutes -lt 10) {
             if ($p.HasExited) {
               Get-Content $log, $err
               throw "開発サーバーが終了しました（終了コード $($p.ExitCode)）"
             }
             try {
               Invoke-WebRequest -UseBasicParsing http://localhost:34115 -TimeoutSec 5 | Out-Null
-              Write-Host "開発サーバーが応答しました（$([int]$sw.Elapsed.TotalSeconds) 秒）"
-              exit 0
+              $ready = $true
             } catch {
               Start-Sleep -Seconds 3
             }
           }
-          Get-Content $log, $err
-          throw '開発サーバーが 10 分たっても応答しません'
+          if (-not $ready) {
+            Get-Content $log, $err
+            throw '開発サーバーが 10 分たっても応答しません'
+          }
+          Write-Host "開発サーバーが応答しました（$([int]$sw.Elapsed.TotalSeconds) 秒）"
 
-      - name: 画面の確認用テスト
-        working-directory: frontend
-        run: npx playwright test
+          Push-Location frontend
+          npx playwright test
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($p.HasExited) {
+            Write-Host "開発サーバーがテストの途中で終了していました（終了コード $($p.ExitCode)）"
+            $code = 1
+          }
+          taskkill /T /F /PID $p.Id | Out-Null
+          exit $code
 
       # 失敗したときの記録（スクリーンショット・トレース）と、開発サーバーのログ
       - name: 失敗したときの記録を残す
