@@ -140,36 +140,7 @@ func (s *StructTypeDef) DefaultValue() map[string]interface{} {
 func (s *StructTypeDef) DefaultValueWithResolver(resolver TypeResolver) map[string]interface{} {
 	result := make(map[string]interface{})
 	for _, f := range s.Fields {
-		if f.DataType.IsArrayType() {
-			elemType, size, err := ParseArrayType(f.DataType)
-			if err != nil {
-				result[f.Name] = nil
-				continue
-			}
-			arr := make([]interface{}, size)
-			for i := range arr {
-				if elemType.IsStructType() && resolver != nil {
-					nestedDef, err := resolver.ResolveStructDef(string(elemType))
-					if err != nil {
-						arr[i] = nil
-					} else {
-						arr[i] = nestedDef.DefaultValueWithResolver(resolver)
-					}
-				} else {
-					arr[i] = elemType.DefaultValue()
-				}
-			}
-			result[f.Name] = arr
-		} else if f.DataType.IsStructType() && resolver != nil {
-			nestedDef, err := resolver.ResolveStructDef(string(f.DataType))
-			if err != nil {
-				result[f.Name] = nil
-			} else {
-				result[f.Name] = nestedDef.DefaultValueWithResolver(resolver)
-			}
-		} else {
-			result[f.Name] = f.DataType.DefaultValue()
-		}
+		result[f.Name] = DefaultValueOf(f.DataType, resolver)
 	}
 	return result
 }

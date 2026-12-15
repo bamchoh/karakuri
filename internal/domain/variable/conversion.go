@@ -509,152 +509,152 @@ func wordsToStringFixed(words []uint16, maxBytes int) string {
 	return string(buf)
 }
 
-// ArrayValueToWords は配列値をワード列に変換する
+// ArrayValueToWords は配列値をワード列に変換する（要素が配列・構造体でもよい。多次元配列は行優先）
 func ArrayValueToWords(value interface{}, elemType DataType, size int, endianness string, resolver TypeResolver) []uint16 {
+	elemWC := elemType.WordCountWithResolver(resolver)
+	words := make([]uint16, elemWC*size)
 	arr, ok := value.([]interface{})
 	if !ok {
-		return make([]uint16, elemType.WordCountWithResolver(resolver)*size)
+		return words
 	}
-	var words []uint16
-	for _, elem := range arr {
-		var elemWords []uint16
-		if elemType.IsStructType() && resolver != nil {
-			structDef, err := resolver.ResolveStructDef(string(elemType))
-			if err == nil {
-				elemWords = StructValueToWords(elem, structDef, endianness, resolver)
-			} else {
-				elemWords = make([]uint16, elemType.WordCountWithResolver(resolver))
-			}
-		} else {
-			elemWords = ValueToWords(elem, elemType, endianness)
+	for i, elem := range arr {
+		if i >= size {
+			break
 		}
-		words = append(words, elemWords...)
+		copy(words[i*elemWC:(i+1)*elemWC], EncodeWords(elem, elemType, endianness, resolver))
 	}
 	return words
 }
 
-// WordsToArrayValue はワード列を配列値に変換する
+// WordsToArrayValue はワード列を配列値に変換する（要素が配列・構造体でもよい。足りない要素は既定値）
 func WordsToArrayValue(words []uint16, elemType DataType, size int, endianness string, resolver TypeResolver) ([]interface{}, error) {
 	elemWC := elemType.WordCountWithResolver(resolver)
 	result := make([]interface{}, size)
 	for i := 0; i < size; i++ {
 		offset := i * elemWC
 		if offset+elemWC > len(words) {
-			if elemType.IsStructType() && resolver != nil {
-				if structDef, err := resolver.ResolveStructDef(string(elemType)); err == nil {
-					result[i] = structDef.DefaultValueWithResolver(resolver)
-				}
-			} else {
-				result[i] = elemType.DefaultValue()
-			}
+			result[i] = DefaultValueOf(elemType, resolver)
 			continue
 		}
-		if elemType.IsStructType() && resolver != nil {
-			structDef, err := resolver.ResolveStructDef(string(elemType))
-			if err != nil {
-				result[i] = nil
-				continue
-			}
-			val, err := WordsToStructValue(words[offset:offset+elemWC], structDef, endianness, resolver)
-			if err != nil {
-				result[i] = structDef.DefaultValueWithResolver(resolver)
-				continue
-			}
-			result[i] = val
-		} else {
-			val, err := WordsToValue(words[offset:offset+elemWC], elemType, endianness)
-			if err != nil {
-				result[i] = elemType.DefaultValue()
-				continue
-			}
-			result[i] = val
+		val, err := DecodeWords(words[offset:offset+elemWC], elemType, endianness, resolver)
+		if err != nil {
+			val = DefaultValueOf(elemType, resolver)
 		}
+		result[i] = val
 	}
 	return result, nil
 }
 
 // StructValueToWords は構造体値をワード列に変換する
 func StructValueToWords(value interface{}, structDef *StructTypeDef, endianness string, resolver TypeResolver) []uint16 {
+	words := make([]uint16, structDef.WordCount)
 	m, ok := value.(map[string]interface{})
 	if !ok {
-		return make([]uint16, structDef.WordCount)
+		return words
 	}
-	words := make([]uint16, structDef.WordCount)
 	for _, field := range structDef.Fields {
-		fieldVal := m[field.Name]
-		var fieldWords []uint16
-		if field.DataType.IsArrayType() {
-			elemType, size, err := ParseArrayType(field.DataType)
-			if err != nil {
-				continue
-			}
-			fieldWords = ArrayValueToWords(fieldVal, elemType, size, endianness, resolver)
-		} else if field.DataType.IsStructType() && resolver != nil {
-			nestedDef, err := resolver.ResolveStructDef(string(field.DataType))
-			if err != nil {
-				continue
-			}
-			fieldWords = StructValueToWords(fieldVal, nestedDef, endianness, resolver)
-		} else {
-			fieldWords = ValueToWords(fieldVal, field.DataType, endianness)
+		fieldWords := EncodeWords(m[field.Name], field.DataType, endianness, resolver)
+		if field.Offset >= len(words) {
+			continue
+		}
+		wc := field.DataType.WordCountWithResolver(resolver)
+		if len(fieldWords) > wc {
+			fieldWords = fieldWords[:wc] // フィールドの大きさを超えて、隣のフィールドに書かない
 		}
 		copy(words[field.Offset:], fieldWords)
 	}
 	return words
 }
 
-// WordsToStructValue はワード列を構造体値に変換する
+// WordsToStructValue はワード列を構造体値に変換する（読めないフィールドは既定値）
 func WordsToStructValue(words []uint16, structDef *StructTypeDef, endianness string, resolver TypeResolver) (map[string]interface{}, error) {
 	result := make(map[string]interface{})
 	for _, field := range structDef.Fields {
-		var wc int
-		if field.DataType.IsArrayType() {
-			elemType, size, err := ParseArrayType(field.DataType)
-			if err != nil {
-				continue
-			}
-			wc = elemType.WordCountWithResolver(resolver) * size
-			if field.Offset+wc > len(words) {
-				result[field.Name] = nil
-				continue
-			}
-			val, err := WordsToArrayValue(words[field.Offset:field.Offset+wc], elemType, size, endianness, resolver)
-			if err != nil {
-				result[field.Name] = nil
-				continue
-			}
-			result[field.Name] = val
-		} else if field.DataType.IsStructType() && resolver != nil {
-			nestedDef, err := resolver.ResolveStructDef(string(field.DataType))
-			if err != nil {
-				continue
-			}
-			wc = nestedDef.WordCount
-			if field.Offset+wc > len(words) {
-				result[field.Name] = nestedDef.DefaultValueWithResolver(resolver)
-				continue
-			}
-			val, err := WordsToStructValue(words[field.Offset:field.Offset+wc], nestedDef, endianness, resolver)
-			if err != nil {
-				result[field.Name] = nestedDef.DefaultValueWithResolver(resolver)
-				continue
-			}
-			result[field.Name] = val
-		} else {
-			wc = field.DataType.WordCount()
-			if field.Offset+wc > len(words) {
-				result[field.Name] = field.DataType.DefaultValue()
-				continue
-			}
-			val, err := WordsToValue(words[field.Offset:field.Offset+wc], field.DataType, endianness)
-			if err != nil {
-				result[field.Name] = field.DataType.DefaultValue()
-				continue
-			}
-			result[field.Name] = val
+		wc := field.DataType.WordCountWithResolver(resolver)
+		if field.Offset+wc > len(words) {
+			result[field.Name] = DefaultValueOf(field.DataType, resolver)
+			continue
 		}
+		val, err := DecodeWords(words[field.Offset:field.Offset+wc], field.DataType, endianness, resolver)
+		if err != nil {
+			val = DefaultValueOf(field.DataType, resolver)
+		}
+		result[field.Name] = val
 	}
 	return result, nil
+}
+
+// EncodeWords は、どの型（スカラー・配列（多次元を含む）・構造体）の値も、ワード列にする
+func EncodeWords(value interface{}, dt DataType, endianness string, resolver TypeResolver) []uint16 {
+	switch {
+	case dt.IsArrayType():
+		elemType, size, err := ParseArrayType(dt)
+		if err != nil {
+			return nil
+		}
+		return ArrayValueToWords(value, elemType, size, endianness, resolver)
+	case dt.IsStructType():
+		if resolver == nil {
+			return nil
+		}
+		def, err := resolver.ResolveStructDef(string(dt))
+		if err != nil {
+			return make([]uint16, dt.WordCountWithResolver(resolver))
+		}
+		return StructValueToWords(value, def, endianness, resolver)
+	default:
+		return ValueToWords(value, dt, endianness)
+	}
+}
+
+// DecodeWords は、ワード列を、どの型（スカラー・配列（多次元を含む）・構造体）の値にもする
+func DecodeWords(words []uint16, dt DataType, endianness string, resolver TypeResolver) (interface{}, error) {
+	switch {
+	case dt.IsArrayType():
+		elemType, size, err := ParseArrayType(dt)
+		if err != nil {
+			return nil, err
+		}
+		return WordsToArrayValue(words, elemType, size, endianness, resolver)
+	case dt.IsStructType():
+		if resolver == nil {
+			return nil, fmt.Errorf("struct type %s cannot be resolved", dt)
+		}
+		def, err := resolver.ResolveStructDef(string(dt))
+		if err != nil {
+			return nil, err
+		}
+		return WordsToStructValue(words, def, endianness, resolver)
+	default:
+		return WordsToValue(words, dt, endianness)
+	}
+}
+
+// DefaultValueOf は、どの型（スカラー・配列（多次元を含む）・構造体）の既定値も返す（型がわからなければ nil）
+func DefaultValueOf(dt DataType, resolver TypeResolver) interface{} {
+	switch {
+	case dt.IsArrayType():
+		elemType, size, err := ParseArrayType(dt)
+		if err != nil {
+			return nil
+		}
+		arr := make([]interface{}, size)
+		for i := range arr {
+			arr[i] = DefaultValueOf(elemType, resolver)
+		}
+		return arr
+	case dt.IsStructType():
+		if resolver == nil {
+			return nil
+		}
+		def, err := resolver.ResolveStructDef(string(dt))
+		if err != nil {
+			return nil
+		}
+		return def.DefaultValueWithResolver(resolver)
+	default:
+		return dt.DefaultValue()
+	}
 }
 
 // wordsToString はワード列を文字列に変換する
