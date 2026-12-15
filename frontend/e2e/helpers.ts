@@ -31,8 +31,20 @@ export async function openApp(page: Page) {
 export async function resetApp(page: Page) {
   const vars = await api<{ id: string }[]>(page, "GetVariables");
   for (const v of vars || []) await api(page, "DeleteVariable", v.id);
-  const types = await api<{ name: string }[]>(page, "GetStructTypes");
-  for (const t of types || []) await api(page, "DeleteStructType", t.name);
+  // ほかの構造体型が使っている型は消せないので、消せるものから消す（消せなくなるまでくり返す）
+  for (;;) {
+    const types = (await api<{ name: string }[]>(page, "GetStructTypes")) || [];
+    let deleted = 0;
+    for (const t of types) {
+      try {
+        await api(page, "DeleteStructType", t.name);
+        deleted++;
+      } catch {
+        // 使われている型は、使っている型を消してから
+      }
+    }
+    if (types.length === 0 || deleted === 0) break;
+  }
   const servers = await api<{ protocolType: string }[]>(
     page,
     "GetServerInstances",
