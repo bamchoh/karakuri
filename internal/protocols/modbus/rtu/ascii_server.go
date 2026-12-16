@@ -20,6 +20,7 @@ type ASCIIServer struct {
 	wg        sync.WaitGroup
 
 	reopenInterval time.Duration // ポートが使えなくなったときに、開き直す間隔
+	badFrames      badFrameLog   // 読めないフレームのログ（読み取りのゴルーチンだけが使う）
 }
 
 // NewASCIIServer は新しいASCIIServerを作成する
@@ -33,6 +34,7 @@ func newASCIIServer(config SerialConfig, handler RequestHandler, open PortOpener
 		serial:         newASCIISerialManager(config, open),
 		processor:      NewProcessor(handler),
 		reopenInterval: defaultReopenInterval,
+		badFrames:      badFrameLog{name: "Modbus ASCII"},
 	}
 }
 
@@ -124,9 +126,10 @@ func (s *ASCIIServer) processNextRequest() {
 	// リクエストを解析
 	req, err := ParseASCIIRequest(frame)
 	if err != nil {
-		log.Printf("ASCII: failed to parse request: %v", err)
+		s.badFrames.bad(err)
 		return
 	}
+	s.badFrames.good()
 
 	// リクエストを処理（UnitID が無効な場合は応答しない）
 	response := s.processor.ProcessASCII(req)
@@ -136,6 +139,6 @@ func (s *ASCIIServer) processNextRequest() {
 
 	// レスポンスを送信
 	if err := s.serial.Write(response); err != nil {
-		log.Printf("ASCII: failed to write response: %v", err)
+		log.Printf("[Modbus ASCII] 応答を送れませんでした: %v", err)
 	}
 }
