@@ -1339,6 +1339,13 @@ button:disabled {
   border-radius: 5px;
 }
 
+/* キーボードで選んでいる行（Tab で移ったとき）。マウスで押したときは出さない */
+.server-tab-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 5px;
+}
+
 .server-tab-name {
   font-size: 0.875rem;
   font-weight: 400;
@@ -1809,7 +1816,8 @@ button:disabled {
   transition: opacity 0.15s;
 }
 
-.server-tab-item:hover .server-actions {
+.server-tab-item:hover .server-actions,
+.server-tab-item:focus-within .server-actions {
   opacity: 1;
 }
 
@@ -2891,6 +2899,17 @@ input.address-invalid:focus,
 .client-browse-row.selected,
 .client-browse-row.selected:hover {
   background: rgba(76, 154, 255, 0.18);
+}
+
+/* キーボードで指している行（ツリーにフォーカスがあるときだけ枠を出す） */
+.client-browse-tree:focus-visible .client-browse-row.cursor,
+.client-browse-tree:focus .client-browse-row.cursor {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.client-browse-tree:focus {
+  outline: none;
 }
 
 .client-browse-row.not-selectable {

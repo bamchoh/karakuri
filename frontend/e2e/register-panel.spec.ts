@@ -143,6 +143,19 @@ test.describe("レジスタの一覧表示", () => {
     expect(await readWords(page, 0)).toEqual([56]);
   });
 
+  test("書き込みダイアログは、入力欄の外にフォーカスがあっても Esc で閉じる（#154 U7）", async ({
+    page,
+  }) => {
+    await writeWord(page, 0, 7);
+    await cells(page).first().click();
+    const dialog = writeDialog(page);
+    await expect(dialog.locator("input.dialog-input")).toBeFocused();
+    await dialog.getByRole("button", { name: "キャンセル" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    expect(await readWords(page, 0)).toEqual([7]);
+  });
+
   test("表示形式を変えられ、ダイアログの入力形式で値を変換できる", async ({
     page,
   }) => {

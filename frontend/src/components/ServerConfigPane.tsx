@@ -225,7 +225,7 @@ export const ServerConfigPane = forwardRef<
             className="btn-danger"
             disabled={isRunning}
             title={isRunning ? "起動中は削除できません" : "サーバーを削除"}
-            aria-label="サーバーを削除"
+            aria-label={`${instance.displayName} を削除`}
           >
             <Trash2 size={16} />
           </button>

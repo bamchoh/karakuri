@@ -1,4 +1,5 @@
 import { FocusTrap } from "./FocusTrap";
+import { useEscapeKey } from "./useEscapeKey";
 
 interface Props {
   // 「保存せずに○○」「保存してから○○」のボタンの文言
@@ -17,6 +18,8 @@ export function UnsavedChangesDialog({
   onDiscard,
   onSave,
 }: Props) {
+  // Esc は「キャンセル」（何もしない）。変更は捨てない
+  useEscapeKey(true, onCancel);
   return (
     <FocusTrap onConfirm={onSave}>
       <div className="dialog">

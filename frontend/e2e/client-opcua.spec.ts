@@ -608,6 +608,52 @@ test("Write はノードを選ぶと、データ型も入る。Esc は参照の�
   await expect.poll(() => variableValue(page)).toBe(65);
 });
 
+test("参照のツリーは、名前を押して開き、矢印キーで動いて Enter で選べる（#154 U16）", async ({
+  page,
+}) => {
+  await addClient(page);
+  await openCommandDialog(page);
+  await setting(composer(page), "コマンド").selectOption({
+    label: "Write（ノードの値の書き込み）",
+  });
+  await setting(composer(page), "NodeId").fill("");
+  await composer(page).getByRole("button", { name: "NodeId を参照" }).click();
+  const folder = nodeId.replace(";s=Counter", ";s=PLCVariables");
+  await expect(browseRow(page, folder)).toBeVisible();
+
+  // フォルダ（選べない行）は、名前を押せば開く。もう一度押せば閉じる
+  await browseRow(page, folder).locator(".client-browse-name").click();
+  await expect(browseRow(page, nodeId)).toBeVisible();
+  await browseRow(page, folder).locator(".client-browse-name").click();
+  await expect(browseRow(page, nodeId)).toBeHidden();
+
+  // ツリーにフォーカスを置いて、→ で開き、もう一度 → で最初の子へ。← で親へ、← で閉じる
+  const tree = browseDialog(page).getByTestId("client-browse-tree");
+  await tree.focus();
+  await expect(browseRow(page, folder)).toHaveClass(/cursor/);
+  await page.keyboard.press("ArrowRight");
+  await expect(browseRow(page, nodeId)).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(browseRow(page, nodeId)).toHaveClass(/cursor/);
+  // 1 つだけ選ぶ欄では、動いた先が選ばれる
+  await expect(browseRow(page, nodeId)).toHaveClass(/selected/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(browseRow(page, folder)).toHaveClass(/cursor/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(browseRow(page, nodeId)).toBeHidden();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(browseRow(page, nodeId)).toHaveClass(/cursor/);
+  await shot(page, "client-opcua-browse-keyboard");
+
+  // Enter で選ぶ（コマンドのダイアログは送らない）
+  await page.keyboard.press("Enter");
+  await expect(browseDialog(page)).toBeHidden();
+  await expect(setting(composer(page), "NodeId")).toHaveValue(nodeId);
+  await expect(setting(composer(page), "データ型")).toHaveValue("Int16");
+  await expect(result(page)).toHaveCount(0);
+});
+
 test("Browse の欄はフォルダも選べる。サブスクリプションの監視項目もツリーから足せる", async ({
   page,
 }) => {
