@@ -138,6 +138,10 @@ export function GetHTTPAPIPort() {
   return window['go']['main']['App']['GetHTTPAPIPort']();
 }
 
+export function GetHTTPAPIStatus() {
+  return window['go']['main']['App']['GetHTTPAPIStatus']();
+}
+
 export function GetIntervalPresets() {
   return window['go']['main']['App']['GetIntervalPresets']();
 }

@@ -56,6 +56,11 @@
   user-select: text;
 }
 
+.httpapi-stopped {
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
 .httpapi-edit-btn {
   background: none;
   border: none;

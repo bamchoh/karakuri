@@ -48,7 +48,7 @@ func newTestAPI(t *testing.T) *testAPI {
 			_ = svc.StopServer(inst.ProtocolType)
 		}
 	})
-	return &testAPI{t: t, svc: svc, handler: NewServer(svc, 0).server.Handler}
+	return &testAPI{t: t, svc: svc, handler: NewServer(svc, 0).newHTTPServer(0).Handler}
 }
 
 // withServer は fake-a のサーバーを追加した API を返す
