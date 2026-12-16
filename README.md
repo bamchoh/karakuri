@@ -2,7 +2,7 @@
 
 # Karakuri
 
-Karakuri は Modbus（TCP/RTU/ASCII）・OPC UA・FINS（オムロン）・SLMP（三菱電機）に対応した PLC シミュレーターです。サーバーとして待ち受けるだけでなく、クライアントとして外部の機器につないでコマンドを送ることもできます。GUI でレジスタや変数の値を確認・編集でき、JavaScript でカスタムロジックを記述できます。
+Karakuri は Modbus（TCP/RTU/ASCII）・OPC UA・FINS（オムロン。Ethernet と Host Link）・SLMP（三菱電機）・MC プロトコル（三菱電機。シリアルの 4C フレーム）に対応した PLC シミュレーターです。サーバーとして待ち受けるだけでなく、クライアントとして外部の機器につないでコマンドを送ることもできます。GUI でレジスタや変数の値を確認・編集でき、JavaScript でカスタムロジックを記述できます。
 
 ![Screenshot](docs/screenshot.png)
 
@@ -12,7 +12,9 @@ Karakuri は Modbus（TCP/RTU/ASCII）・OPC UA・FINS（オムロン）・SLMP�
   - **Modbus TCP / Modbus RTU / Modbus ASCII**
     - 全 UnitID (1-247) に応答（個別に無効化可能）
     - コイル、ディスクリート入力、保持レジスタ、入力レジスタ（各 65536 点）
-  - **OPC UA**（セキュリティなし・匿名認証）
+  - **OPC UA**
+    - セキュリティポリシー（None / Basic256Sha256 / Aes128_Sha256_RsaOaep / Aes256_Sha256_RsaPss / ECC_nistP256 / ECC_nistP384）とモード（Sign / SignAndEncrypt）のエンドポイントを選べる。匿名のログインとユーザー名・パスワードでのログイン
+    - クライアントの証明書は「すべて受け入れる」か「信頼したものだけ」。「証明書」のタブで、信頼・拒否・削除
     - 変数管理で定義した変数をノードとして公開
     - 構造体フィールドと配列要素を個別のノードとしてブラウズ可能
     - フィールド・要素単位でのサブスクリプション（変更通知）に対応
@@ -21,19 +23,23 @@ Karakuri は Modbus（TCP/RTU/ASCII）・OPC UA・FINS（オムロン）・SLMP�
     - エリア: CIO・WR・HR・AR・DM・タイマ・カウンタ・EM（バンク 0〜18）。大きさは、FINS で指せる最大（各 65536 ワード、タイマ・カウンタは各 32768）
     - コマンド: メモリエリアの読み出し・書き込み・一括書き込み・複合読み出し、CPU ユニット情報・ステータス、時計
     - タイマ・カウンタは値を持つだけで、時間では進みません。実機との接続は未確認です
+  - **FINS（Host Link）**（FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで運ぶ。ヘッダーコード `FA`）
+    - エリアとコマンドは FINS と同じ。号機番号（0〜31）を設定できる
   - **SLMP**（三菱電機 MELSEC。3E / 4E フレームのバイナリコード、TCP と UDP を同じポートで待ち受け）
     - デバイス: D・W・R・ZR・M・X・Y・B・L・F・V・S・タイマ・積算タイマ・カウンタ・SM・SD・SB・SW・DX・DY・Z。大きさは、SLMP で指せる最大（各 16,777,216 点）
     - コマンド: 一括読み出し・一括書き込み・ランダム読み出し・ランダム書き込み、形名の読み出し、折り返しテスト
     - X・Y・B・W などは、番号を 16 進で表示・入力（`X1F`）
     - ASCII コードのフレームには対応していません。実機との接続は未確認です
+  - **MC プロトコル（シリアル）**（シリアルコミュニケーションユニットなどの 4C フレーム。形式 4（ASCII）と形式 5（バイナリ））
+    - デバイスとコマンドは SLMP と同じ。サムチェックの有無と局番（0〜31）を設定できる
   - 異なるプロトコルのサーバーを同時に起動可能（各プロトコル 1 つずつ。メモリ空間はサーバーごとに独立）
   - レジスタの値と UnitID の応答設定は、サーバーを止めて起動し直しても残る
 
 - **クライアント（外部の機器へつなぐ側）**
-  - **Modbus TCP / OPC UA / FINS / SLMP** の接続先を、いくつでも追加可能
+  - **Modbus TCP / Modbus RTU / Modbus ASCII / OPC UA / FINS / FINS（Host Link）/ SLMP / MC プロトコル（シリアル）** の接続先を、いくつでも追加可能（シリアルのものは、PC の COM ポートから送る）
   - **コマンド**: 項目から組み立てる方式と、16 進で直接入れる方式。送受信のバイト列・応答の解釈・履歴を表示。組み立てたコマンドは名前を付けて保存できる
   - **ポーリング**: 読み取りのコマンドを周期的に送り、最後の結果と値を表示
-  - **変数とのマッピング**（Modbus TCP / FINS / SLMP）: 変数を接続先のアドレスにマッピングすると、ポーリング中に変数と同期（通信エラー・書き込み未反映の状態を表示）
+  - **変数とのマッピング**（OPC UA 以外のすべて）: 変数を接続先のアドレスにマッピングすると、ポーリング中に変数と同期（通信エラー・書き込み未反映の状態を表示）
   - **OPC UA**: Read / Write / Browse、ノードをツリーでたどって選ぶ「参照」、サブスクリプション（値が変わったときに機器の側から知らせが届く）、セキュリティポリシーとユーザー名での接続
 
 - **変数管理**
@@ -57,12 +63,13 @@ Karakuri は Modbus（TCP/RTU/ASCII）・OPC UA・FINS（オムロン）・SLMP�
 
 - **モニタリング**（サーバーの「モニタリング」タブ）
   - 任意のレジスタを登録してリアルタイム監視・書き込み
+  - 画面の下の帯の「モニタリング」には、レジスタのほか、変数と接続先の値（ポーリング・サブスクリプション）も出せる。どのページからでも見られる（スクリプトを書きながら値を見るため）
   - ビット幅・エンディアン・表示形式を行ごとに設定、ドラッグ＆ドロップで並べ替え
   - 設定はファイルに自動保存（次回起動時に復元）
 
 - **スクリプト**
   - JavaScript で周期処理（100ms〜1 時間）を記述。const / let が使える
-  - `plc` オブジェクトで変数を読み書きし、クライアントの接続先へコマンドを送れる
+  - `vars` で変数を読み書きし（`vars.Counter = 1`、`vars.Motor1.speed`）、`clients("名前")` でクライアントの接続先へコマンドを送れる
   - `console.log()` の出力・警告・エラーをコンソールに表示（スクリプト名・時刻つき）
   - 「1 回実行」ボタンで、入力中のコードを保存せずに 1 回だけ実行
 
@@ -72,7 +79,7 @@ Karakuri は Modbus（TCP/RTU/ASCII）・OPC UA・FINS（オムロン）・SLMP�
 
 - **REST HTTP API**
   - アプリをネットワーク経由で外部から操作可能（デフォルトポート: 8765）
-  - 対応操作: サーバーの追加・起動・停止・設定、レジスタの読み書き、変数の作成・更新・削除、プロジェクトのエクスポート / インポート
+  - 対応操作: サーバーの追加・起動・停止・設定、レジスタの読み書き（`D10.3` のような PLC の書き方のアドレスも）、変数（名前での読み書き・フィールド・マッピング・構造体型）、クライアント（送信・保存したコマンド・ポーリング・サブスクリプション）、証明書、プロジェクトのエクスポート / インポート。仕様は `GET /api/openapi.json`
 
 - **プロジェクト管理**
   - サーバーとクライアントの設定・スクリプト・変数・モニタリング項目を JSON ファイルに保存・読み込み（GUI または HTTP API）
@@ -133,7 +140,7 @@ wails generate module
 
 1. 「Connections」を開くと、左に「SERVERS」と「CLIENTS」の一覧が出る
 2. 「サーバーを追加」でプロトコルを選んで追加する
-3. 一覧でサーバーを選ぶと、右に「設定 / レジスタ / モニタリング」のタブが出る（OPC UA は設定だけ）
+3. 一覧でサーバーを選ぶと、右に「設定 / レジスタ / モニタリング」のタブが出る（OPC UA は「設定 / 証明書」）
 4. 「設定」でアドレス・ポートなどを変更して保存する（起動中は変更できない）
 5. 一覧の再生・停止ボタンで起動・停止する
 
@@ -156,9 +163,9 @@ FINS の CIO や DM などをビットで見るときは、ワードのエリア
 ### クライアント
 
 1. 「Connections」の「接続先を追加」で、プロトコルと名前を決めて追加する
-2. 「設定」タブで、接続先（ホスト・ポート、OPC UA ならエンドポイント URL など）を入れて保存する
+2. 「設定」タブで、接続先（ホスト・ポート、シリアルならポート・ボーレートなど、OPC UA ならエンドポイント URL など）を入れて保存する
 3. 「コマンド」タブの「新しいコマンド」で、コマンドを組み立てて送信する。「保存して閉じる」で、名前を付けて残せる
-   - 16 進で直接入れることもできる（Modbus は PDU、OPC UA はサービスのリクエスト本体、FINS はコマンドコード + パラメーター、SLMP はコマンド + サブコマンド + データ）
+   - 16 進で直接入れることもできる（Modbus は PDU、OPC UA はサービスのリクエスト本体、FINS と FINS（Host Link）はコマンドコード + パラメーター、SLMP と MC プロトコル（シリアル）はコマンド + サブコマンド + データ）
    - 送った結果は「結果と履歴」に残る
 4. 「ポーリング」タブで、読み取り項目と周期を決めて開始する
 5. OPC UA の接続先では、「サブスクリプション」タブで監視するノードを登録できる。NodeId の欄の「参照」で、ノードをツリーから選べる
@@ -172,7 +179,7 @@ FINS の CIO や DM などをビットで見るときは、ワードのエリア
 1. 「変数を追加」で、型カテゴリ（スカラー・配列・構造体）とデータ型を選んで作成する
 2. 値のセルをクリックすると値を編集できる。数値は 10 進のほか、16 進（`0x`）・2 進（`0b`）でも入れられる
 3. マッピングのセルをクリックすると、マッピング設定のダイアログが開く
-   - マッピング先は、追加済みのサーバーと、クライアントの接続先（Modbus TCP / FINS / SLMP）
+   - マッピング先は、追加済みのサーバーと、クライアントの接続先（OPC UA 以外）
    - OPC UA サーバーへは「プロトコル公開設定」で公開する。NodeID は `ns=2;s=変数名` の形（構造体のフィールドは `変数名.フィールド`、配列の要素は `変数名[添字]`）
 4. 右クリックのメニューから、名前・データ型の編集、マッピング、削除ができる
 5. 「一括マッピング編集」で、プロトコルを選んで全変数のマッピングをまとめて設定できる（アドレスを空欄にするとマッピングを削除）
@@ -316,7 +323,7 @@ if (!vars.Enable && p.running) p.stop();
 - 変数・構造体型・マッピング
 - モニタリング項目
 
-レジスタ（メモリ）の値は保存しません。OPC UA の接続先のパスワードは、ファイルにそのまま保存されます。
+レジスタ（メモリ）の値は保存しません。OPC UA の接続先のパスワードと、OPC UA サーバーのユーザーのパスワードは、ファイルにそのまま保存されます。
 
 ### REST HTTP API
 
@@ -324,7 +331,7 @@ if (!vars.Enable && p.running) p.stop();
 
 画面の右下に表示された URL（例: `http://localhost:8765/api`）の右にある ✎ ボタンでポートを変更できます。変更は次回起動時にも反映されます。
 
-プロトコルタイプは `modbus-tcp` / `modbus-rtu` / `modbus-ascii` / `opcua` / `fins` / `slmp` です。
+プロトコルタイプは `modbus-tcp` / `modbus-rtu` / `modbus-ascii` / `opcua` / `fins` / `fins-hostlink` / `slmp` / `mc-serial` です。
 
 **サーバー管理**
 
@@ -358,6 +365,11 @@ curl "http://localhost:8765/api/memory/modbus-tcp/coils/bits?address=3&count=8"
 # コイルのアドレス 0 を ON に書き込み
 curl -X PUT http://localhost:8765/api/memory/modbus-tcp/coils/bits/0 \
   -H "Content-Type: application/json" -d '{"value": true}'
+
+# アドレスを PLC の書き方で指定する（SLMP の D10 から 2 ワード読む・D10 のビット 3 を ON）
+curl "http://localhost:8765/api/memory/slmp/words?address=D10&count=2"
+curl -X PUT http://localhost:8765/api/memory/slmp/bits \
+  -H "Content-Type: application/json" -d '{"address": "D10.3", "value": true}'
 ```
 
 **変数管理**
@@ -371,10 +383,17 @@ curl -X POST http://localhost:8765/api/variables \
   -H "Content-Type: application/json" \
   -d '{"name": "counter", "dataType": "INT", "value": 0}'
 
-# 変数の値を更新（ID は変数一覧から取得）
-curl -X PUT http://localhost:8765/api/variables/{id}/value \
+# 変数の値を更新（パスには変数の ID か名前を書く）
+curl -X PUT http://localhost:8765/api/variables/counter/value \
   -H "Content-Type: application/json" -d '{"value": 42}'
+
+# いくつかの値をまとめて読む・書く（構造体のフィールド・配列の要素も）
+curl "http://localhost:8765/api/values?names=counter,Motor1.speed"
+curl -X PUT http://localhost:8765/api/values \
+  -H "Content-Type: application/json" -d '{"counter": 5, "Motor1.speed": 100}'
 ```
+
+ほかのエンドポイント（クライアント・構造体型・マッピング・証明書など）と入出力の形は、`GET /api/openapi.json` の仕様を見てください。
 
 **プロジェクトのエクスポート/インポート**
 
@@ -413,8 +432,9 @@ Invoke-WebRequest -Method Post "http://localhost:8765/api/project/import" `
 │   ┌──────────────────┴───────────────────┐                   │
 │   │ internal/protocols/modbus            │ Modbus TCP / RTU / ASCII
 │   │ internal/protocols/opcua             │ OPC UA            │
-│   │ internal/protocols/fins              │ FINS              │
-│   │ internal/protocols/slmp              │ SLMP              │
+│   │ internal/protocols/fins              │ FINS / Host Link  │
+│   │ internal/protocols/slmp              │ SLMP / MC（シリアル）
+│   │ internal/protocols/serialport        │ シリアルの部品    │
 │   └──────────────────────────────────────┘                   │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -432,8 +452,10 @@ internal/
 │   ├── protocols.go  # 組み込むプロトコルの一覧
 │   ├── modbus/       # Modbus TCP / RTU / ASCII
 │   ├── opcua/        # OPC UA
-│   ├── fins/         # FINS
-│   └── slmp/         # SLMP
+│   ├── fins/         # FINS（Ethernet と Host Link）
+│   ├── slmp/         # SLMP と MC プロトコル（シリアル）
+│   ├── serialport/   # シリアルポートの共通の部品
+│   └── netconn/      # TCP でつなぐクライアントの共通の部品
 └── infrastructure/   # インフラ層（プロトコル固有の実装は含まない）
     ├── httpapi/      # REST HTTP API サーバー（net/http）
     ├── adapter/      # 変数とレジスタ・接続先のアドレスの同期
@@ -467,9 +489,10 @@ internal/
 
 - **バックエンド**: Go + [Wails v2](https://wails.io/)
 - **フロントエンド**: React + TypeScript + Vite（ビルドターゲット: Chrome 87+, Edge 88+, Firefox 78+, **Safari 14+**）
-- **Modbus**: [simonvetter/modbus](https://github.com/simonvetter/modbus)（TCP サーバー）。RTU / ASCII・クライアントは自前の実装
+- **Modbus**: 自前の実装（[simonvetter/modbus](https://github.com/simonvetter/modbus) は、テストで他社製のクライアントとしてだけ使う）
 - **OPC UA**: [bamchoh/uastack](https://github.com/bamchoh/uastack)
-- **FINS / SLMP**: 自前の実装
+- **FINS / SLMP / MC プロトコル**: 自前の実装
+- **シリアルポート**: [go.bug.st/serial](https://github.com/bugst/go-serial)
 - **JavaScript エンジン**: [goja](https://github.com/dop251/goja)
 - **テスト**: Go の標準のテスト、[Vitest](https://vitest.dev/)（画面の単体テスト）、[Playwright](https://playwright.dev/)（画面の確認用テスト）
 - **タスクランナー**: [go-task](https://taskfile.dev/)
