@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
+  MODBUS_PORT,
   addModbusServer,
   api,
   openApp,
@@ -104,6 +105,32 @@ test("HTTP API の URL は下の帯の右端に出て、ポートを変更でき
       .click();
     await indicator.getByLabel("HTTP API のポート").press("Escape");
     await expect(indicator.locator(".httpapi-url")).toBeVisible();
+
+    // 使われているポート（Modbus TCP のサーバーが待ち受けている）には変えず、理由を出す。
+    // いまのポートのまま動き続ける（#154 PCP4。以前は API が止まり、表示は前の URL のままだった）
+    await addModbusServer(page);
+    const busy = (await api<Record<string, unknown>>(
+      page,
+      "GetServerConfig",
+      "modbus-tcp",
+    )) as { settings: { port: number } };
+    await indicator
+      .getByRole("button", { name: "HTTP API のポートを変更" })
+      .click();
+    const input2 = indicator.getByLabel("HTTP API のポート");
+    await input2.fill(String(MODBUS_PORT));
+    await input2.press("Enter");
+    await expect(indicator.locator(".httpapi-error")).toContainText(
+      String(MODBUS_PORT),
+    );
+    expect(await api<number>(page, "GetHTTPAPIPort")).toBe(changed);
+    const status = await api<{ running: boolean }>(page, "GetHTTPAPIStatus");
+    expect(status.running).toBe(true);
+    await shot(page, "app-shell-port-busy");
+    await input2.press("Escape");
+    await expect(indicator.locator(".httpapi-url")).toHaveText(
+      `http://localhost:${changed}/api`,
+    );
   } finally {
     await api(page, "SetHTTPAPIPort", original);
   }

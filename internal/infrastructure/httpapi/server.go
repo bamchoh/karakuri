@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"karakuri/internal/application"
@@ -16,15 +17,17 @@ import (
 
 // Server はREST HTTP APIサーバー
 type Server struct {
-	svc    *application.PLCService
-	server *http.Server
+	svc *application.PLCService
+
+	mu      sync.Mutex
+	server  *http.Server // 待ち受けているサーバー（止まっていれば nil）
+	port    int          // 待ち受けている（止まっていれば、待ち受けようとした）ポート
+	lastErr error        // 最後に起動できなかった理由（待ち受けていれば nil）
 }
 
-// NewServer は新しいHTTP APIサーバーを作成する
+// NewServer は新しいHTTP APIサーバーを作成する（起動は Start）
 func NewServer(svc *application.PLCService, port int) *Server {
-	s := &Server{svc: svc}
-	s.server = s.newHTTPServer(port)
-	return s
+	return &Server{svc: svc, port: port}
 }
 
 func (s *Server) newHTTPServer(port int) *http.Server {
@@ -40,27 +43,118 @@ func (s *Server) newHTTPServer(port int) *http.Server {
 
 // Start はHTTPサーバーをバックグラウンドで起動する
 func (s *Server) Start() error {
-	ln, err := net.Listen("tcp", s.server.Addr)
-	if err != nil {
-		return fmt.Errorf("HTTP API サーバーのポートを開けません %s: %w", s.server.Addr, err)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.server != nil {
+		return nil
 	}
-	go s.server.Serve(ln) //nolint:errcheck
+	ln, err := listen(s.port)
+	if err != nil {
+		s.lastErr = err
+		return err
+	}
+	s.serveLocked(ln, s.port)
 	return nil
+}
+
+func (s *Server) serveLocked(ln net.Listener, port int) {
+	srv := s.newHTTPServer(port)
+	s.server, s.port, s.lastErr = srv, port, nil
+	go srv.Serve(ln) //nolint:errcheck
+}
+
+// listen は、port を全部のアドレスで待ち受ける。
+// ほかのアプリが同じポートをループバック（127.0.0.1 / ::1）だけで待ち受けていると、Windows では全部のアドレスでの待ち受けが
+// 成功してしまい、http://localhost:port への要求はほかのアプリに届く（画面からはわからない）。
+// そのため、先にループバックで待ち受けられるかを確かめ、使われていればエラーにする（#154 PCP5）
+func listen(port int) (net.Listener, error) {
+	for _, host := range loopbackHosts() {
+		probe, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+		if err != nil {
+			return nil, portError{port: port, cause: err}
+		}
+		_ = probe.Close()
+	}
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		return nil, portError{port: port, cause: err}
+	}
+	return ln, nil
+}
+
+// portError は、ポートを開けなかったこと。画面の下の帯に出すので、文は短くする（OS の詳しい理由は Unwrap で取り出せる）
+type portError struct {
+	port  int
+	cause error
+}
+
+func (e portError) Error() string {
+	return fmt.Sprintf("ポート %d を開けません（ほかのアプリが使っていないかを確かめてください）", e.port)
+}
+
+func (e portError) Unwrap() error { return e.cause }
+
+// loopbackHosts は、確かめるループバックのアドレス（IPv6 が使えなければ IPv4 だけ）
+func loopbackHosts() []string {
+	hosts := []string{"127.0.0.1"}
+	if ln, err := net.Listen("tcp", "[::1]:0"); err == nil {
+		_ = ln.Close()
+		hosts = append(hosts, "::1")
+	}
+	return hosts
 }
 
 // Shutdown はHTTPサーバーをグレースフルに停止する
 func (s *Server) Shutdown(ctx context.Context) error {
-	return s.server.Shutdown(ctx)
+	s.mu.Lock()
+	srv := s.server
+	s.server = nil
+	s.mu.Unlock()
+	if srv == nil {
+		return nil
+	}
+	return srv.Shutdown(ctx)
 }
 
-// Restart は新しいポートでHTTPサーバーを再起動する
+// Restart は新しいポートでHTTPサーバーを再起動する。
+// 新しいポートで待ち受けられなければ、いまのサーバーをそのまま動かしてエラーを返す
+// （以前は先に止めてから新しいポートを開き、開けないと API が止まったままになった。#154 PCP4）
 func (s *Server) Restart(port int) error {
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = s.server.Shutdown(shutdownCtx)
+	s.mu.Lock()
+	if s.server != nil && s.port == port {
+		s.mu.Unlock()
+		return nil
+	}
+	old := s.server
+	if old != nil {
+		// 同じポートを待ち受け直すときに、自分の待ち受けとぶつからないよう、ポートが違うときだけ先に開く
+		ln, err := listen(port)
+		if err != nil {
+			s.mu.Unlock()
+			return err
+		}
+		s.serveLocked(ln, port)
+		s.mu.Unlock()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = old.Shutdown(shutdownCtx)
+		return nil
+	}
+	defer s.mu.Unlock()
+	ln, err := listen(port)
+	if err != nil {
+		s.lastErr = err
+		return err
+	}
+	s.serveLocked(ln, port)
+	return nil
+}
 
-	s.server = s.newHTTPServer(port)
-	return s.Start()
+// State は、待ち受けているポートと、待ち受けているか・起動できなかった理由を返す
+func (s *Server) State() (port int, running bool, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.port, s.server != nil, s.lastErr
 }
 
 func corsMiddleware(next http.Handler) http.Handler {
