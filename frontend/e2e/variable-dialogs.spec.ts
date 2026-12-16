@@ -838,6 +838,45 @@ test.describe("マッピング設定ダイアログ（レジスタ型）", () =>
     await expect(cell).toHaveText("-");
   });
 
+  test("接続先の名前が長くても、列の見出しと入力欄がそろう（#154 U12）", async ({
+    page,
+  }) => {
+    await addModbusServer(page);
+    const c = await api<{ id: string }>(
+      page,
+      "AddClient",
+      "modbus-tcp",
+      "とても長い名前の接続先・第二工場ライン三号機の温度コントローラー",
+    );
+    await createVariable(page, "Speed");
+    await page.reload();
+    await openApp(page);
+    await openVariables(page);
+
+    await variableRow(page, "Speed").locator("td.var-mapping").click();
+    const dialog = dialogByTitle(page, "マッピング設定: Speed");
+    await dialog.getByRole("button", { name: "+ マッピング追加" }).click();
+    await dialog.locator("select").first().selectOption(`client:${c.id}`);
+    const section = dialog.locator(".dialog-section").first();
+    const header = section.locator(".dialog-row").nth(0);
+    const controls = section.locator(".dialog-row").nth(1);
+    // 各列の左端が、見出しと入力欄で同じ位置にある
+    const lefts = async (row: typeof header) =>
+      row
+        .locator(":scope > *")
+        .evaluateAll((els) =>
+          els.map((e) => Math.round(e.getBoundingClientRect().left)),
+        );
+    const h = await lefts(header);
+    const k = await lefts(controls);
+    expect(k.length).toBe(h.length);
+    for (let i = 0; i < h.length; i++) {
+      expect(Math.abs(h[i] - k[i])).toBeLessThanOrEqual(2);
+    }
+    await shot(page, "mapping-long-client-name");
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+  });
+
   test("他の変数と重なるアドレスは警告し、一覧にも印が出る", async ({
     page,
   }) => {

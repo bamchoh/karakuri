@@ -346,7 +346,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
 
                   <button
                     onClick={() => handleRemoveMapping(index)}
-                    className="btn-small btn-danger"
+                    className="btn-small btn-danger mapping-col-remove"
                   >
                     X
                   </button>

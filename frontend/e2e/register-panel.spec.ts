@@ -66,6 +66,12 @@ test.describe("レジスタの一覧表示", () => {
     await expect(rowHeaders(page).first()).toHaveText("1");
     await expect(rowHeaders(page).nth(1)).toHaveText("11");
     await expect(colHeaders(page)).toHaveCount(10);
+    // 列の見出しは、行の先頭からのずれ（+0〜+9）。行「1」・列「+4」が 5 番地（#154 U13）
+    await expect(colHeaders(page).first()).toHaveText("+0");
+    await expect(colHeaders(page).last()).toHaveText("+9");
+    await writeWord(page, 4, 555);
+    await expect(cells(page).nth(4)).toHaveText("555");
+    await writeWord(page, 4, 0);
     await expect(page.locator(".register-navigation span")).toHaveText(
       "1 - 100",
     );
@@ -211,7 +217,7 @@ test.describe("レジスタの一覧表示", () => {
     // 32bit: 2 ワードを 1 つの値として表示する
     await control(page, "ビット幅").selectOption({ label: "32bit" });
     await expect(colHeaders(page)).toHaveCount(5);
-    await expect(colHeaders(page).first()).toHaveText("+1~+2");
+    await expect(colHeaders(page).first()).toHaveText("+0~+1");
     await expect(cells(page)).toHaveCount(50);
     await expect(cells(page).first()).toHaveText(String(0x12345678));
 
@@ -250,7 +256,7 @@ test.describe("レジスタの一覧表示", () => {
     // 64bit: 4 ワードを 1 つの値として表示する
     await control(page, "ビット幅").selectOption({ label: "64bit" });
     await expect(colHeaders(page)).toHaveCount(2);
-    await expect(colHeaders(page).first()).toHaveText("+1~+4");
+    await expect(colHeaders(page).first()).toHaveText("+0~+3");
     await expect(cells(page)).toHaveCount(25);
     await expect(cells(page).first()).toHaveText("0xBEEFDEAD00010002");
     await shot(page, "register-list-64bit");
