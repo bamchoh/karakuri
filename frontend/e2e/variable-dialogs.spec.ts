@@ -172,7 +172,7 @@ test.describe("変数追加ダイアログ", () => {
     await dialog.getByRole("button", { name: "キャンセル" }).click();
 
     await api(page, "RegisterStructType", MOTOR_TYPE);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -352,7 +352,7 @@ test.describe("構造体型管理ダイアログ", () => {
     page,
   }) => {
     await api(page, "RegisterStructType", MOTOR_TYPE);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -396,7 +396,7 @@ test.describe("構造体型管理ダイアログ", () => {
   }) => {
     await api(page, "RegisterStructType", MOTOR_TYPE);
     await createVariable(page, "M1", "Motor", { speed: 120, on: true });
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -429,7 +429,7 @@ test.describe("構造体型管理ダイアログ", () => {
     page,
   }) => {
     await api(page, "RegisterStructType", MOTOR_TYPE);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -500,7 +500,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     page,
   }) => {
     await api(page, "RegisterStructType", MOTOR_TYPE);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
     await createVariable(page, "M1", "Motor", { speed: 0, on: false });
@@ -684,7 +684,7 @@ test.describe("値を編集ダイアログ", () => {
     page,
   }) => {
     await api(page, "RegisterStructType", MOTOR_TYPE);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
     await createVariable(page, "M1", "Motor", { speed: 1, on: false });
@@ -725,7 +725,7 @@ test.describe("値を編集ダイアログ", () => {
       fields: [{ name: "hist", dataType: "ARRAY[2..3] OF INT", offset: 0 }],
       wordCount: 0,
     });
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
     await createVariable(page, "Values", "ARRAY[1..3] OF DINT", [1, 2, 3]);
@@ -779,7 +779,7 @@ test.describe("値を編集ダイアログ", () => {
     page,
   }) => {
     await api(page, "RegisterStructType", MOTOR_TYPE);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
     await createVariable(page, "Motors", "ARRAY[0..1] OF Motor", [
@@ -835,7 +835,7 @@ test.describe("マッピング設定ダイアログ（レジスタ型）", () =>
   }) => {
     await addModbusServer(page);
     await createVariable(page, "Speed");
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -883,7 +883,7 @@ test.describe("マッピング設定ダイアログ（レジスタ型）", () =>
       "とても長い名前の接続先・第二工場ライン三号機の温度コントローラー",
     );
     await createVariable(page, "Speed");
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -925,7 +925,7 @@ test.describe("マッピング設定ダイアログ（レジスタ型）", () =>
         endianness: "big",
       },
     ]);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -968,7 +968,7 @@ test.describe("一括マッピング編集ダイアログ（レジスタ型）",
         endianness: "big",
       },
     ]);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -1024,7 +1024,7 @@ test.describe("一括マッピング編集ダイアログ（レジスタ型）",
 
     await addModbusServer(page);
     await createVariable(page, "A");
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
 
@@ -1049,7 +1049,7 @@ test.describe("行のキーボード操作", () => {
   }) => {
     await addModbusServer(page);
     await createVariable(page, "Counter", "INT", 1);
-    await page.reload();
+    // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
     await openApp(page);
     await openVariables(page);
     const row = variableRow(page, "Counter");

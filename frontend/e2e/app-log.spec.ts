@@ -126,7 +126,7 @@ test("閉じている間に起きたエラーは、見出しに件数と内容�
 
 test("ページを開き直しても、それまでのログが読める", async ({ page }) => {
   await addModbusServer(page);
-  await page.reload();
+  // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
   await openApp(page);
   await toggle(page).click();
   await expect(entry(page, "サーバーを起動しました")).toHaveCount(1);
