@@ -1,6 +1,12 @@
 import { usePageActive } from "./usePageActive";
 import { useEscapeKey } from "./useEscapeKey";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import {
   GetVariables,
   GetDataTypes,
@@ -707,8 +713,9 @@ export function VariableView() {
   // Esc で閉じる（フォーカスがメニューの外にあっても）
   useEscapeKey(!!contextMenu, () => closeContextMenu(true));
 
-  // 開いたら最初の項目にフォーカスを置く（矢印キーで選び、Enter で実行できるように）
-  useEffect(() => {
+  // 開いたら最初の項目にフォーカスを置く（矢印キーで選び、Enter で実行できるように）。
+  // 描画と同時に移す（useEffect だと、開いた直後に押したキーが行に届いて消える）
+  useLayoutEffect(() => {
     if (!contextMenu) return;
     contextMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   }, [contextMenu]);

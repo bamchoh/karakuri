@@ -591,7 +591,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     // 行で Shift + F10 を押すと開き、矢印キーで選んで Enter で実行する
     await variableRow(page, "Keep").focus();
     await page.keyboard.press("Shift+F10");
-    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "編集" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(
       menu.getByRole("menuitem", { name: "マッピング" }),
