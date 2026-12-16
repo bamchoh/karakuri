@@ -242,10 +242,14 @@ export function VariableView() {
     }
   }, [focusedRowKey]);
 
-  // キーボードナビゲーション: 値編集ダイアログが閉じたら行にフォーカスを戻す
+  // キーボードナビゲーション: 値編集ダイアログが閉じたら行にフォーカスを戻す。
+  // ほかにフォーカスがあるとき（閉じたあとに行を選んだ・メニューを開いたなど）は、奪わない
+  // （次の描画のときに戻すので、その間に開いた右クリックメニューのフォーカスを奪っていた）
   useEffect(() => {
     if (!isEditDialogOpen && focusedRowKey) {
       requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body) return;
         rowRefs.current.get(focusedRowKey)?.focus({ preventScroll: false });
       });
     }
