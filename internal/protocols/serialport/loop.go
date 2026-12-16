@@ -49,7 +49,7 @@ func (l *Loop) Start() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.running {
-		return fmt.Errorf("already running")
+		return fmt.Errorf("すでに動いています")
 	}
 	port, err := l.opener()(l.Config)
 	if err != nil {
@@ -99,7 +99,7 @@ func (l *Loop) write(b []byte) error {
 	port := l.port
 	l.mu.Unlock()
 	if port == nil {
-		return fmt.Errorf("serial port not open")
+		return fmt.Errorf("シリアルポートが開いていません")
 	}
 	_, err := port.Write(b)
 	return err

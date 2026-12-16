@@ -79,7 +79,7 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -387,6 +387,14 @@ frontend/src/
 
 #### 画面の外枠と配色
 
+- **画面の言葉は日本語でそろえる**（#154 U14）
+  - 左の帯のボタンは「通信」「変数」「スクリプト」「プロジェクトを開く」「プロジェクトを保存」。ネイティブのダイアログの題も「プロジェクトを開く」「プロジェクトを保存」（インポート / エクスポートと呼ばない）
+  - サーバーの状態は、ホストの値（`Running` / `Stopped` / `Error`）を `serverStatusLabel()` で「起動中」「停止中」「エラー」にして出す
+  - 2 ワード以上の値の並びは、どの画面でも「ワードの並び」（上位ワードが先 / 下位ワードが先。`ENDIANNESS_OPTIONS`）。「エンディアン」「BE / LE」と書かない
+  - 時刻は「時:分:秒.ミリ秒」（`formatClock()`。アプリ全体のログとスクリプトのコンソールで同じ）
+  - **失敗の理由は `errorText(e)` で文にする**（`String(e)` と書かない）。Wails は Go の error を `Error` にして reject するので、`String(e)` では先頭に英語の「Error: 」が付いた
+  - **Go のエラーの文も日本語で書く**（`errors.New` / `fmt.Errorf`）。画面と HTTP API の `error` にそのまま出る。以前は domain・application・protocols の約 180 件が英語だった。テスト用のフェイク（`protocoltest`・`serialport.Line`）は除く。スクリプトのエンジン（goja）が作る JavaScript のエラーの文は英語のまま
+
 - **上のヘッダーはない**（issue #108）。アプリの名前とバージョンは、ウィンドウのタイトルバーに出す（`App.tsx` が `WindowSetTitle()` と `document.title` に入れる。文字は `utils/windowTitle.ts` の `windowTitle()`）
   - プロジェクトを開いた・保存したあとは「ファイル名 - Karakuri v0.0.43」。`ExportProject()` / `ImportProject()` が、選んだファイルのパスを返す（やめたときは空）
   - **保存していない変更の確認**: 起動した・開いた・保存したときのプロジェクトの中身（`PLCService.ProjectFingerprint()`。変数の値と並び順は数えない）を `app.go` が覚えておき、違っていれば、別のプロジェクトを開く前（`ImportProject()`）とウィンドウを閉じる前（`OnBeforeClose`）に、ネイティブのダイアログで確かめる（#154 U5）。開く・保存に失敗したら、画面に出す
@@ -418,13 +426,13 @@ frontend/src/
 - **画面のテスト**: `frontend/e2e/app-shell.spec.ts`
 
 #### ServerPanel.tsx
-通信画面（サイドバーの「Connections」）。サーバー（Karakuri が待ち受ける側）とクライアント（外部の機器へつなぐ側・マスター）を 1 つの画面で扱う。左に一覧、右に選んだものの設定（サーバーは `ServerConfigPane`、クライアントは `ClientDetailPane`）を並べる。
+通信画面（左の帯の「通信」）。サーバー（Karakuri が待ち受ける側）とクライアント（外部の機器へつなぐ側・マスター）を 1 つの画面で扱う。左に一覧、右に選んだものの設定（サーバーは `ServerConfigPane`、クライアントは `ClientDetailPane`）を並べる。
 - **右側の配置**（サーバー・クライアントで共通。`.server-config-pane`）: 見出し・タブ・保存の欄は動かず、その間の中身だけがスクロールする。スクロールするのは `.server-config-pane > .vscode-settings-list`（設定、クライアントの各タブ）と `.server-sub-tab-body`（サーバーのレジスタ・モニタリング）で、外側の `.server-tab-content` はスクロールさせない。クライアントの保存の欄（「元に戻す」「保存」）は、設定のタブにだけ、サーバーと同じ位置（下）に出す
 - **サーバーのタブ**: サーバーを選ぶと、右側に「設定 / レジスタ / モニタリング / 証明書」のタブが出る（`ServerSubTab`。選んでいるタブは `ServerPanel` が持ち、サーバーを選び直しても保つ）。レジスタとモニタリングは、選んだサーバーのものだけを扱う（レジスタ専用のページはない）
   - 出すタブは `serverSubTabs(instance)`（`ServerConfigPane.tsx`）が決める: レジスタを持たないサーバー（`supportsNodePublishing` のプロトコル。OPC UA）にはレジスタとモニタリングを出さず、証明書のストアを持つサーバー（`supportsCertificates`）には証明書を出す。設定だけなら、タブの並びを出さない
   - 選んでいたタブが、選び直したサーバーにないときは、設定を出す
   - 「レジスタ」「モニタリング」の中身は、`ServerPanel` が `ServerConfigPane` に children で渡す。設定のフォームは、ほかのタブを見ている間も隠すだけ（`.server-sub-tab-hidden`）なので、入力中の内容と「保存していない変更」は消えない
-- **一覧**: 上に「SERVERS」、下に「CLIENTS」のグループ。それぞれに追加ボタン（「サーバーを追加」「接続先を追加」）。どちらも、押すとダイアログが開く（サーバーは `AddServerDialog`、クライアントは `AddClientDialog`。プロトコルを選び、クライアントは名前も付けられる）。クライアントの行は `.server-tab-item.client-tab-item`
+- **一覧**: 上に「サーバー」、下に「クライアント」のグループ。それぞれに追加ボタン（「サーバーを追加」「接続先を追加」）。どちらも、押すとダイアログが開く（サーバーは `AddServerDialog`、クライアントは `AddClientDialog`。プロトコルを選び、クライアントは名前も付けられる）。クライアントの行は `.server-tab-item.client-tab-item`
 - **選択**: `{ kind: "server" | "client", id }` で持つ。選んでいるものが消えたら、先頭のサーバー、なければ先頭のクライアントを選ぶ
   - 一覧の行（サーバー・接続先・スクリプト）は Tab で移れて、Enter / Space で選べる（`activateOnKey()`。#154 U9）。行の開始・停止のボタンは、マウスを乗せたときと、行にフォーカスがあるときに出る。ボタンの名前には、サーバー・接続先・スクリプトの名前を入れる（「Modbus TCP を開始」「Modbus TCP を削除」）
 - **クライアント**: 一覧・プロトコル・履歴は `useClients()` が読み込む（一覧は 1 秒ごとに読み直す）。右側のタブ（設定 / コマンド / ポーリング / サブスクリプション。`ClientSubTab`）は `ServerPanel` が持ち、接続先を選び直しても保つ
@@ -449,7 +457,7 @@ frontend/src/
   - ビット幅が 32bit / 64bit のときは、複数ワードを 1 つのセルにまとめて表示する
   - 列の見出しは、行の先頭のアドレスからのずれで、どのエリアも `+0` から数える（1 始まりのエリアでも。行「1」・列「+4」が 5 番地。以前は Modbus だけ `+1` から数え、ほかのプロトコルと数え方が違った。#154 U13）
   - 行の組み立て・キーによる選択の移動・値の書式は `registerList.ts` の純粋関数
-- **書き込みダイアログ（`RegisterWriteDialog`）**: 一覧表示とモニタリングで共通。入力形式（10 進・16 進・8 進・2 進）を変えると入力中の値を変換する。32bit / 64bit はエンディアンに従って複数ワードに分けて書く
+- **書き込みダイアログ（`RegisterWriteDialog`）**: 一覧表示とモニタリングで共通。入力形式（10 進・16 進・8 進・2 進）を変えると入力中の値を変換する。32bit / 64bit はワードの並びに従って複数ワードに分けて書く
   - ビットの値の入れ方だけが違う: 一覧表示は ON / OFF のボタン（`bitInput="buttons"`）、モニタリングは文字（`bitInput="text"`）
   - Esc で閉じる（入力欄の外、たとえばボタンにフォーカスがあっても。#154 U7）
   - 入力は `parseRegisterInput()`（`utils/register.ts`）で読む。入力形式の数字だけ・幅に「符号付きか符号なしのどちらかとして」収まる値・ビットは 0 / 1 / ON / OFF / TRUE / FALSE。読めない入力・空欄・範囲外・書き込みの失敗は、書かずに理由をダイアログの中に出す（以前は `12abc` を 12 として書き、失敗は console にしか出なかった。#154 MD7）
@@ -458,7 +466,7 @@ frontend/src/
   - 一覧表示は 1 行に 1 ワード分の 16 ビットを並べる（列は `.00`〜`.15`、行と開始アドレスはワードの番号）。16bit と切り替えても、同じワードが先頭に来る
   - モニタリングの項目は、ビットのエリアの ID（`CIO_BIT`）で保存する
   - マッピングのダイアログ（個別・一括）でも、エリアの選択肢に出さない。**変数の型に合わせて、読み書きするエリアを決める**（`mappingAreaFor()`）: BOOL なら、選んだワードのエリアをビットごとに見るエリア（アドレスは `100.05` の形）、ほかの型ならワードのエリア。保存する `memoryArea` は、実際に読み書きするエリアの ID（BOOL なら `CIO_BIT`）
-    - 「ビット幅」の列に、型で決まる大きさを出す（`mappingWidthLabel()`: `1bit` / `16bit` / `32bit` / `64bit` / `5 ワード`。選べない）。BOOL ではエンディアンを選べない
+    - 「ビット幅」の列に、型で決まる大きさを出す（`mappingWidthLabel()`: `1bit` / `16bit` / `32bit` / `64bit` / `5 ワード`。選べない）。BOOL ではワードの並びを選べない
     - BOOL をワードのエリアに保存してあったマッピングは、開いたときにビットごとに見るエリアに読み替える（アドレスは、もともとビットの番号なので変えない）
   - 変数一覧のマッピングの列などでは、アドレスを `100.05` の形で表示する
   - ワードのエリアと対になっていないビットのエリア（Modbus のコイル、FINS のアップフラグ）は、これまでどおり別のエリアとして出す
@@ -481,7 +489,7 @@ frontend/src/
 - **項目と現在値**: `useMonitoringItems(memoryAreasByProtocol, autoRefresh)` が持つ。自動更新が有効な間は 100ms ごとに読み直す
 - **プロトコル別メモリエリア**: `memoryAreasByProtocol: Record<string, MemoryAreaDTO[]>` でプロトコルごとにエリア一覧をキャッシュ
 - **項目追加ダイアログ（`AddMonitoringDialog`）**: 開始アドレスと個数を指定してまとめて追加できる
-- **行（`MonitoringRow`）**: ビット幅・エンディアン・表示形式を行ごとに変更できる。左端のつまみをドラッグして並べ替える（@dnd-kit 使用）
+- **行（`MonitoringRow`）**: ビット幅・ワードの並び・表示形式を行ごとに変更できる。左端のつまみをドラッグして並べ替える（@dnd-kit 使用）
 - **サーバー変化の検出**: `protocolTypesKey = serverInstances.map(i => i.protocolType).join(',')` でサーバー構成変化を効率的に検出してエリアを再取得
 - **API 呼び出し**: `ReadWords(item.protocolType, item.memoryArea, ...)` など全 API に `protocolType` を渡す
 - **画面のテスト**: `frontend/e2e/monitoring.spec.ts`

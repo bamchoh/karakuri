@@ -118,7 +118,7 @@ test.describe("モニタリング", () => {
     await field(dialog, "開始アドレス:").fill("21");
     await field(dialog, "個数:").fill("2");
     await field(dialog, "ビット幅:").selectOption({ label: "32bit" });
-    await field(dialog, "エンディアン:").selectOption("little");
+    await field(dialog, "ワードの並び:").selectOption("little");
     await field(dialog, "表示形式:").selectOption({ label: "16進数" });
     // Enter でも追加できる
     await page.waitForTimeout(150);

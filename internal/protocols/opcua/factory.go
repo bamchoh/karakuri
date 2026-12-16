@@ -71,7 +71,7 @@ func (f *Factory) GetConfigFields(_ string) []protocol.ConfigField {
 		},
 		{
 			Name:        keyPort,
-			Label:       "ポート番号",
+			Label:       "ポート",
 			Description: "OPC UA サーバーの待ち受けポート番号。標準ポートは 4840 です。",
 			Type:        "number",
 			Required:    true,
@@ -135,7 +135,7 @@ func (f *Factory) GetProtocolCapabilities() protocol.ProtocolCapabilities {
 func (f *Factory) CreateServer(config protocol.ProtocolConfig, _ protocol.DataStore) (protocol.ProtocolServer, error) {
 	cfg, ok := config.(*Config)
 	if !ok {
-		return nil, fmt.Errorf("invalid config type for OPC UA server: %T", config)
+		return nil, fmt.Errorf("設定の型が違います（OPC UA サーバーの設定ではなく %T）", config)
 	}
 	f.mu.RLock()
 	accessor := f.accessor

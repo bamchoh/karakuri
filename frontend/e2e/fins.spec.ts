@@ -92,7 +92,7 @@ test.describe("FINS", () => {
     ]);
     await bitWidth.selectOption("1");
     await expect(control(page, "表示形式")).toHaveCount(0);
-    await expect(control(page, "エンディアン")).toHaveCount(0);
+    await expect(control(page, "ワードの並び")).toHaveCount(0);
     await expect(colHeaders(page)).toHaveCount(16);
     await expect(colHeaders(page).first()).toHaveText(".00");
     await expect(colHeaders(page).last()).toHaveText(".15");
@@ -176,7 +176,7 @@ test.describe("FINS", () => {
     await row("開始アドレス").fill("100");
     await row("ビット幅").selectOption("1");
     await expect(row("開始アドレス")).toHaveValue("100.00");
-    await expect(row("エンディアン")).toHaveCount(0);
+    await expect(row("ワードの並び")).toHaveCount(0);
     await row("開始アドレス").fill("100.04");
     await row("個数").fill("2");
     await shot(page, "fins-monitoring-add-1bit");

@@ -40,6 +40,7 @@ import {
   FlatRow,
 } from "./variableTypes";
 import { usesString } from "../utils/mappingOrder";
+import { errorText } from "../utils/messages";
 
 // 接続先にマッピングした変数の同期の状態を読み直す間隔
 const DEVICE_STATUS_REFRESH_MS = 500;
@@ -696,7 +697,7 @@ export function VariableView() {
       await loadVariables();
     } catch (e) {
       console.error("Failed to delete variable:", e);
-      alert("変数の削除に失敗しました: " + e);
+      alert("変数の削除に失敗しました: " + errorText(e));
     }
   };
 

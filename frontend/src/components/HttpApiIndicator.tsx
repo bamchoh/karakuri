@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { GetHTTPAPIStatus, SetHTTPAPIPort } from "../../wailsjs/go/main/App";
+import { errorText } from "../utils/messages";
 
 // HTTP API の URL の表示と、ポートの変更。画面の下の帯（ログの見出しの行）の右端に出す
 export function HttpApiIndicator() {
@@ -38,7 +39,7 @@ export function HttpApiIndicator() {
       setError(null);
     } catch (e: unknown) {
       // 変えられなければ、前のポートのまま動いている（入力欄は開いたままにする）
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     }
     await loadStatus();
   };

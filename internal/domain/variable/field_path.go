@@ -192,7 +192,7 @@ func (s *VariableStore) ReadFieldValue(name, fieldPath string) (interface{}, err
 
 	v, exists := s.byName[name]
 	if !exists {
-		return nil, fmt.Errorf("variable %s not found", name)
+		return nil, fmt.Errorf("変数 %s がありません", name)
 	}
 
 	path, err := parseFieldPath(fieldPath)
@@ -200,14 +200,14 @@ func (s *VariableStore) ReadFieldValue(name, fieldPath string) (interface{}, err
 		return nil, err
 	}
 	if len(path) == 0 {
-		return nil, fmt.Errorf("field path is empty")
+		return nil, fmt.Errorf("フィールドのパスが空です")
 	}
 
 	internalPath := s.resolveExternalPathToInternal(v.DataType, path)
 
 	val, ok := getAtPath(v.Value, internalPath)
 	if !ok {
-		return nil, fmt.Errorf("failed to navigate path %q in variable %s", fieldPath, name)
+		return nil, fmt.Errorf("変数 %[2]s にパス %[1]q がありません", fieldPath, name)
 	}
 	return val, nil
 }
@@ -230,7 +230,7 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 	v, exists := s.variables[id]
 	if !exists {
 		s.mu.Unlock()
-		return fmt.Errorf("variable %s not found", id)
+		return fmt.Errorf("変数 %s がありません", id)
 	}
 
 	path, err := parseFieldPath(fieldPath)
@@ -240,7 +240,7 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 	}
 	if len(path) == 0 {
 		s.mu.Unlock()
-		return fmt.Errorf("field path is empty")
+		return fmt.Errorf("フィールドのパスが空です")
 	}
 
 	// 外部インデックス（表示ベース）を内部インデックス（0ベース）に変換
@@ -249,13 +249,13 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 	updated, ok := updateAtPath(v.Value, internalPath, value)
 	if !ok {
 		s.mu.Unlock()
-		return fmt.Errorf("failed to navigate path %q in variable %s", fieldPath, id)
+		return fmt.Errorf("変数 %[2]s にパス %[1]q がありません", fieldPath, id)
 	}
 
 	converted, err := ConvertValueWithResolver(updated, v.DataType, s.unlocked())
 	if err != nil {
 		s.mu.Unlock()
-		return fmt.Errorf("failed to convert updated value: %w", err)
+		return fmt.Errorf("書き換えた値を変換できません: %w", err)
 	}
 
 	v.Value = converted
@@ -273,16 +273,16 @@ func (s *VariableStore) ReadArrayElement(name string, externalIndex int) (interf
 	v, exists := s.byName[name]
 	s.mu.RUnlock()
 	if !exists {
-		return nil, fmt.Errorf("variable %s not found", name)
+		return nil, fmt.Errorf("変数 %s がありません", name)
 	}
 	arr, ok := v.Value.([]interface{})
 	if !ok {
-		return nil, fmt.Errorf("variable %s is not an array", name)
+		return nil, fmt.Errorf("変数 %s は配列ではありません", name)
 	}
 	lower, _ := ParseArrayLower(v.DataType)
 	internalIdx := externalIndex - lower
 	if internalIdx < 0 || internalIdx >= len(arr) {
-		return nil, fmt.Errorf("index %d out of range for array %s", externalIndex, name)
+		return nil, fmt.Errorf("添字 %d は配列 %s の範囲外です", externalIndex, name)
 	}
 	return arr[internalIdx], nil
 }

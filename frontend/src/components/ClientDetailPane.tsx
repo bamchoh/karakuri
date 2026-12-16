@@ -25,6 +25,7 @@ import { ClientSavedCommands } from "./ClientSavedCommands";
 import { ClientCommandLog } from "./ClientCommandLog";
 import { ClientPollingView } from "./ClientPollingView";
 import { ClientSubscriptionView } from "./ClientSubscriptionView";
+import { errorText } from "../utils/messages";
 
 // クライアントの右側のタブ（サーバーの「設定 / レジスタ / モニタリング」と同じ形）
 export type ClientSubTab =
@@ -111,7 +112,7 @@ export const ClientDetailPane = forwardRef<
     try {
       setSavedCommands((await GetClientSavedCommands(client.id)) || []);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   }, [client.id]);
 
@@ -133,7 +134,7 @@ export const ClientDetailPane = forwardRef<
       await onClientsChanged();
       return true;
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
       return false;
     }
   };
@@ -166,7 +167,7 @@ export const ClientDetailPane = forwardRef<
       setError(null);
       await sendFromDialog(requestHex);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   };
 
@@ -180,7 +181,7 @@ export const ClientDetailPane = forwardRef<
       const entry = await SendClientSavedCommand(client.id, command.id);
       setSelectedSeq(entry.seq);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     } finally {
       setSending(false);
       await Promise.all([onLogsChanged(), onClientsChanged()]);
@@ -223,7 +224,7 @@ export const ClientDetailPane = forwardRef<
       await DisconnectClient(client.id);
       await onClientsChanged();
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   };
 

@@ -87,7 +87,7 @@ func (s *ModbusDataStore) ReadBit(area string, address uint32) (bool, error) {
 	}
 
 	if len(values) != 1 {
-		return false, fmt.Errorf("expected 1 bit, got %d", len(values))
+		return false, fmt.Errorf("1 ビットのはずが %d ビットです", len(values))
 	}
 
 	return values[0], nil
@@ -192,7 +192,7 @@ func (s *ModbusDataStore) ReadWord(area string, address uint32) (uint16, error) 
 	}
 
 	if len(values) != 1 {
-		return 0, fmt.Errorf("expected 1 word, got %d", len(values))
+		return 0, fmt.Errorf("1 ワードのはずが %d ワードです", len(values))
 	}
 
 	return values[0], nil

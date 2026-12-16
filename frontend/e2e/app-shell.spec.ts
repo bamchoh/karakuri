@@ -38,15 +38,15 @@ test("ヘッダーはなく、タイトルにアプリの名前とバージョ�
 
 test("プロジェクトを開く・保存は、左の帯の下端にある", async ({ page }) => {
   const sidebar = page.locator(".sidebar");
-  const open = sidebar.getByRole("button", { name: "プロジェクトオープン" });
-  const save = sidebar.getByRole("button", { name: "プロジェクト保存" });
+  const open = sidebar.getByRole("button", { name: "プロジェクトを開く" });
+  const save = sidebar.getByRole("button", { name: "プロジェクトを保存" });
   await expect(open).toBeVisible();
   await expect(save).toBeVisible();
 
   // ページの切り替えは上、プロジェクトの操作は下（帯の下端にそろう）
   const sidebarBox = (await sidebar.boundingBox())!;
   const pageButton = (await sidebar
-    .getByRole("button", { name: "Scripts" })
+    .getByRole("button", { name: "スクリプト", exact: true })
     .boundingBox())!;
   const openBox = (await open.boundingBox())!;
   const saveBox = (await save.boundingBox())!;
@@ -159,13 +159,13 @@ test("ページを移って戻っても、選んでいたサーバー・タブ�
   await expect(firstCell).toHaveText(/1234/i);
 
   // スクリプトの画面へ移る（通信画面は隠れるだけ）
-  await page.getByTitle("Scripts").click();
+  await page.getByTitle("スクリプト", { exact: true }).click();
   await expect(page.locator('[data-page="scripts"]')).toBeVisible();
   await expect(page.locator('[data-page="server"]')).toBeHidden();
 
   // 隠れている間に変わった値も、戻れば出る
   await api(page, "WriteWord", "modbus-tcp", "holdingRegisters", 100, 0xabcd);
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await expect(page.locator(".server-config-pane-name")).toHaveText(
     "Modbus TCP",
   );
@@ -184,14 +184,14 @@ test("スクリプトの画面で選んでいたスクリプトと入力中の�
   await api(page, "CreateScript", "first", "vars.A = 1;", 100);
   await api(page, "CreateScript", "second", "vars.B = 2;", 100);
   await openApp(page);
-  await page.getByTitle("Scripts").click();
+  await page.getByTitle("スクリプト", { exact: true }).click();
   const scripts = page.locator('[data-page="scripts"]');
   await scripts.getByText("second", { exact: true }).click();
   const code = scripts.locator("textarea").first();
   await code.fill("vars.B = 3; // 入力中");
 
-  await page.getByTitle("Variables").click();
+  await page.getByTitle("変数", { exact: true }).click();
   await expect(scripts).toBeHidden();
-  await page.getByTitle("Scripts").click();
+  await page.getByTitle("スクリプト", { exact: true }).click();
   await expect(code).toHaveValue("vars.B = 3; // 入力中");
 });

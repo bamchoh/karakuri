@@ -16,6 +16,7 @@ import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { application } from "../../wailsjs/go/models";
 import { Square, Play, SquarePlus } from "lucide-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
+import { errorText, formatClock } from "../utils/messages";
 
 const DEFAULT_CODE = `// vars で変数を読み書きできます
 //
@@ -296,7 +297,7 @@ export function ScriptPanel({
       setConsoleLogs([]);
       setError(null);
     } catch (e) {
-      setError("コンソールを消せませんでした: " + e);
+      setError("コンソールを消せませんでした: " + errorText(e));
     }
   };
 
@@ -306,7 +307,7 @@ export function ScriptPanel({
       await action();
       setError(null);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
     await loadScripts();
   };
@@ -368,7 +369,7 @@ export function ScriptPanel({
       <Group orientation="horizontal">
         <Panel className="server-tab-list" defaultSize="25%">
           <div className="server-panel-header">
-            <span>SCRIPTS</span>
+            <span>スクリプト</span>
             <div className="panel-header-actions">
               <button
                 onClick={handleNew}
@@ -486,7 +487,7 @@ export function ScriptPanel({
                     consoleLogs.map((log, i) => (
                       <div key={i} className={`console-entry ${log.level}`}>
                         <span className="console-time">
-                          {new Date(log.at).toLocaleTimeString()}
+                          {formatClock(log.at)}
                         </span>
                         <span className="console-script">
                           [{log.scriptName}]

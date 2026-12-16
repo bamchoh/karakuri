@@ -114,7 +114,7 @@ test.describe("サーバーの追加と削除", () => {
       "Modbus TCP",
     );
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Stopped",
+      "停止中",
     );
     const instances = await api<{ protocolType: string }[]>(
       page,
@@ -205,7 +205,7 @@ test.describe("サーバーの設定", () => {
     const tab = serverTab(page, "Modbus TCP");
     await tab.getByTitle("開始").click();
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Running",
+      "起動中",
     );
     await expect(tab.locator(".server-status-dot")).toHaveClass(/running/);
     await expect(port).toBeDisabled();
@@ -216,7 +216,7 @@ test.describe("サーバーの設定", () => {
     // 停止すると、また変更できる
     await tab.getByTitle("停止").click();
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Stopped",
+      "停止中",
     );
     await expect(tab.locator(".server-status-dot")).toHaveClass(/stopped/);
     await expect(port).toBeEnabled();
@@ -300,7 +300,7 @@ test.describe("サーバーの設定", () => {
     await expect(saveButton(page)).toHaveText("保存");
     await serverTab(page, "Modbus TCP").getByTitle("開始").click();
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Running",
+      "起動中",
     );
 
     const toggles = page.locator(".unit-id-toggle");
@@ -480,13 +480,13 @@ test.describe("保存していない変更の確認", () => {
       .getByRole("button", { name: "保存してから開始" })
       .click();
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Running",
+      "起動中",
     );
     expect((await config(page, "modbus-tcp")).settings.tcpPort).toBe(TCP_PORT);
 
     await tab.getByTitle("停止").click();
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Stopped",
+      "停止中",
     );
 
     // 選択していないサーバーの起動では確認しない（変更はそのまま残る）
@@ -504,7 +504,7 @@ test.describe("保存していない変更の確認", () => {
     await tab.getByTitle("開始").click();
     await confirm(page).getByRole("button", { name: "保存せずに開始" }).click();
     await expect(pane(page).locator(".server-status-badge")).toHaveText(
-      "Running",
+      "起動中",
     );
     expect((await config(page, "modbus-tcp")).settings.tcpAddress).toBe(
       "0.0.0.0",
@@ -514,14 +514,14 @@ test.describe("保存していない変更の確認", () => {
   test("別の画面に移るとき: キャンセル・保存してから移動・保存せずに移動", async ({
     page,
   }) => {
-    await page.getByTitle("Variables").click();
+    await page.getByTitle("変数", { exact: true }).click();
     await expect(confirm(page)).toBeVisible();
     await confirm(page).getByRole("button", { name: "キャンセル" }).click();
     await expect(page.locator(".server-vertical-tabs")).toBeVisible();
     await expect(setting(page, "ポート")).toHaveValue(String(TCP_PORT));
 
     // 保存してから移動
-    await page.getByTitle("Variables").click();
+    await page.getByTitle("変数", { exact: true }).click();
     await confirm(page)
       .getByRole("button", { name: /保存して/ })
       .click();
@@ -533,7 +533,7 @@ test.describe("保存していない変更の確認", () => {
     await serverTab(page, "Modbus TCP").click();
     await setting(page, "ポート").fill("15099");
     await expect(saveButton(page)).toHaveText("保存 *");
-    await page.getByTitle("Variables").click();
+    await page.getByTitle("変数", { exact: true }).click();
     await confirm(page)
       .getByRole("button", { name: /保存せず/ })
       .click();

@@ -15,7 +15,7 @@ func (s *VariableStore) UpdateStructType(name string, fields []StructField) (*St
 	s.mu.Lock()
 	if _, ok := s.structTypes[name]; !ok {
 		s.mu.Unlock()
-		return nil, fmt.Errorf("struct type %s not found", name)
+		return nil, fmt.Errorf("構造体型 %s がありません", name)
 	}
 	// いまの定義のまま検査する（新しいフィールドが、この型を中に持つ型を指していれば、循環として見つかる）
 	def, err := NewStructTypeDef(name, stripOffsets(fields), s.unlocked())

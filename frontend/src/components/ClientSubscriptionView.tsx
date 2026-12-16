@@ -13,6 +13,7 @@ import { Play, Square, Trash2, SquarePlus } from "lucide-react";
 import { DynamicField, visibleFields } from "./DynamicField";
 import { clientStatusLabel, formatClientTime } from "./clientFormat";
 import { ClientBrowseDialog, applyBrowsePick } from "./ClientBrowseDialog";
+import { errorText } from "../utils/messages";
 
 interface ClientSubscriptionViewProps {
   client: application.ClientDTO;
@@ -68,7 +69,7 @@ export function ClientSubscriptionView({
       setSubscription(s);
       return s;
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
       return null;
     }
   }, [client.id]);
@@ -94,7 +95,7 @@ export function ClientSubscriptionView({
       setError(null);
       await fn();
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
       ok = false;
     }
     await load();

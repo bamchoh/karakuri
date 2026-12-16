@@ -158,7 +158,7 @@ func (s *Server) Config() protocol.ProtocolConfig {
 func (s *Server) UpdateConfig(config protocol.ProtocolConfig) error {
 	cfg, ok := config.(*Config)
 	if !ok {
-		return fmt.Errorf("invalid config type: %T", config)
+		return fmt.Errorf("設定の型が違います（%T）", config)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

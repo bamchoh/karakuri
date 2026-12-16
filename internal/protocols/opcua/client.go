@@ -255,7 +255,7 @@ func writableType(name string) (ua.TypeID, bool) {
 	return ua.TypeNull, false
 }
 
-const nodeIDDescription = "NodeId（例: ns=2;s=Motor1、i=2258）。ns= の番号はサーバーごとに決まります（ブラウズで調べられます）。"
+const nodeIDDescription = "NodeId（例: ns=2;s=Motor1、i=2258）。ns= の番号はサーバーごとに決まります（「参照」で調べられます）。"
 
 // nodeIDField は、NodeId を 1 つ入れる欄。browse は、参照で選べるノード（protocol.BrowseValues / BrowseAll）
 func nodeIDField(def, browse string) protocol.ConfigField {

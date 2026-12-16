@@ -17,6 +17,7 @@ import { application } from "../../wailsjs/go/models";
 import { Trash2 } from "lucide-react";
 import { DynamicField, visibleFields } from "./DynamicField";
 import { serverStatusClass } from "./serverStatus";
+import { errorText, serverStatusLabel } from "../utils/messages";
 
 // サーバー画面の右側: 選択したサーバーの見出し（名前・状態・削除）と、タブ。
 //   - 設定: プロトコルのスキーマから作るフォーム・UnitID の応答設定
@@ -118,7 +119,7 @@ export const ServerConfigPane = forwardRef<
       setIsDirty(false);
       onDirtyChange(false);
     } catch (e) {
-      setPaneError(String(e));
+      setPaneError(errorText(e));
     }
   }, [instance.protocolType, onDirtyChange]);
 
@@ -136,7 +137,7 @@ export const ServerConfigPane = forwardRef<
             await UpdateServerConfig(config);
             await loadSettings();
           } catch (e) {
-            setPaneError(String(e));
+            setPaneError(errorText(e));
           }
         }
       },
@@ -179,7 +180,7 @@ export const ServerConfigPane = forwardRef<
         await UpdateServerConfig(config);
         await loadSettings();
       } catch (e) {
-        setPaneError(String(e));
+        setPaneError(errorText(e));
       }
     }
   };
@@ -195,7 +196,7 @@ export const ServerConfigPane = forwardRef<
       }
       setDisabledUnitIds(newDisabled);
     } catch (e) {
-      setPaneError(String(e));
+      setPaneError(errorText(e));
     }
   };
 
@@ -216,7 +217,7 @@ export const ServerConfigPane = forwardRef<
             {instance.displayName}
           </span>
           <span className={`server-status-badge ${statusClass}`}>
-            {instance.status}
+            {serverStatusLabel(instance.status)}
           </span>
         </div>
         <div className="server-config-pane-actions">

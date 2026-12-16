@@ -17,13 +17,8 @@ export const BIT_WIDTHS: {
   { value: 64, label: "64bit", wordCount: 4 },
 ];
 
+// ワードの並び（エンディアン）の選択肢。画面のどこでも、変数のマッピングと同じ名前で出す（#154 U14）
 export const ENDIANNESS_OPTIONS: { value: Endianness; label: string }[] = [
-  { value: "big", label: "BE" },
-  { value: "little", label: "LE" },
-];
-
-// エンディアンの選択肢（幅に余裕のある場所で使う、長い表記）
-export const ENDIANNESS_LONG_OPTIONS: { value: Endianness; label: string }[] = [
-  { value: "big", label: "ビッグ(BE)" },
-  { value: "little", label: "リトル(LE)" },
+  { value: "big", label: "上位ワードが先" },
+  { value: "little", label: "下位ワードが先" },
 ];

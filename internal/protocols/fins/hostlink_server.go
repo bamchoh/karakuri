@@ -73,7 +73,7 @@ func (f *HostLinkFactory) DisplayName() string                 { return "FINS（
 func (f *HostLinkFactory) CreateServer(config protocol.ProtocolConfig, store protocol.DataStore) (protocol.ProtocolServer, error) {
 	c, ok := config.(*HostLinkConfig)
 	if !ok {
-		return nil, fmt.Errorf("invalid config type: expected fins.HostLinkConfig")
+		return nil, fmt.Errorf("設定の型が違います（fins.HostLinkConfig ではありません）")
 	}
 	return newHostLinkServer(c, store, f.open), nil
 }
@@ -153,12 +153,12 @@ func (s *HostLinkServer) Config() protocol.ProtocolConfig {
 func (s *HostLinkServer) UpdateConfig(config protocol.ProtocolConfig) error {
 	c, ok := config.(*HostLinkConfig)
 	if !ok {
-		return fmt.Errorf("invalid config type: expected fins.HostLinkConfig")
+		return fmt.Errorf("設定の型が違います（fins.HostLinkConfig ではありません）")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.status == protocol.StatusRunning {
-		return fmt.Errorf("cannot update config while server is running")
+		return fmt.Errorf("起動中は設定を変えられません")
 	}
 	s.config = c
 	return nil
@@ -169,7 +169,7 @@ func (s *HostLinkServer) Start(_ context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.status == protocol.StatusRunning {
-		return fmt.Errorf("server is already running")
+		return fmt.Errorf("サーバーはすでに起動しています")
 	}
 	if err := s.config.Validate(); err != nil {
 		s.status = protocol.StatusError
@@ -185,7 +185,7 @@ func (s *HostLinkServer) Start(_ context.Context) error {
 	}
 	if err := loop.Start(); err != nil {
 		s.status = protocol.StatusError
-		return fmt.Errorf("failed to start server: %w", err)
+		return fmt.Errorf("サーバーを起動できません: %w", err)
 	}
 	s.loop = loop
 	s.status = protocol.StatusRunning

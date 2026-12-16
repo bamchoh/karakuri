@@ -104,7 +104,7 @@ func (r unlockedResolver) ResolveStructWordCount(typeName string) (int, error) {
 func (r unlockedResolver) ResolveStructDef(typeName string) (*StructTypeDef, error) {
 	st, ok := r.s.structTypes[typeName]
 	if !ok {
-		return nil, fmt.Errorf("struct type %s not found", typeName)
+		return nil, fmt.Errorf("構造体型 %s がありません", typeName)
 	}
 	return st, nil
 }
@@ -142,7 +142,7 @@ func (s *VariableStore) RegisterStructType(def *StructTypeDef) error {
 	defer s.mu.Unlock()
 
 	if _, exists := s.structTypes[def.Name]; exists {
-		return fmt.Errorf("struct type %s already exists", def.Name)
+		return fmt.Errorf("構造体型 %s はすでにあります", def.Name)
 	}
 	s.structTypes[def.Name] = def
 	return nil
@@ -155,7 +155,7 @@ func (s *VariableStore) GetStructType(name string) (*StructTypeDef, error) {
 
 	st, ok := s.structTypes[name]
 	if !ok {
-		return nil, fmt.Errorf("struct type %s not found", name)
+		return nil, fmt.Errorf("構造体型 %s がありません", name)
 	}
 	return st, nil
 }
@@ -179,7 +179,7 @@ func (s *VariableStore) DeleteStructType(name string) error {
 	defer s.mu.Unlock()
 
 	if _, ok := s.structTypes[name]; !ok {
-		return fmt.Errorf("struct type %s not found", name)
+		return fmt.Errorf("構造体型 %s がありません", name)
 	}
 
 	// 使っている変数・構造体型がないかを確かめる。配列の要素・ほかの構造体のフィールドとして使うものも数える
@@ -251,7 +251,7 @@ func (s *VariableStore) generateDefaultValue(dataType DataType) (interface{}, er
 			return nil, err
 		}
 		if !elemType.IsValid() && !elemType.IsStructType() && !elemType.IsArrayType() {
-			return nil, fmt.Errorf("invalid element type: %s", elemType)
+			return nil, fmt.Errorf("配列の要素の型が正しくありません: %s", elemType)
 		}
 		arr := make([]interface{}, size)
 		for i := range arr {
@@ -265,11 +265,11 @@ func (s *VariableStore) generateDefaultValue(dataType DataType) (interface{}, er
 	} else if dataType.IsStructType() {
 		st, ok := s.structTypes[string(dataType)]
 		if !ok {
-			return nil, fmt.Errorf("struct type %s not found", dataType)
+			return nil, fmt.Errorf("構造体型 %s がありません", dataType)
 		}
 		return st.DefaultValueWithResolver(s.unlocked()), nil
 	}
-	return nil, fmt.Errorf("invalid data type: %s", dataType)
+	return nil, fmt.Errorf("データ型が正しくありません: %s", dataType)
 }
 
 // UpdateMetadata は変数の名前とデータタイプを更新する
@@ -281,14 +281,14 @@ func (s *VariableStore) UpdateMetadata(id string, newName string, newDataType Da
 	v, exists := s.variables[id]
 	if !exists {
 		s.mu.Unlock()
-		return nil, fmt.Errorf("variable %s not found", id)
+		return nil, fmt.Errorf("変数 %s がありません", id)
 	}
 
 	// 名前変更の場合は重複チェック
 	if newName != v.Name {
 		if _, nameExists := s.byName[newName]; nameExists {
 			s.mu.Unlock()
-			return nil, fmt.Errorf("variable %s already exists", newName)
+			return nil, fmt.Errorf("変数 %s はすでにあります", newName)
 		}
 	}
 
@@ -303,7 +303,7 @@ func (s *VariableStore) UpdateMetadata(id string, newName string, newDataType Da
 		nv, err := s.generateDefaultValue(newDataType)
 		if err != nil {
 			s.mu.Unlock()
-			return nil, fmt.Errorf("failed to generate default value for %s: %w", newDataType, err)
+			return nil, fmt.Errorf("%s の既定値を作れません: %w", newDataType, err)
 		}
 		newValue = nv
 	}
@@ -332,7 +332,7 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 	defer s.mu.Unlock()
 
 	if _, exists := s.byName[name]; exists {
-		return nil, fmt.Errorf("variable %s already exists", name)
+		return nil, fmt.Errorf("変数 %s はすでにあります", name)
 	}
 	if err := CheckWordCount(dataType, s.unlocked()); err != nil {
 		return nil, err
@@ -359,7 +359,7 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 			return nil, err
 		}
 		if !elemType.IsValid() && !elemType.IsStructType() && !elemType.IsArrayType() {
-			return nil, fmt.Errorf("invalid element type: %s", elemType)
+			return nil, fmt.Errorf("配列の要素の型が正しくありません: %s", elemType)
 		}
 		if initialValue == nil {
 			arr := make([]interface{}, size)
@@ -383,7 +383,7 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 		// 構造体型
 		st, ok := s.structTypes[string(dataType)]
 		if !ok {
-			return nil, fmt.Errorf("struct type %s not found", dataType)
+			return nil, fmt.Errorf("構造体型 %s がありません", dataType)
 		}
 		if initialValue == nil {
 			value = st.DefaultValueWithResolver(s.unlocked())
@@ -395,7 +395,7 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 			value = converted
 		}
 	} else {
-		return nil, fmt.Errorf("invalid data type: %s", dataType)
+		return nil, fmt.Errorf("データ型が正しくありません: %s", dataType)
 	}
 
 	v := &Variable{
@@ -424,7 +424,7 @@ func (s *VariableStore) GetVariable(id string) (*Variable, error) {
 
 	v, exists := s.variables[id]
 	if !exists {
-		return nil, fmt.Errorf("variable %s not found", id)
+		return nil, fmt.Errorf("変数 %s がありません", id)
 	}
 	return v.Clone(), nil
 }
@@ -436,7 +436,7 @@ func (s *VariableStore) GetVariableByName(name string) (*Variable, error) {
 
 	v, exists := s.byName[name]
 	if !exists {
-		return nil, fmt.Errorf("variable %s not found", name)
+		return nil, fmt.Errorf("変数 %s がありません", name)
 	}
 	return v.Clone(), nil
 }
@@ -479,12 +479,12 @@ func (s *VariableStore) UpdateValueDeferred(id string, value interface{}, origin
 	defer s.mu.Unlock()
 	v, exists := s.variables[id]
 	if !exists {
-		return nil, fmt.Errorf("variable %s not found", id)
+		return nil, fmt.Errorf("変数 %s がありません", id)
 	}
 
 	converted, err := ConvertValueWithResolver(value, v.DataType, s.unlocked())
 	if err != nil {
-		return nil, fmt.Errorf("failed to set %s: %w", v.Name, err)
+		return nil, fmt.Errorf("%s に書けません: %w", v.Name, err)
 	}
 
 	v.Value = converted
@@ -497,7 +497,7 @@ func (s *VariableStore) UpdateValueByName(name string, value interface{}) error 
 	v, exists := s.byName[name]
 	if !exists {
 		s.mu.RUnlock()
-		return fmt.Errorf("variable %s not found", name)
+		return fmt.Errorf("変数 %s がありません", name)
 	}
 	id := v.ID
 	s.mu.RUnlock()
@@ -513,7 +513,7 @@ func (s *VariableStore) DeleteVariable(id string) error {
 
 	v, exists := s.variables[id]
 	if !exists {
-		return fmt.Errorf("variable %s not found", id)
+		return fmt.Errorf("変数 %s がありません", id)
 	}
 
 	delete(s.byName, v.Name)
@@ -548,7 +548,7 @@ func (s *VariableStore) SetMappings(variableID string, mappings []ProtocolMappin
 	s.layoutVersion++
 	if _, exists := s.variables[variableID]; !exists {
 		s.mu.Unlock()
-		return fmt.Errorf("variable %s not found", variableID)
+		return fmt.Errorf("変数 %s がありません", variableID)
 	}
 
 	s.mappings[variableID] = mappings

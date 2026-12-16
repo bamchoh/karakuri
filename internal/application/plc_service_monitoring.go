@@ -69,7 +69,7 @@ func (s *PLCService) MoveMonitoringItem(id string, direction string) error {
 	// 現在の項目を取得
 	target, ok := s.monitoringItems[id]
 	if !ok {
-		return fmt.Errorf("monitoring item not found: %s", id)
+		return fmt.Errorf("モニタリングの項目 %s がありません", id)
 	}
 
 	// 全項目をOrder順にソート
@@ -91,7 +91,7 @@ func (s *PLCService) MoveMonitoringItem(id string, direction string) error {
 	}
 
 	if currentIndex == -1 {
-		return fmt.Errorf("item not found in sorted list")
+		return fmt.Errorf("モニタリングの項目が並びの中にありません")
 	}
 
 	// 移動先インデックスを計算
@@ -107,7 +107,7 @@ func (s *PLCService) MoveMonitoringItem(id string, direction string) error {
 		}
 		swapIndex = currentIndex + 1
 	} else {
-		return fmt.Errorf("invalid direction: %s", direction)
+		return fmt.Errorf("動かす向きが正しくありません: %s", direction)
 	}
 
 	// Orderを入れ替え
@@ -125,7 +125,7 @@ func (s *PLCService) ReorderMonitoringItem(id string, newIndex int) error {
 
 	// 項目の存在確認
 	if _, ok := s.monitoringItems[id]; !ok {
-		return fmt.Errorf("monitoring item not found: %s", id)
+		return fmt.Errorf("モニタリングの項目 %s がありません", id)
 	}
 
 	// 全項目をOrder順にソート
@@ -147,7 +147,7 @@ func (s *PLCService) ReorderMonitoringItem(id string, newIndex int) error {
 	}
 
 	if currentIndex == -1 {
-		return fmt.Errorf("item not found in sorted list")
+		return fmt.Errorf("モニタリングの項目が並びの中にありません")
 	}
 
 	// 範囲チェック
@@ -186,7 +186,7 @@ func (s *PLCService) UpdateMonitoringItem(item *MonitoringItemDTO) error {
 	defer s.mu.Unlock()
 
 	if _, ok := s.monitoringItems[item.ID]; !ok {
-		return fmt.Errorf("monitoring item not found: %s", item.ID)
+		return fmt.Errorf("モニタリングの項目 %s がありません", item.ID)
 	}
 
 	stored := *item
@@ -203,7 +203,7 @@ func (s *PLCService) DeleteMonitoringItem(id string) error {
 	defer s.mu.Unlock()
 
 	if _, ok := s.monitoringItems[id]; !ok {
-		return fmt.Errorf("monitoring item not found: %s", id)
+		return fmt.Errorf("モニタリングの項目 %s がありません", id)
 	}
 
 	delete(s.monitoringItems, id)

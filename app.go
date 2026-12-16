@@ -612,7 +612,7 @@ func (a *App) ExportProject() (string, error) {
 		defaultName, defaultDir = filepath.Base(a.projectPath), filepath.Dir(a.projectPath)
 	}
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title:            "プロジェクトをエクスポート",
+		Title:            "プロジェクトを保存",
 		DefaultFilename:  defaultName,
 		DefaultDirectory: defaultDir,
 		Filters: []runtime.FileFilter{
@@ -658,7 +658,7 @@ func (a *App) ImportProject() (string, error) {
 
 	// ファイル選択ダイアログを表示
 	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "プロジェクトをインポート",
+		Title: "プロジェクトを開く",
 		Filters: []runtime.FileFilter{
 			{DisplayName: "JSON Files (*.json)", Pattern: "*.json"},
 			{DisplayName: "All Files (*.*)", Pattern: "*.*"},

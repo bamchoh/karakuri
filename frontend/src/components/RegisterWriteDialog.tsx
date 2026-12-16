@@ -13,6 +13,7 @@ import {
   splitToWords,
 } from "../utils/register";
 import type { BitWidth, DisplayFormat, Endianness } from "../types/register";
+import { errorText } from "../utils/messages";
 
 interface Props {
   // ダイアログの見出し
@@ -118,7 +119,7 @@ export function RegisterWriteDialog({
       }
       await onWritten();
     } catch (e) {
-      setError("書き込めませんでした: " + e);
+      setError("書き込めませんでした: " + errorText(e));
     }
   };
 
@@ -128,7 +129,7 @@ export function RegisterWriteDialog({
       await WriteBit(protocolType, area, address, bit);
       await onWritten();
     } catch (e) {
-      setError("書き込めませんでした: " + e);
+      setError("書き込めませんでした: " + errorText(e));
     }
   };
 

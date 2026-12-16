@@ -59,7 +59,7 @@ func (f *Factory) DisplayName() string                 { return "FINS" }
 func (f *Factory) CreateServer(config protocol.ProtocolConfig, store protocol.DataStore) (protocol.ProtocolServer, error) {
 	c, ok := config.(*Config)
 	if !ok {
-		return nil, fmt.Errorf("invalid config type: expected fins.Config")
+		return nil, fmt.Errorf("設定の型が違います（fins.Config ではありません）")
 	}
 	return NewServer(c, store), nil
 }

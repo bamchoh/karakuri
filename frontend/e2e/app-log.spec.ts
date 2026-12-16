@@ -66,7 +66,7 @@ test("サーバーの出来事がログに出て、どのページからも開�
   // ほかのページに移っても、開いたまま同じ内容が見える
   await openVariables(page);
   await expect(entries(page)).toHaveCount(4);
-  await page.getByTitle("Scripts").click();
+  await page.getByTitle("スクリプト", { exact: true }).click();
   await expect(entries(page)).toHaveCount(4);
   await openServers(page);
 

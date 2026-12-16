@@ -20,6 +20,7 @@ import {
   parseArrayTypeFE,
 } from "./variableTypes";
 import { finalizeValue } from "../utils/valueInput";
+import { errorText } from "../utils/messages";
 
 export interface ValueEditDialogHandle {
   // 変数一覧の行の値を編集する。見出し行（構造体・配列）なら変数全体を編集する
@@ -130,7 +131,7 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
         setEditingRow(null);
         setEditData(null);
       } catch (e) {
-        setError("変数の更新に失敗しました: " + e);
+        setError("変数の更新に失敗しました: " + errorText(e));
       }
     };
 

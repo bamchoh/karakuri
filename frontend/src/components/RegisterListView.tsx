@@ -6,7 +6,7 @@ import { RegisterWriteDialog } from "./RegisterWriteDialog";
 import {
   BIT_WIDTHS,
   DISPLAY_FORMATS,
-  ENDIANNESS_LONG_OPTIONS,
+  ENDIANNESS_OPTIONS,
 } from "../constants/register";
 import { getWordCount } from "../utils/register";
 import type { BitWidth, DisplayFormat, Endianness } from "../types/register";
@@ -422,12 +422,12 @@ export function RegisterListView({ protocolType, active }: Props) {
         {!isBitType && (
           <>
             <div className="form-group">
-              <label>エンディアン</label>
+              <label>ワードの並び</label>
               <select
                 value={endianness}
                 onChange={(e) => setEndianness(e.target.value as Endianness)}
               >
-                {ENDIANNESS_LONG_OPTIONS.map((e) => (
+                {ENDIANNESS_OPTIONS.map((e) => (
                   <option key={e.value} value={e.value}>
                     {e.label}
                   </option>

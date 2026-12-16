@@ -83,7 +83,7 @@ func (dt DataType) IsStringType() bool {
 func ParseStringType(dt DataType) (maxLen int, err error) {
 	s := string(dt)
 	if !strings.HasPrefix(s, "STRING[") || !strings.HasSuffix(s, "]") {
-		return 0, fmt.Errorf("not a string type: %s", dt)
+		return 0, fmt.Errorf("STRING の型ではありません: %s", dt)
 	}
 	inner := s[7 : len(s)-1]
 	maxLen, err = strconv.Atoi(inner)
@@ -213,18 +213,18 @@ func ParseArrayLower(dt DataType) (lower int, isArray bool) {
 func parseArrayDimension(s string) (int, error) {
 	parts := strings.SplitN(strings.TrimSpace(s), "..", 2)
 	if len(parts) != 2 {
-		return 0, fmt.Errorf("invalid dimension format %q (expected 'lower..upper')", s)
+		return 0, fmt.Errorf("配列の範囲 %q が読めません（「下限..上限」と書いてください）", s)
 	}
 	lower, err := strconv.Atoi(strings.TrimSpace(parts[0]))
 	if err != nil {
-		return 0, fmt.Errorf("invalid lower bound %q: %w", parts[0], err)
+		return 0, fmt.Errorf("配列の下限 %q が読めません: %w", parts[0], err)
 	}
 	upper, err := strconv.Atoi(strings.TrimSpace(parts[1]))
 	if err != nil {
-		return 0, fmt.Errorf("invalid upper bound %q: %w", parts[1], err)
+		return 0, fmt.Errorf("配列の上限 %q が読めません: %w", parts[1], err)
 	}
 	if upper < lower {
-		return 0, fmt.Errorf("upper bound %d must be >= lower bound %d", upper, lower)
+		return 0, fmt.Errorf("配列の上限 %d が下限 %d より小さくなっています", upper, lower)
 	}
 	return upper - lower + 1, nil
 }
@@ -240,7 +240,7 @@ func parseArrayDimension(s string) (int, error) {
 func ParseArrayType(dt DataType) (elementType DataType, size int, err error) {
 	s := string(dt)
 	if !strings.HasPrefix(s, "ARRAY[") {
-		return "", 0, fmt.Errorf("not an array type: %s", dt)
+		return "", 0, fmt.Errorf("配列の型ではありません: %s", dt)
 	}
 
 	// IEC 61131-3 形式: "ARRAY[dims] OF elemType"
@@ -252,7 +252,7 @@ func ParseArrayType(dt DataType) (elementType DataType, size int, err error) {
 		dimParts := strings.Split(dimsStr, ",")
 		size, err = parseArrayDimension(dimParts[0])
 		if err != nil {
-			return "", 0, fmt.Errorf("invalid array type %q: %w", dt, err)
+			return "", 0, fmt.Errorf("配列の型 %q が正しくありません: %w", dt, err)
 		}
 
 		if len(dimParts) == 1 {
@@ -267,27 +267,27 @@ func ParseArrayType(dt DataType) (elementType DataType, size int, err error) {
 			elementType = DataType(fmt.Sprintf("ARRAY[%s] OF %s", strings.Join(trimmed, ", "), elemStr))
 		}
 		if !elementType.IsValid() && !elementType.IsStructType() && !elementType.IsArrayType() {
-			return "", 0, fmt.Errorf("invalid element type: %s", elemStr)
+			return "", 0, fmt.Errorf("配列の要素の型が正しくありません: %s", elemStr)
 		}
 		return elementType, size, nil
 	}
 
 	// 旧形式（後方互換）: "ARRAY[ElementType;Size]"
 	if !strings.HasSuffix(s, "]") {
-		return "", 0, fmt.Errorf("invalid array type: %s", dt)
+		return "", 0, fmt.Errorf("配列の型が正しくありません: %s", dt)
 	}
 	inner := s[6 : len(s)-1] // "INT;10"
 	lastSemi := strings.LastIndex(inner, ";")
 	if lastSemi < 0 {
-		return "", 0, fmt.Errorf("invalid array type format: %s", dt)
+		return "", 0, fmt.Errorf("配列の型の書き方が正しくありません: %s", dt)
 	}
 	elementType = DataType(strings.TrimSpace(inner[:lastSemi]))
 	if !elementType.IsValid() && !elementType.IsStructType() && !elementType.IsArrayType() {
-		return "", 0, fmt.Errorf("invalid element type: %s", elementType)
+		return "", 0, fmt.Errorf("配列の要素の型が正しくありません: %s", elementType)
 	}
 	size, err = strconv.Atoi(strings.TrimSpace(inner[lastSemi+1:]))
 	if err != nil || size <= 0 {
-		return "", 0, fmt.Errorf("invalid array size: %s", inner[lastSemi+1:])
+		return "", 0, fmt.Errorf("配列の大きさが正しくありません: %s", inner[lastSemi+1:])
 	}
 	return elementType, size, nil
 }

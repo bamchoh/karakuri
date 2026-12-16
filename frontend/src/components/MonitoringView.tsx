@@ -35,6 +35,7 @@ import { formatAddress } from "../utils/address";
 import { getWordCount } from "../utils/register";
 
 import type { DisplayFormat, BitWidth, Endianness } from "../types/register";
+import { errorText } from "../utils/messages";
 
 interface Props {
   // 項目を表示するサーバー
@@ -140,7 +141,7 @@ export function MonitoringView({ server }: Props) {
       await loadItems();
     } catch (e) {
       // ダイアログは開いたまま、理由を出す（途中まで足した項目は一覧に出す）
-      setAddError("追加できませんでした: " + e);
+      setAddError("追加できませんでした: " + errorText(e));
       await loadItems();
     }
   };
@@ -165,7 +166,7 @@ export function MonitoringView({ server }: Props) {
       setActionError(null);
       await loadItems();
     } catch (e) {
-      setActionError("項目を変更できませんでした: " + e);
+      setActionError("項目を変更できませんでした: " + errorText(e));
     }
   };
 
@@ -176,7 +177,7 @@ export function MonitoringView({ server }: Props) {
       setActionError(null);
       await loadItems();
     } catch (e) {
-      setActionError("項目を削除できませんでした: " + e);
+      setActionError("項目を削除できませんでした: " + errorText(e));
     }
   };
 
@@ -194,7 +195,7 @@ export function MonitoringView({ server }: Props) {
       try {
         await ReorderMonitoringItem(active.id as string, newIndex);
       } catch (e) {
-        setActionError("項目を並べ替えられませんでした: " + e);
+        setActionError("項目を並べ替えられませんでした: " + errorText(e));
         // エラー時はリロード
         await loadItems();
       }
@@ -255,7 +256,7 @@ export function MonitoringView({ server }: Props) {
                 <th>エリア</th>
                 <th>アドレス</th>
                 <th>ビット幅</th>
-                <th>エンディアン</th>
+                <th>ワードの並び</th>
                 <th>表示形式</th>
                 <th>現在値</th>
                 <th>操作</th>

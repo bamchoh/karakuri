@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
 import { FocusTrap } from "./FocusTrap";
 import { useEscapeKey } from "./useEscapeKey";
 import { treeKeyAction, visibleTreeRows } from "../utils/browseTree";
+import { errorText } from "../utils/messages";
 
 type Entry = application.ClientBrowseEntryDTO;
 
@@ -109,7 +110,7 @@ export function ClientBrowseDialog({
             entries: prev[parent]?.entries ?? null,
             open: true,
             loading: false,
-            error: String(e),
+            error: errorText(e),
           },
         }));
       }

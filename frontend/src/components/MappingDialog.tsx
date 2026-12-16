@@ -28,6 +28,7 @@ import {
   ENDIANNESS_LABELS,
   toOrder,
 } from "../utils/mappingOrder";
+import { errorText } from "../utils/messages";
 
 export interface MappingDialogHandle {
   // サーバー一覧を読み直してから、変数のマッピングを編集するダイアログを開く
@@ -238,7 +239,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
         setMappingVariable(null);
       } catch (e) {
         console.error("Failed to update mappings:", e);
-        alert("マッピングの更新に失敗しました: " + e);
+        alert("マッピングの更新に失敗しました: " + errorText(e));
       }
     };
 

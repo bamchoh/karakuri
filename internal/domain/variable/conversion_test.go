@@ -712,11 +712,11 @@ func TestConvertValueWithResolver_StructFieldError(t *testing.T) {
 
 	// 変換できないフィールドは、どのフィールドかが分かるエラーになる
 	cases := map[string]map[string]interface{}{
-		"field count":          {"count": "数値ではない"},
-		"field label":          {"label": float64(1)},
-		"field inner: field n": {"inner": map[string]interface{}{"n": "x"}},
-		"field list":           {"list": []interface{}{float64(1), "x"}},
-		"field inner":          {"inner": "構造体ではない"},
+		"フィールド count":          {"count": "数値ではない"},
+		"フィールド label":          {"label": float64(1)},
+		"フィールド inner: フィールド n": {"inner": map[string]interface{}{"n": "x"}},
+		"フィールド list":           {"list": []interface{}{float64(1), "x"}},
+		"フィールド inner":          {"inner": "構造体ではない"},
 	}
 	for want, value := range cases {
 		_, err := ConvertValueWithResolver(value, "Outer", store.TypeResolver())

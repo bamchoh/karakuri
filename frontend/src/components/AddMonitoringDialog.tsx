@@ -217,7 +217,7 @@ export function AddMonitoringDialog({
           {!targetIsBit && (
             <>
               <div className="dialog-row">
-                <label>エンディアン:</label>
+                <label>ワードの並び:</label>
                 <select
                   value={formEndianness}
                   onChange={(e) =>

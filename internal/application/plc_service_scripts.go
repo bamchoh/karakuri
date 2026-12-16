@@ -53,7 +53,7 @@ func (s *PLCService) UpdateScript(id, name, code string, intervalMs int) error {
 
 	sc, ok := s.scripts[id]
 	if !ok {
-		return fmt.Errorf("script not found: %s", id)
+		return fmt.Errorf("スクリプト %s がありません", id)
 	}
 
 	// 実行中なら一旦停止
@@ -88,7 +88,7 @@ func (s *PLCService) DeleteScript(id string) error {
 
 	sc, ok := s.scripts[id]
 	if !ok {
-		return fmt.Errorf("script not found: %s", id)
+		return fmt.Errorf("スクリプト %s がありません", id)
 	}
 
 	if err := s.scriptEngine.StopScript(id); err == nil {
@@ -123,7 +123,7 @@ func (s *PLCService) GetScript(id string) (*ScriptDTO, error) {
 
 	sc, ok := s.scripts[id]
 	if !ok {
-		return nil, fmt.Errorf("script not found: %s", id)
+		return nil, fmt.Errorf("スクリプト %s がありません", id)
 	}
 
 	return scriptToDTO(sc, s.scriptEngine.IsRunning(id), s.scriptEngine.RunError(id)), nil
@@ -136,7 +136,7 @@ func (s *PLCService) StartScript(id string) error {
 	s.mu.RUnlock()
 
 	if !ok {
-		return fmt.Errorf("script not found: %s", id)
+		return fmt.Errorf("スクリプト %s がありません", id)
 	}
 
 	// sc は、保存（UpdateScript）で書き換えられることがあるので、ログに使う値は先に取っておく

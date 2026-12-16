@@ -51,7 +51,7 @@ func (s *Server) Start() error {
 	defer s.mu.Unlock()
 
 	if s.status == protocol.StatusRunning {
-		return fmt.Errorf("server is already running")
+		return fmt.Errorf("サーバーはすでに起動しています")
 	}
 
 	if err := s.transport.Start(); err != nil {
@@ -69,7 +69,7 @@ func (s *Server) Stop() error {
 	defer s.mu.Unlock()
 
 	if err := s.transport.Stop(); err != nil {
-		return fmt.Errorf("failed to stop server: %w", err)
+		return fmt.Errorf("サーバーを停止できません: %w", err)
 	}
 
 	s.status = protocol.StatusStopped

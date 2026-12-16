@@ -7,7 +7,7 @@ import { api, openApp, resetApp, shot } from "./helpers";
 test.beforeEach(async ({ page }) => {
   await openApp(page);
   await resetApp(page);
-  await page.getByTitle("Scripts").click();
+  await page.getByTitle("スクリプト", { exact: true }).click();
   await expect(page.locator(".console-section")).toBeVisible();
 });
 
@@ -110,6 +110,10 @@ test("1 回実行は、入力中のコードを保存せずに実行し、結果
   await expect(errorEntries(page)).toHaveCount(1);
   await expect(errorEntries(page)).toContainText("[ERROR]");
   await expect(errorEntries(page)).toContainText("boom");
+  // 時刻は、アプリ全体のログと同じ 24 時間の「時:分:秒.ミリ秒」（#154 U14）
+  await expect(errorEntries(page).locator(".console-time")).toHaveText(
+    /^\d{2}:\d{2}:\d{2}\.\d{3}$/,
+  );
   await shot(page, "script-02-run-once");
 
   // 保存はされず、周期実行も始まらない
@@ -209,6 +213,8 @@ test("コンパイルできないスクリプトは開始できず、エラー�
 
   await toggle(page, "構文エラー", "開始");
   await expect(page.locator(".error-message")).toBeVisible();
+  // Go のエラーの文だけを出す（以前は、先頭に英語の「Error: 」が付いた。#154 U14）
+  await expect(page.locator(".error-message")).not.toHaveText(/^Error:/);
   await expect(errorEntries(page)).toHaveCount(1);
   await expect(errorEntries(page)).toContainText("[構文エラー]");
   expect((await getScripts(page))[0].isRunning).toBe(false);

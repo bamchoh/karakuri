@@ -7,6 +7,7 @@ import { FocusTrap } from "./FocusTrap";
 import { useEscapeKey } from "./useEscapeKey";
 import { clientStatusLabel, formatClientElapsed } from "./clientFormat";
 import { ClientBrowseDialog, applyBrowsePick } from "./ClientBrowseDialog";
+import { errorText } from "../utils/messages";
 
 type Mode = "build" | "hex";
 
@@ -118,7 +119,7 @@ export function ClientCommandDialog({
       .catch((e) => {
         if (cancelled) return;
         setPreview("");
-        setBuildError(String(e));
+        setBuildError(errorText(e));
       });
     return () => {
       cancelled = true;
@@ -148,7 +149,7 @@ export function ClientCommandDialog({
       setError(null);
       setResult(await onSend(mode === "build" ? preview : hexInput));
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   };
 
@@ -165,7 +166,7 @@ export function ClientCommandDialog({
       });
       onClose();
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   };
 

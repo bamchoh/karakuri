@@ -12,7 +12,7 @@ import (
 // ライブラリ（go.bug.st/serial）は、通信エラー（フレーミング・パリティ）では読み取りを失敗にしないので、
 // Read のエラーは「ポートが使えなくなった」として扱う。閉じたポートをそのまま読み直すと、すぐエラーが返り続けて
 // CPU を使い切り、変換器を挿し直しても同じハンドルでは読めない。
-var errPortLost = errors.New("serial port lost")
+var errPortLost = errors.New("シリアルポートが使えなくなりました")
 
 // defaultReopenInterval は、読めなくなったポートを開き直す間隔
 const defaultReopenInterval = time.Second

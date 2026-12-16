@@ -273,7 +273,9 @@ test.describe("レジスタの一覧表示", () => {
     await expect(cells(page)).toHaveCount(50);
     await expect(cells(page).first()).toHaveText(String(0x12345678));
 
-    await control(page, "エンディアン").selectOption({ label: "リトル(LE)" });
+    await control(page, "ワードの並び").selectOption({
+      label: "下位ワードが先",
+    });
     await expect(cells(page).first()).toHaveText(String(0x56781234));
     await control(page, "表示形式").selectOption({ label: "16進数" });
     await expect(cells(page).first()).toHaveText("0x56781234");
@@ -289,7 +291,9 @@ test.describe("レジスタの一覧表示", () => {
     expect(await readWords(page, 0, 2)).toEqual([0xbeef, 0xdead]);
 
     // ビッグエンディアンでは、先頭のワードが上位
-    await control(page, "エンディアン").selectOption({ label: "ビッグ(BE)" });
+    await control(page, "ワードの並び").selectOption({
+      label: "上位ワードが先",
+    });
     await expect(cells(page).first()).toHaveText("0xBEEFDEAD");
     await cells(page).nth(1).click();
     await expect(

@@ -168,13 +168,13 @@ func (s *PLCService) AddServer(protocolType string, variantID string) (err error
 
 	// 既に存在する場合はエラー
 	if _, exists := s.servers[pt]; exists {
-		return fmt.Errorf("server already exists for protocol: %s", protocolType)
+		return fmt.Errorf("%s のサーバーはすでにあります", protocolType)
 	}
 
 	// ファクトリーを取得
 	factory, ok := s.factories[pt]
 	if !ok {
-		return fmt.Errorf("protocol not found: %s", protocolType)
+		return fmt.Errorf("プロトコル %s がありません", protocolType)
 	}
 
 	// バリアントの指定がなければ、そのプロトコルの最初のバリアントにする
@@ -220,12 +220,12 @@ func (s *PLCService) RemoveServer(protocolType string) (err error) {
 	pt := protocol.ProtocolType(protocolType)
 	inst, exists := s.servers[pt]
 	if !exists {
-		return fmt.Errorf("server not found for protocol: %s", protocolType)
+		return fmt.Errorf("%s のサーバーがありません", protocolType)
 	}
 
 	if inst.server != nil {
 		if err := inst.server.Stop(); err != nil {
-			return fmt.Errorf("failed to stop server: %w", err)
+			return fmt.Errorf("サーバーを停止できません: %w", err)
 		}
 	}
 
@@ -244,7 +244,7 @@ func (s *PLCService) getServerInstance(protocolType string) (*serverInstance, er
 	pt := protocol.ProtocolType(protocolType)
 	inst, exists := s.servers[pt]
 	if !exists {
-		return nil, fmt.Errorf("server not found for protocol: %s", protocolType)
+		return nil, fmt.Errorf("%s のサーバーがありません", protocolType)
 	}
 	return inst, nil
 }

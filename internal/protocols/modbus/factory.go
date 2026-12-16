@@ -21,7 +21,7 @@ const (
 )
 
 // ErrUnitIdDisabled はUnitIDが無効化されている場合のエラー
-var ErrUnitIdDisabled = errors.New("unit ID is disabled")
+var ErrUnitIdDisabled = errors.New("この UnitID は応答しない設定です")
 
 // BaseFactory は、TCP / RTU / ASCII のファクトリーに共通の部分
 type BaseFactory struct{}
@@ -30,7 +30,7 @@ type BaseFactory struct{}
 func (f *BaseFactory) CreateServer(config protocol.ProtocolConfig, store protocol.DataStore) (protocol.ProtocolServer, error) {
 	modbusConfig, ok := config.(*ModbusConfig)
 	if !ok {
-		return nil, fmt.Errorf("invalid config type: expected ModbusConfig")
+		return nil, fmt.Errorf("設定の型が違います（ModbusConfig ではありません）")
 	}
 
 	return NewModbusServer(modbusConfig, store), nil
@@ -293,13 +293,13 @@ func (c *ModbusConfig) Validate() error {
 	switch c.variant {
 	case VariantTCP:
 		if c.TCPPort < 1 || c.TCPPort > 65535 {
-			return fmt.Errorf("invalid TCP port: %d", c.TCPPort)
+			return fmt.Errorf("TCP のポート %d は使えません", c.TCPPort)
 		}
 	case VariantRTU, VariantASCII:
 		// シリアルの設定は、ほかのシリアルのプロトコルと同じ決まりで確かめる
 		return serialport.Validate(c.serial())
 	default:
-		return fmt.Errorf("unknown variant: %s", c.variant)
+		return fmt.Errorf("種類 %s がありません", c.variant)
 	}
 	return nil
 }
@@ -380,7 +380,7 @@ func NewModbusServer(config *ModbusConfig, store protocol.DataStore) *ModbusServ
 // Start はサーバーを起動する
 func (s *ModbusServer) Start(ctx context.Context) error {
 	if s.status == protocol.StatusRunning {
-		return fmt.Errorf("server is already running")
+		return fmt.Errorf("サーバーはすでに起動しています")
 	}
 
 	// 内部サーバーを作成
@@ -425,12 +425,12 @@ func (s *ModbusServer) Config() protocol.ProtocolConfig {
 // UpdateConfig は設定を更新する
 func (s *ModbusServer) UpdateConfig(config protocol.ProtocolConfig) error {
 	if s.status == protocol.StatusRunning {
-		return fmt.Errorf("cannot update config while server is running")
+		return fmt.Errorf("起動中は設定を変えられません")
 	}
 
 	modbusConfig, ok := config.(*ModbusConfig)
 	if !ok {
-		return fmt.Errorf("invalid config type: expected ModbusConfig")
+		return fmt.Errorf("設定の型が違います（ModbusConfig ではありません）")
 	}
 
 	// ハンドラーの無効化UnitIDリストを保持

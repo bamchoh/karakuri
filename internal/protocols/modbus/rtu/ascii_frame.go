@@ -24,12 +24,12 @@ func ParseASCIIFrame(frame []byte) ([]byte, error) {
 
 	// 開始文字チェック
 	if frame[0] != ASCIIFrameStart {
-		return nil, fmt.Errorf("invalid start character: expected ':', got '%c'", frame[0])
+		return nil, fmt.Errorf("フレームの先頭が ':' ではありません（'%c'）", frame[0])
 	}
 
 	// 終了文字チェック
 	if frame[len(frame)-2] != ASCIIFrameCR || frame[len(frame)-1] != ASCIIFrameLF {
-		return nil, fmt.Errorf("invalid end characters: expected CR LF")
+		return nil, fmt.Errorf("フレームの終わりが CR LF ではありません")
 	}
 
 	// HEX部分を抽出（':'とCR LFを除く）
@@ -37,13 +37,13 @@ func ParseASCIIFrame(frame []byte) ([]byte, error) {
 
 	// HEX文字列の長さは偶数でなければならない
 	if len(hexStr)%2 != 0 {
-		return nil, fmt.Errorf("invalid hex string length")
+		return nil, fmt.Errorf("16 進の文字の数が奇数です")
 	}
 
 	// HEX文字列をバイナリに変換
 	data, err := hex.DecodeString(strings.ToUpper(hexStr))
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode hex: %w", err)
+		return nil, fmt.Errorf("16 進を読めません: %w", err)
 	}
 
 	// 最低限のデータ長チェック（UnitID + FC + LRC = 3バイト）
@@ -55,7 +55,7 @@ func ParseASCIIFrame(frame []byte) ([]byte, error) {
 	dataWithoutLRC := data[:len(data)-1]
 	receivedLRC := data[len(data)-1]
 	if !CheckLRC(dataWithoutLRC, receivedLRC) {
-		return nil, fmt.Errorf("LRC check failed")
+		return nil, fmt.Errorf("LRC が合いません")
 	}
 
 	return dataWithoutLRC, nil

@@ -4,6 +4,7 @@ import { ClearAppLogs, GetAppLogs } from "../../wailsjs/go/main/App";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { application } from "../../wailsjs/go/models";
 import { WatchPanel } from "./WatchPanel";
+import { errorText, formatClock } from "../utils/messages";
 
 // 画面に持っておくログの件数（Go 側が持つ件数と同じ）
 const MAX_LOGS = 1000;
@@ -43,12 +44,6 @@ interface Props {
   onNavigate?: (target: LogTarget) => void;
   // 見出しの行の右端に出すもの（HTTP API の URL など）。この行を、画面の下の帯として使う
   status?: ReactNode;
-}
-
-function formatTime(at: number): string {
-  const d = new Date(at);
-  const p = (n: number, width = 2) => String(n).padStart(width, "0");
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
 }
 
 // ログの出どころ。行き先があれば、押すとその画面に移るボタンにする
@@ -157,7 +152,7 @@ export function AppLogPanel({ onNavigate, status }: Props) {
       setUnseen({ warn: 0, error: 0 });
     } catch (e) {
       // 以前は console にしか出なかった（#154 MD7）
-      alert("ログを消せませんでした: " + e);
+      alert("ログを消せませんでした: " + errorText(e));
     }
   };
 
@@ -198,7 +193,7 @@ export function AppLogPanel({ onNavigate, status }: Props) {
         {/* ログを開いていない間は、最後の 1 件を見出しに出す（押すと、ログを開く） */}
         {!open && last ? (
           <span className={`app-log-last ${last.level}`} onClick={toggle}>
-            {formatTime(last.at)} [{last.source}] {last.message}
+            {formatClock(last.at)} [{last.source}] {last.message}
           </span>
         ) : (
           <span className="app-log-spacer" />
@@ -223,7 +218,7 @@ export function AppLogPanel({ onNavigate, status }: Props) {
           ) : (
             logs.map((log) => (
               <div key={log.id} className={`app-log-entry ${log.level}`}>
-                <span className="app-log-time">{formatTime(log.at)}</span>
+                <span className="app-log-time">{formatClock(log.at)}</span>
                 <span className="app-log-level">
                   {LEVEL_LABELS[log.level] ?? log.level}
                 </span>

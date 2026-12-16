@@ -44,7 +44,7 @@ func (s *RTUServer) Start() error {
 	defer s.mu.Unlock()
 
 	if s.running {
-		return fmt.Errorf("server is already running")
+		return fmt.Errorf("サーバーはすでに起動しています")
 	}
 
 	if err := s.serial.Open(); err != nil {

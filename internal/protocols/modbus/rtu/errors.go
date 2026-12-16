@@ -17,13 +17,13 @@ const (
 
 // エラー定義
 var (
-	ErrIllegalFunction    = errors.New("illegal function")
-	ErrIllegalDataAddress = errors.New("illegal data address")
-	ErrIllegalDataValue   = errors.New("illegal data value")
-	ErrSlaveDeviceFailure = errors.New("slave device failure")
-	ErrInvalidCRC         = errors.New("invalid CRC")
-	ErrFrameTooShort      = errors.New("frame too short")
-	ErrTimeout            = errors.New("timeout")
+	ErrIllegalFunction    = errors.New("不正なファンクションコード（例外 01）")
+	ErrIllegalDataAddress = errors.New("不正なデータアドレス（例外 02）")
+	ErrIllegalDataValue   = errors.New("不正なデータ値（例外 03）")
+	ErrSlaveDeviceFailure = errors.New("スレーブの機器の異常（例外 04）")
+	ErrInvalidCRC         = errors.New("CRC が合いません")
+	ErrFrameTooShort      = errors.New("フレームが短すぎます")
+	ErrTimeout            = errors.New("タイムアウトしました")
 )
 
 // ModbusException はModbus例外を表す
