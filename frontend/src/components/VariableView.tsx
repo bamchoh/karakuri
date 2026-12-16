@@ -1,5 +1,12 @@
 import { usePageActive } from "./usePageActive";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useEscapeKey } from "./useEscapeKey";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import {
   GetVariables,
   GetDataTypes,
@@ -113,7 +120,9 @@ export function VariableView() {
     x: number;
     y: number;
     variable: application.VariableDTO;
+    rowKey: string; // 閉じたときにフォーカスを返す行
   } | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
 
   // 変数一覧を取得
   const loadVariables = useCallback(async () => {
@@ -233,10 +242,14 @@ export function VariableView() {
     }
   }, [focusedRowKey]);
 
-  // キーボードナビゲーション: 値編集ダイアログが閉じたら行にフォーカスを戻す
+  // キーボードナビゲーション: 値編集ダイアログが閉じたら行にフォーカスを戻す。
+  // ほかにフォーカスがあるとき（閉じたあとに行を選んだ・メニューを開いたなど）は、奪わない
+  // （次の描画のときに戻すので、その間に開いた右クリックメニューのフォーカスを奪っていた）
   useEffect(() => {
     if (!isEditDialogOpen && focusedRowKey) {
       requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body) return;
         rowRefs.current.get(focusedRowKey)?.focus({ preventScroll: false });
       });
     }
@@ -469,7 +482,23 @@ export function VariableView() {
       !!metaEditDialogRef.current?.isOpen() ||
       !!structTypeDialogRef.current?.isOpen() ||
       !!bulkMappingDialogRef.current?.isOpen();
-    if (anyDialogOpen) return;
+    if (anyDialogOpen || contextMenu) return;
+
+    // メニューのキー・Shift + F10 で、行の右クリックメニューを開く（変数の行だけ）
+    if (
+      (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) &&
+      row.depth === 0
+    ) {
+      e.preventDefault();
+      const rect = e.currentTarget.getBoundingClientRect();
+      setContextMenu({
+        x: rect.left + 24,
+        y: rect.bottom,
+        variable: row.variable,
+        rowKey: row.key,
+      });
+      return;
+    }
 
     switch (e.key) {
       case "ArrowDown": {
@@ -672,9 +701,45 @@ export function VariableView() {
   const handleContextMenu = (
     e: React.MouseEvent,
     variable: application.VariableDTO,
+    rowKey: string,
   ) => {
     e.preventDefault();
-    setContextMenu({ x: e.clientX, y: e.clientY, variable });
+    setContextMenu({ x: e.clientX, y: e.clientY, variable, rowKey });
+  };
+
+  // コンテキストメニューを閉じる。restoreFocus なら、開いた行にフォーカスを返す（Esc で閉じたとき）
+  const closeContextMenu = (restoreFocus: boolean) => {
+    const rowKey = contextMenu?.rowKey;
+    setContextMenu(null);
+    if (restoreFocus && rowKey) {
+      setFocusedRowKey(rowKey);
+      rowRefs.current.get(rowKey)?.focus();
+    }
+  };
+  // Esc で閉じる（フォーカスがメニューの外にあっても）
+  useEscapeKey(!!contextMenu, () => closeContextMenu(true));
+
+  // 開いたら最初の項目にフォーカスを置く（矢印キーで選び、Enter で実行できるように）。
+  // 描画と同時に移す（useEffect だと、開いた直後に押したキーが行に届いて消える）
+  useLayoutEffect(() => {
+    if (!contextMenu) return;
+    contextMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [contextMenu]);
+
+  // メニューの中の矢印キー・Tab
+  const handleContextMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
+    );
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      items[(at + step + items.length) % items.length]?.focus();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      closeContextMenu(true);
+    }
   };
 
   return (
@@ -728,7 +793,7 @@ export function VariableView() {
               onKeyDown={(e) => handleRowKeyDown(e, row, idx)}
               onContextMenu={
                 row.depth === 0
-                  ? (e) => handleContextMenu(e, row.variable)
+                  ? (e) => handleContextMenu(e, row.variable, row.key)
                   : undefined
               }
               className={[
@@ -852,11 +917,15 @@ export function VariableView() {
       {/* コンテキストメニュー */}
       {contextMenu && (
         <div
+          ref={contextMenuRef}
           className="context-menu"
+          role="menu"
           style={{ top: contextMenu.y, left: contextMenu.x }}
           onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={handleContextMenuKeyDown}
         >
           <button
+            role="menuitem"
             onClick={() => {
               metaEditDialogRef.current?.open(contextMenu.variable);
               setContextMenu(null);
@@ -865,6 +934,7 @@ export function VariableView() {
             編集
           </button>
           <button
+            role="menuitem"
             onClick={() => {
               mappingDialogRef.current?.open(contextMenu.variable);
               setContextMenu(null);
@@ -873,6 +943,7 @@ export function VariableView() {
             マッピング
           </button>
           <button
+            role="menuitem"
             className="context-menu-danger"
             onClick={() => {
               handleDeleteVariable(
@@ -889,10 +960,10 @@ export function VariableView() {
       {contextMenu && (
         <div
           className="context-menu-backdrop"
-          onClick={() => setContextMenu(null)}
+          onClick={() => closeContextMenu(false)}
           onContextMenu={(e) => {
             e.preventDefault();
-            setContextMenu(null);
+            closeContextMenu(false);
           }}
         />
       )}

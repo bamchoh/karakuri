@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FocusTrap } from "./FocusTrap";
+import { useEscapeKey } from "./useEscapeKey";
 import { WriteBit, WriteWord } from "../../wailsjs/go/main/App";
 import { DISPLAY_FORMATS } from "../constants/register";
 import {
@@ -56,6 +57,8 @@ export function RegisterWriteDialog({
   onClose,
   onWritten,
 }: Props) {
+  // Esc で閉じる（入力欄だけでなく、ボタンや選択肢にフォーカスがあっても）
+  useEscapeKey(true, onClose);
   const [value, setValue] = useState(initialValue);
   const [inputFormat, setInputFormat] = useState<DisplayFormat>(initialFormat);
   // 読めない入力・書き込みの失敗の理由（ダイアログの中に出す。閉じない）
@@ -192,9 +195,6 @@ export function RegisterWriteDialog({
                 onChange={(e) => {
                   setValue(e.target.value);
                   setError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") onClose();
                 }}
                 className="dialog-input"
                 placeholder={isBit ? "0, 1, ON, OFF" : ""}

@@ -1,3 +1,4 @@
+import { activateOnKey } from "../utils/keyboard";
 import {
   useState,
   useEffect,
@@ -418,9 +419,14 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
                 <div
                   key={instance.protocolType}
                   className={`server-tab-item${isSelected ? " selected" : ""}`}
+                  tabIndex={0}
+                  aria-current={isSelected ? "true" : undefined}
                   onClick={() =>
                     handleSelect({ kind: "server", id: instance.protocolType })
                   }
+                  onKeyDown={activateOnKey(() =>
+                    handleSelect({ kind: "server", id: instance.protocolType }),
+                  )}
                 >
                   <div className="server-tab-left">
                     <div
@@ -446,6 +452,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
                   <div className="server-actions">
                     <button
                       title={isRunning ? "停止" : "開始"}
+                      aria-label={`${instance.displayName} を${isRunning ? "停止" : "開始"}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         isRunning
@@ -491,7 +498,16 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
                     ? " selected"
                     : ""
                 }`}
+                tabIndex={0}
+                aria-current={
+                  sameSelection(selected, { kind: "client", id: c.id })
+                    ? "true"
+                    : undefined
+                }
                 onClick={() => handleSelect({ kind: "client", id: c.id })}
+                onKeyDown={activateOnKey(() =>
+                  handleSelect({ kind: "client", id: c.id }),
+                )}
               >
                 <div className="server-tab-left">
                   <div

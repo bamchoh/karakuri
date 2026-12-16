@@ -425,6 +425,40 @@ test.describe("保存していない変更の確認", () => {
     await expect(setting(page, "ポート")).toHaveValue("502");
   });
 
+  test("確認は Esc でキャンセルできる。一覧の行はキーボードで選べる（#154 U6・U9）", async ({
+    page,
+  }) => {
+    // キーボードで、一覧の行に移って Enter で選ぶ
+    await serverTab(page, "OPC UA").focus();
+    await page.keyboard.press("Enter");
+    await expect(confirm(page)).toBeVisible();
+
+    // Esc はキャンセル（変更したまま元のサーバーに残る）
+    await page.keyboard.press("Escape");
+    await expect(confirm(page)).toBeHidden();
+    await expect(serverTab(page, "Modbus TCP")).toHaveClass(/selected/);
+    await expect(setting(page, "ポート")).toHaveValue(String(TCP_PORT));
+
+    // 保存せずに切り替えたあと、Space でも選べる
+    await serverTab(page, "OPC UA").focus();
+    await page.keyboard.press(" ");
+    await confirm(page)
+      .getByRole("button", { name: "保存せずに切り替え" })
+      .click();
+    await expect(serverTab(page, "OPC UA")).toHaveClass(/selected/);
+    await serverTab(page, "Modbus TCP").focus();
+    await page.keyboard.press(" ");
+    await expect(serverTab(page, "Modbus TCP")).toHaveClass(/selected/);
+
+    // 開始・停止・削除のボタンには、サーバーの名前が付いている
+    await expect(
+      page.getByRole("button", { name: "Modbus TCP を開始" }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Modbus TCP を削除" }),
+    ).toBeVisible();
+  });
+
   test("別のサーバーに切り替えるとき: 保存してから切り替え", async ({
     page,
   }) => {

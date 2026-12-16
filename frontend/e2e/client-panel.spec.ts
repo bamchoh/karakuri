@@ -408,7 +408,7 @@ test("接続先の削除は確かめてから消す", async ({ page }) => {
     "消す接続先",
   );
   await openClient(page, "消す接続先");
-  const removeButton = page.getByRole("button", { name: "接続先を削除" });
+  const removeButton = page.getByRole("button", { name: "消す接続先 を削除" });
 
   page.once("dialog", (d) => d.dismiss());
   await removeButton.click();

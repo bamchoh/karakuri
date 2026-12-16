@@ -471,7 +471,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     await (
       await openContextMenu(page, "Label")
     )
-      .getByRole("button", { name: "編集" })
+      .getByRole("menuitem", { name: "編集" })
       .click();
     const dialog = dialogByTitle(page, "変数を編集");
     await expect(field(dialog, "変数名:")).toHaveValue("Label");
@@ -484,7 +484,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     await (
       await openContextMenu(page, "Grid")
     )
-      .getByRole("button", { name: "編集" })
+      .getByRole("menuitem", { name: "編集" })
       .click();
     await expect(field(dialog, "型カテゴリ:")).toHaveValue("array");
     await expect(field(dialog, "要素型:")).toHaveValue("REAL");
@@ -510,7 +510,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     await (
       await openContextMenu(page, "M1")
     )
-      .getByRole("button", { name: "編集" })
+      .getByRole("menuitem", { name: "編集" })
       .click();
     await expect(field(dialog, "型カテゴリ:")).toHaveValue("struct");
     await expect(field(dialog, "構造体型:")).toHaveValue("Motor");
@@ -519,7 +519,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     await (
       await openContextMenu(page, "Names")
     )
-      .getByRole("button", { name: "編集" })
+      .getByRole("menuitem", { name: "編集" })
       .click();
     await expect(field(dialog, "型カテゴリ:")).toHaveValue("array");
     await expect(field(dialog, "要素型:")).toHaveValue("STRING");
@@ -539,7 +539,7 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     await (
       await openContextMenu(page, "Old")
     )
-      .getByRole("button", { name: "編集" })
+      .getByRole("menuitem", { name: "編集" })
       .click();
     const dialog = dialogByTitle(page, "変数を編集");
     await field(dialog, "変数名:").fill("New");
@@ -564,9 +564,43 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
     await createVariable(page, "Gone");
     const menu = await openContextMenu(page, "Gone");
     const confirm = nextDialogMessage(page);
-    await menu.getByRole("button", { name: "削除" }).click();
+    await menu.getByRole("menuitem", { name: "削除" }).click();
     expect(await confirm).toContain('変数 "Gone" を削除しますか');
     await expect(variableRow(page, "Gone")).toHaveCount(0);
+  });
+
+  test("右クリックメニューは Esc で閉じ、キーボードでも開いて選べる（#154 U8）", async ({
+    page,
+  }) => {
+    await createVariable(page, "Keep");
+    await createVariable(page, "Other");
+    const menu = await openContextMenu(page, "Keep");
+    // 開くと最初の項目にフォーカスがある
+    await expect(menu.getByRole("menuitem", { name: "編集" })).toBeFocused();
+
+    // Esc で閉じ、背景も残らない（ほかの行を押せる）
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".context-menu-backdrop")).toHaveCount(0);
+    await variableRow(page, "Other").locator("td.var-value").click();
+    const valueDialog = dialogByTitle(page, "値を編集");
+    await expect(valueDialog).toBeVisible();
+    await valueDialog.getByRole("button", { name: "キャンセル" }).click();
+    await expect(valueDialog).toBeHidden();
+
+    // 行で Shift + F10 を押すと開き、矢印キーで選んで Enter で実行する
+    await variableRow(page, "Keep").focus();
+    await page.keyboard.press("Shift+F10");
+    await expect(menu.getByRole("menuitem", { name: "編集" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      menu.getByRole("menuitem", { name: "マッピング" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeHidden();
+    await expect(
+      page.locator(".dialog h3", { hasText: "マッピング" }),
+    ).toBeVisible();
   });
 });
 

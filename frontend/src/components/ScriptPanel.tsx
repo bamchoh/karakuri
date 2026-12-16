@@ -1,3 +1,4 @@
+import { activateOnKey } from "../utils/keyboard";
 import { useState, useEffect, useRef } from "react";
 import {
   GetScripts,
@@ -393,7 +394,10 @@ export function ScriptPanel({
               <div
                 key={script.id}
                 className={`server-tab-item${isSelected ? " selected" : ""}`}
+                tabIndex={0}
+                aria-current={isSelected ? "true" : undefined}
                 onClick={() => selectScript(script.id)}
+                onKeyDown={activateOnKey(() => selectScript(script.id))}
               >
                 <div className="server-tab-left">
                   <div
@@ -426,6 +430,7 @@ export function ScriptPanel({
                 <div className="server-actions">
                   <button
                     title={isRunning ? "停止" : "開始"}
+                    aria-label={`${script.name} を${isRunning ? "停止" : "開始"}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleToggle(script);

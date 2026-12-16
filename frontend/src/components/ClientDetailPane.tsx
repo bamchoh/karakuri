@@ -279,7 +279,7 @@ export const ClientDetailPane = forwardRef<
             onClick={() => onRemove(client.id)}
             className="btn-danger"
             title="接続先を削除"
-            aria-label="接続先を削除"
+            aria-label={`${client.name} を削除`}
           >
             <Trash2 size={16} />
           </button>
