@@ -66,6 +66,12 @@ test.describe("レジスタの一覧表示", () => {
     await expect(rowHeaders(page).first()).toHaveText("1");
     await expect(rowHeaders(page).nth(1)).toHaveText("11");
     await expect(colHeaders(page)).toHaveCount(10);
+    // 列の見出しは、行の先頭からのずれ（+0〜+9）。行「1」・列「+4」が 5 番地（#154 U13）
+    await expect(colHeaders(page).first()).toHaveText("+0");
+    await expect(colHeaders(page).last()).toHaveText("+9");
+    await writeWord(page, 4, 555);
+    await expect(cells(page).nth(4)).toHaveText("555");
+    await writeWord(page, 4, 0);
     await expect(page.locator(".register-navigation span")).toHaveText(
       "1 - 100",
     );
@@ -143,17 +149,55 @@ test.describe("レジスタの一覧表示", () => {
     expect(await readWords(page, 0)).toEqual([56]);
   });
 
+<<<<<<< HEAD
   test("書き込みダイアログは、入力欄の外にフォーカスがあっても Esc で閉じる（#154 U7）", async ({
+=======
+  test("読めない入力・範囲外は書かずに、理由をダイアログの中に出す（#154 MD7）", async ({
+>>>>>>> origin/main
     page,
   }) => {
     await writeWord(page, 0, 7);
     await cells(page).first().click();
     const dialog = writeDialog(page);
+<<<<<<< HEAD
     await expect(dialog.locator("input.dialog-input")).toBeFocused();
     await dialog.getByRole("button", { name: "キャンセル" }).focus();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     expect(await readWords(page, 0)).toEqual([7]);
+=======
+    const input = dialog.locator("input.dialog-input");
+    await expect(input).toBeFocused();
+
+    // 以前は "12abc" を 12 として書いた
+    await input.fill("12abc");
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "数として読めません",
+    );
+    // 以前は空欄を書けず、理由も出なかった
+    await input.fill("");
+    await expect(dialog.locator(".error-message")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "値を入れてください",
+    );
+    // 範囲外（以前は送って失敗し、失敗は console にしか出なかった）
+    await input.fill("70000");
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "16bit に収まりません",
+    );
+    await shot(page, "register-write-invalid");
+    await expect(dialog).toBeVisible();
+    expect(await readWords(page, 0)).toEqual([7]);
+
+    // 直して書けば閉じる
+    await input.fill("-1");
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await readWords(page, 0)).toEqual([65535]);
+>>>>>>> origin/main
   });
 
   test("表示形式を変えられ、ダイアログの入力形式で値を変換できる", async ({
@@ -224,7 +268,7 @@ test.describe("レジスタの一覧表示", () => {
     // 32bit: 2 ワードを 1 つの値として表示する
     await control(page, "ビット幅").selectOption({ label: "32bit" });
     await expect(colHeaders(page)).toHaveCount(5);
-    await expect(colHeaders(page).first()).toHaveText("+1~+2");
+    await expect(colHeaders(page).first()).toHaveText("+0~+1");
     await expect(cells(page)).toHaveCount(50);
     await expect(cells(page).first()).toHaveText(String(0x12345678));
 
@@ -263,7 +307,7 @@ test.describe("レジスタの一覧表示", () => {
     // 64bit: 4 ワードを 1 つの値として表示する
     await control(page, "ビット幅").selectOption({ label: "64bit" });
     await expect(colHeaders(page)).toHaveCount(2);
-    await expect(colHeaders(page).first()).toHaveText("+1~+4");
+    await expect(colHeaders(page).first()).toHaveText("+0~+3");
     await expect(cells(page)).toHaveCount(25);
     await expect(cells(page).first()).toHaveText("0xBEEFDEAD00010002");
     await shot(page, "register-list-64bit");

@@ -56,6 +56,11 @@
   user-select: text;
 }
 
+.httpapi-stopped {
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
 .httpapi-edit-btn {
   background: none;
   border: none;
@@ -1806,7 +1811,7 @@ button:disabled {
 }
 
 .server-status-dot.error {
-  background: #ef4444;
+  background: var(--danger);
 }
 
 .server-actions {
@@ -2138,12 +2143,17 @@ button:disabled {
 /* ----- 構造体型の管理ダイアログ ----- */
 /* ----- マッピング設定ダイアログ ----- */
 /* 見出しの行と入力欄の行で、列の幅をそろえる */
+/* 見出しの行と入力の行で、列の幅をそろえる。中身（接続先の長い名前など）で広がらないよう、
+   幅は中身によらず等分にする（#154 U12） */
 .dialog-row .mapping-col {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.mapping-col-spacer {
-  width: 60px;
+/* 見出しの行の右端の空き。入力の行の削除ボタン（X）と同じ幅にする */
+.dialog-row .mapping-col-spacer,
+.dialog-row .mapping-col-remove {
+  flex: 0 0 40px;
 }
 
 /* ----- アドレスの範囲の表示と、範囲外の入力 ----- */
@@ -2188,6 +2198,7 @@ input.address-invalid:focus,
 /* ビット幅の列（変数の型で決まる。選べない） */
 .dialog-row .mapping-col-width {
   flex: 0 0 64px;
+  min-width: 0;
   text-align: center;
 }
 
@@ -3563,4 +3574,10 @@ input.address-invalid:focus,
 .script-dirty-mark {
   color: var(--accent);
   font-weight: bold;
+}
+
+/* エラーの続いている実行中のスクリプト（色だけに頼らず、文字でも出す） */
+.script-error-mark {
+  color: var(--danger);
+  font-size: 0.75rem;
 }

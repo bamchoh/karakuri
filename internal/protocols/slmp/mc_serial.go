@@ -289,6 +289,13 @@ func nextMCFrame(buf []byte, format int, sum bool) (frame []byte, skip, used int
 				i++ // 重ねた DLE（データの 10H）
 				continue
 			}
+			if buf[i+1] == ctrlSTX {
+				// 重ねていない DLE STX は、新しいフレームの始まり。前のフレームは途中で切れたものとして捨てる
+				// （以前は切れたフレームにつなげて読み、続けて届いた正しい再送に応答しなかった。#154 PS2）
+				start = i
+				i++
+				continue
+			}
 			if buf[i+1] != ctrlETX {
 				continue // 壊れたフレーム。parseF5 で誤りになる
 			}
@@ -303,7 +310,8 @@ func nextMCFrame(buf []byte, format int, sum bool) (frame []byte, skip, used int
 		}
 		return nil, start, 0, false
 	}
-	start := bytes.IndexAny(buf, string([]byte{ctrlENQ, ctrlSTX, ctrlACK, ctrlNAK}))
+	starts := string([]byte{ctrlENQ, ctrlSTX, ctrlACK, ctrlNAK})
+	start := bytes.IndexAny(buf, starts)
 	if start < 0 {
 		return nil, len(buf), 0, false
 	}
@@ -312,5 +320,8 @@ func nextMCFrame(buf []byte, format int, sum bool) (frame []byte, skip, used int
 		return nil, start, 0, false
 	}
 	end := start + i + 2
+	// 形式 4 の中身は文字なので、先頭の制御文字（ENQ・STX・ACK・NAK）はフレームの先頭にしか現れない。
+	// CR LF の前の最後の先頭の文字からが、いま届いたフレーム（その前は、途中で切れたフレーム。#154 PS2）
+	start += bytes.LastIndexAny(buf[start:start+i], starts)
 	return buf[start:end], start, end, true
 }

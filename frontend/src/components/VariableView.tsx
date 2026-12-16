@@ -18,7 +18,7 @@ import {
 } from "../../wailsjs/go/main/App";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { application } from "../../wailsjs/go/models";
-import { formatAddress } from "../utils/address";
+import { formatAddress, mappingSpan, spansOverlap } from "../utils/address";
 import {
   AddVariableDialog,
   AddVariableDialogHandle,
@@ -601,22 +601,24 @@ export function VariableView() {
     v: application.VariableDTO,
   ): string[] => {
     if (!v.mappings || v.mappings.length === 0) return [];
-    const currWordCount = getWordCount(v.dataType);
+    // 占める場所はビットの番号で比べる（BOOL・ビットのエリア・同じメモリを指すエリアも正しく比べるため）
+    const spanOf = (m: application.ProtocolMappingDTO, dataType: string) =>
+      mappingSpan(
+        areaOf(m.protocolType, m.memoryArea),
+        m.memoryArea,
+        dataType,
+        getWordCount(dataType),
+        m.address,
+      );
     const conflictNames = new Set<string>();
 
     for (const m of v.mappings) {
-      const currStart = m.address;
-      const currEnd = currStart + currWordCount;
+      const curr = spanOf(m, v.dataType);
       for (const other of variables) {
         if (other.id === v.id || !other.mappings) continue;
-        const otherWordCount = getWordCount(other.dataType);
         for (const vm of other.mappings) {
-          if (
-            vm.protocolType !== m.protocolType ||
-            vm.memoryArea !== m.memoryArea
-          )
-            continue;
-          if (currStart < vm.address + otherWordCount && currEnd > vm.address) {
+          if (vm.protocolType !== m.protocolType) continue;
+          if (spansOverlap(curr, spanOf(vm, other.dataType))) {
             conflictNames.add(other.name);
             break;
           }

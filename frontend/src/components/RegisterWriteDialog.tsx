@@ -9,6 +9,7 @@ import {
   getWordCount,
   parseBigIntInput,
   parseInputValue,
+  parseRegisterInput,
   splitToWords,
 } from "../utils/register";
 import type { BitWidth, DisplayFormat, Endianness } from "../types/register";
@@ -60,6 +61,8 @@ export function RegisterWriteDialog({
   useEscapeKey(true, onClose);
   const [value, setValue] = useState(initialValue);
   const [inputFormat, setInputFormat] = useState<DisplayFormat>(initialFormat);
+  // 読めない入力・書き込みの失敗の理由（ダイアログの中に出す。閉じない）
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 開いたときに入力欄へフォーカスし、値を全選択する（そのまま打てば置き換わる）
@@ -89,25 +92,23 @@ export function RegisterWriteDialog({
     setInputFormat(newFormat);
   };
 
-  // 入力欄の値を書き込む
+  // 入力欄の値を書き込む。読めない入力は書かずに理由を出す（以前は黙って 0 や途中までの数を書くか、
+  // 何もせず、失敗も console にしか出なかった。#154 MD7）
   const handleSave = async () => {
+    const parsed = parseRegisterInput(value, inputFormat, isBit ? 1 : bitWidth);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
     try {
       if (isBit) {
-        const newValue =
-          value === "true" || value === "1" || value.toLowerCase() === "on";
-        await WriteBit(protocolType, area, address, newValue);
+        await WriteBit(protocolType, area, address, parsed.value === 1n);
       } else if (bitWidth === 16) {
-        const newValue = parseInputValue(value, inputFormat);
-        if (isNaN(newValue)) {
-          console.error("Invalid number format");
-          return;
-        }
-        await WriteWord(protocolType, area, address, newValue);
+        await WriteWord(protocolType, area, address, Number(parsed.value));
       } else {
         // 32bit / 64bit: 複数ワードに分けて書き込む
-        const bigValue = parseBigIntInput(value, inputFormat);
         const words = splitToWords(
-          bigValue,
+          parsed.value,
           getWordCount(bitWidth),
           endianness,
         );
@@ -117,7 +118,7 @@ export function RegisterWriteDialog({
       }
       await onWritten();
     } catch (e) {
-      console.error("Failed to write value:", e);
+      setError("書き込めませんでした: " + e);
     }
   };
 
@@ -127,7 +128,7 @@ export function RegisterWriteDialog({
       await WriteBit(protocolType, area, address, bit);
       await onWritten();
     } catch (e) {
-      console.error("Failed to set bit:", e);
+      setError("書き込めませんでした: " + e);
     }
   };
 
@@ -191,7 +192,10 @@ export function RegisterWriteDialog({
                 ref={inputRef}
                 type="text"
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(e) => {
+                  setValue(e.target.value);
+                  setError(null);
+                }}
                 className="dialog-input"
                 placeholder={isBit ? "0, 1, ON, OFF" : ""}
               />
@@ -199,6 +203,7 @@ export function RegisterWriteDialog({
           )}
         </div>
 
+        {error && <div className="error-message">{error}</div>}
         <div className="dialog-buttons">
           <button onClick={onClose} className="btn-secondary">
             キャンセル

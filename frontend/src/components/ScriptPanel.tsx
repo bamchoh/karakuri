@@ -294,8 +294,9 @@ export function ScriptPanel({
     try {
       await ClearConsoleLogs();
       setConsoleLogs([]);
+      setError(null);
     } catch (e) {
-      console.error("Failed to clear console logs:", e);
+      setError("コンソールを消せませんでした: " + e);
     }
   };
 
@@ -340,6 +341,7 @@ export function ScriptPanel({
 
   // 結果もエラーもコンソールに出るので、ここでは何も表示しない
   const handleRunOnce = (code: string) => {
+    // 結果とエラーは、ホストがコンソールに出す（ここで受け取ったエラーを出すと二重になる）
     RunScriptOnce(code).catch(() => {});
   };
 
@@ -381,6 +383,13 @@ export function ScriptPanel({
           {scripts.map((script) => {
             const isSelected = script.id === selectedId;
             const isRunning = script.isRunning;
+            // 実行中でも、直前の実行がエラーなら赤い点と「エラー」を出す（以前は正常なものと同じ緑だった。#154 U10）
+            const runError = isRunning ? script.error || "" : "";
+            const statusText = runError
+              ? `実行中（エラー: ${runError.split("\n")[0]}）`
+              : isRunning
+                ? "実行中"
+                : "停止中";
             return (
               <div
                 key={script.id}
@@ -392,10 +401,17 @@ export function ScriptPanel({
               >
                 <div className="server-tab-left">
                   <div
-                    className={`server-status-dot ${isRunning ? "running" : "stopped"}`}
-                    title={isRunning ? "Running" : "Stopped"}
+                    className={`server-status-dot ${runError ? "error" : isRunning ? "running" : "stopped"}`}
+                    title={statusText}
+                    role="img"
+                    aria-label={statusText}
                   />
                   <span className="server-tab-name">{script.name}</span>
+                  {runError && (
+                    <span className="script-error-mark" title={statusText}>
+                      エラー
+                    </span>
+                  )}
                   {isSelected && editorDirty && (
                     <span
                       className="script-dirty-mark"

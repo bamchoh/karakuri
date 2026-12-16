@@ -50,7 +50,7 @@ test("レジスタと変数を足すと、どのページでも値が見え、�
   await addModbusServer(page);
   await createVariable(page, "Counter", "INT", 5);
   await createVariable(page, "Flag", "BOOL", false);
-  await createVariable(page, "Values", "ARRAY[1..3] OF INT");
+  await createVariable(page, "Values", "ARRAY[1..3] OF INT", [0, 0, 0]);
   await api(page, "WriteWord", "modbus-tcp", "holdingRegisters", 0, 77);
   await openApp(page);
 
@@ -294,7 +294,7 @@ test("構造体は、フィールドを定義の順に 1 行ずつ出し、入�
     ],
     wordCount: 0,
   });
-  const m = await createVariable(page, "Motor1", "Motor");
+  const m = await createVariable(page, "Motor1", "Motor", {});
   await api(page, "AddMonitoringItem", {
     id: "",
     order: 0,

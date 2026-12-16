@@ -1100,6 +1100,7 @@ export namespace application {
 	    code: string;
 	    intervalMs: number;
 	    isRunning: boolean;
+	    error?: string;
 	    order: number;
 	
 	    static createFrom(source: any = {}) {
@@ -1113,6 +1114,7 @@ export namespace application {
 	        this.code = source["code"];
 	        this.intervalMs = source["intervalMs"];
 	        this.isRunning = source["isRunning"];
+	        this.error = source["error"];
 	        this.order = source["order"];
 	    }
 	}
@@ -1234,6 +1236,27 @@ export namespace application {
 	        this.writePending = source["writePending"];
 	        this.error = source["error"];
 	        this.at = source["at"];
+	    }
+	}
+
+}
+
+export namespace main {
+	
+	export class HTTPAPIStatus {
+	    port: number;
+	    running: boolean;
+	    error: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new HTTPAPIStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.port = source["port"];
+	        this.running = source["running"];
+	        this.error = source["error"];
 	    }
 	}
 

@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"karakuri/internal/domain/protocol"
@@ -96,13 +94,8 @@ func (f *HostLinkClientFactory) NewClient(settings map[string]interface{}) (prot
 	if err != nil {
 		return nil, err
 	}
-	open := f.open
-	if open == nil {
-		open = serialport.Open
-	}
 	return &HostLinkClient{
-		config:  s.serial,
-		open:    open,
+		Conn:    serialport.NewConn(s.serial, f.open),
 		unit:    s.Unit,
 		timeout: time.Duration(s.TimeoutMs) * time.Millisecond,
 	}, nil
@@ -118,38 +111,13 @@ func (f *HostLinkClientFactory) RequestHelp() protocol.RequestHelp {
 
 // --- 送受信 ---
 
-// HostLinkClient は FINS の Host Link のクライアント
+// HostLinkClient は FINS の Host Link のクライアント。ポートの開け閉め（Connected・Close）は serialport.Conn
 type HostLinkClient struct {
-	config  serialport.Config
-	open    serialport.Opener
+	*serialport.Conn
 	unit    int
 	timeout time.Duration
 
-	mu        sync.Mutex // Send を 1 つずつにする。port と sid を守る
-	port      serialport.Port
-	sid       byte
-	connected atomic.Bool
-}
-
-// Connected はポートを開いているかどうかを返す
-func (c *HostLinkClient) Connected() bool {
-	return c.connected.Load()
-}
-
-// Close はポートを閉じる
-func (c *HostLinkClient) Close() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.closeLocked()
-	return nil
-}
-
-func (c *HostLinkClient) closeLocked() {
-	if c.port != nil {
-		_ = c.port.Close()
-		c.port = nil
-	}
-	c.connected.Store(false)
+	sid byte // Exchange の中（Conn のロックの中）でだけ使う
 }
 
 // Send は、リクエスト（コマンドコード + パラメーター）を Host Link のフレームにして送り、応答を待つ
@@ -161,91 +129,78 @@ func (c *HostLinkClient) Send(ctx context.Context, request []byte) protocol.Comm
 		return result
 	}
 
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	start := time.Now()
-	deadline := start.Add(c.timeout)
-	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
-		deadline = d
-	}
-	fail := func(status protocol.CommandStatus, msg string) protocol.CommandResult {
-		c.closeLocked()
-		result.Status = status
-		result.Error = msg
-		result.Elapsed = time.Since(start)
-		return result
-	}
-
-	if c.port == nil {
-		port, err := c.open(c.config)
-		if err != nil {
-			return fail(protocol.CommandError, fmt.Sprintf("%s を開けませんでした: %v", c.config.Port, err))
+	err := c.Exchange(func(port serialport.Port, _ bool) bool {
+		fail := func(status protocol.CommandStatus, msg string) bool {
+			result.Status = status
+			result.Error = msg
+			result.Elapsed = time.Since(start)
+			return true
 		}
-		c.port = port
-		c.connected.Store(true)
-	}
-	port := c.port
 
-	c.sid++
-	sid := c.sid
-	fins := header{ICF: 0x00, GCT: 0x02, SID: sid}.append(nil) // 短い形（シリアルでつながった CPU 宛て）
-	fins = append(fins, request...)
-	frame := encodeHostLinkCommand(c.unit, 0, fins)
-	result.Sent = frame
-	if _, err := port.Write(frame); err != nil {
-		return fail(protocol.CommandError, fmt.Sprintf("%s に送信できませんでした: %v", c.config.Port, err))
-	}
+		c.sid++
+		sid := c.sid
+		fins := header{ICF: 0x00, GCT: 0x02, SID: sid}.append(nil) // 短い形（シリアルでつながった CPU 宛て）
+		fins = append(fins, request...)
+		frame := encodeHostLinkCommand(c.unit, 0, fins)
+		result.Sent = frame
+		if _, err := port.Write(frame); err != nil {
+			return fail(protocol.CommandError, c.WriteError(err))
+		}
 
-	raw, text, status, msg := c.receive(ctx, port, deadline)
-	result.Received = raw
-	if status != protocol.CommandOK {
-		return fail(status, msg)
-	}
-	result.Elapsed = time.Since(start)
+		raw, text, status, msg := c.receive(port, c.NewWait(ctx, port, start, c.timeout))
+		result.Received = raw
+		if status != protocol.CommandOK {
+			return fail(status, msg)
+		}
+		result.Elapsed = time.Since(start)
 
-	switch {
-	case text.unit != c.unit:
-		return fail(protocol.CommandError, fmt.Sprintf("応答の号機番号（%02d）が送り先（%02d）と違います", text.unit, c.unit))
-	case text.code == hostLinkHeaderIC:
-		result.Status = protocol.CommandException
-		result.Error = "Host Link: 未定義のコマンド（IC）"
-		return result
-	case text.code != hostLinkHeaderFA:
-		return fail(protocol.CommandError, fmt.Sprintf("応答のヘッダーコード（%s）が FA ではありません", text.code))
-	case len(text.text) < 2:
-		return fail(protocol.CommandError, "応答に終了コードがありません")
-	}
-	if end := string(text.text[:2]); end != hostLinkEndNormal {
-		result.Status = protocol.CommandException
-		result.Values = []protocol.ResultValue{{Label: "Host Link の終了コード", Value: hostLinkEndText(end)}}
-		result.Error = "Host Link の異常終了: " + hostLinkEndText(end)
-		return result
-	}
-	body, err := decodeHex(text.text[2:])
+		switch {
+		case text.unit != c.unit:
+			return fail(protocol.CommandError, fmt.Sprintf("応答の号機番号（%02d）が送り先（%02d）と違います", text.unit, c.unit))
+		case text.code == hostLinkHeaderIC:
+			result.Status = protocol.CommandException
+			result.Error = "Host Link: 未定義のコマンド（IC）"
+			return false
+		case text.code != hostLinkHeaderFA:
+			return fail(protocol.CommandError, fmt.Sprintf("応答のヘッダーコード（%s）が FA ではありません", text.code))
+		case len(text.text) < 2:
+			return fail(protocol.CommandError, "応答に終了コードがありません")
+		}
+		if end := string(text.text[:2]); end != hostLinkEndNormal {
+			result.Status = protocol.CommandException
+			result.Values = []protocol.ResultValue{{Label: "Host Link の終了コード", Value: hostLinkEndText(end)}}
+			result.Error = "Host Link の異常終了: " + hostLinkEndText(end)
+			return false
+		}
+		body, err := decodeHex(text.text[2:])
+		if err != nil {
+			return fail(protocol.CommandError, "応答の FINS の部分を読めません: "+err.Error())
+		}
+		resp, err := finsFromHostLink(body)
+		if err != nil {
+			return fail(protocol.CommandError, "応答の FINS の部分を読めません: "+err.Error())
+		}
+		if resp[9] != sid {
+			return fail(protocol.CommandError, fmt.Sprintf("応答の SID（%d）がリクエスト（%d）と違います", resp[9], sid))
+		}
+		st, values, m := decodeResponse(request, resp)
+		result.Status = st
+		result.Values = values
+		result.Error = m
+		return st == protocol.CommandError
+	})
 	if err != nil {
-		return fail(protocol.CommandError, "応答の FINS の部分を読めません: "+err.Error())
-	}
-	resp, err := finsFromHostLink(body)
-	if err != nil {
-		return fail(protocol.CommandError, "応答の FINS の部分を読めません: "+err.Error())
-	}
-	if resp[9] != sid {
-		return fail(protocol.CommandError, fmt.Sprintf("応答の SID（%d）がリクエスト（%d）と違います", resp[9], sid))
-	}
-	st, values, m := decodeResponse(request, resp)
-	result.Status = st
-	result.Values = values
-	result.Error = m
-	if st == protocol.CommandError {
-		c.closeLocked()
+		result.Status = protocol.CommandError
+		result.Error = err.Error()
+		result.Elapsed = time.Since(start)
 	}
 	return result
 }
 
 // receive は、'*' CR で終わるまで応答を受け取る。途中のフレーム（'*' のない FCS CR）が来たら、CR を送って続きをもらう。
 // raw は受け取った文字そのまま、frame は全部のフレームをつないで読んだもの
-func (c *HostLinkClient) receive(ctx context.Context, port serialport.Port, deadline time.Time) (raw []byte, frame hostLinkFrame, status protocol.CommandStatus, msg string) {
+func (c *HostLinkClient) receive(port serialport.Port, w serialport.Wait) (raw []byte, frame hostLinkFrame, status protocol.CommandStatus, msg string) {
 	buf := make([]byte, 1024)
 	var cur []byte    // いま受け取っているフレーム
 	var joined []byte // つないだもの（'@' から、最後のフレームの FCS の前まで。FCS は最後に付け直す）
@@ -294,27 +249,16 @@ func (c *HostLinkClient) receive(ctx context.Context, port serialport.Port, dead
 				return raw, hostLinkFrame{}, protocol.CommandError, "応答が長すぎます"
 			}
 			if _, err := port.Write([]byte{hostLinkCR}); err != nil {
-				return raw, hostLinkFrame{}, protocol.CommandError, fmt.Sprintf("%s に送信できませんでした: %v", c.config.Port, err)
+				return raw, hostLinkFrame{}, protocol.CommandError, c.WriteError(err)
 			}
 			continue
 		}
 		if len(cur) > maxHostLinkText {
 			return raw, hostLinkFrame{}, protocol.CommandError, "応答が長すぎます（CR が来ません）"
 		}
-		if ctx.Err() != nil {
-			return raw, hostLinkFrame{}, protocol.CommandError, "取り消されました"
-		}
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			if len(raw) > 0 {
-				return raw, hostLinkFrame{}, protocol.CommandTimeout, "応答の途中でタイムアウトしました"
-			}
-			return raw, hostLinkFrame{}, protocol.CommandTimeout, fmt.Sprintf("%d ms 以内に応答がありませんでした", c.timeout.Milliseconds())
-		}
-		_ = port.SetReadTimeout(max(min(remaining, hostLinkReadSlice), time.Millisecond))
-		n, err := port.Read(buf)
-		if err != nil {
-			return raw, hostLinkFrame{}, protocol.CommandError, fmt.Sprintf("%s が使えなくなりました: %v", c.config.Port, err)
+		n, status, msg, ok := w.Read(buf, hostLinkReadSlice, len(raw) > 0)
+		if !ok {
+			return raw, hostLinkFrame{}, status, msg
 		}
 		raw = append(raw, buf[:n]...)
 		cur = append(cur, buf[:n]...)

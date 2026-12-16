@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"karakuri/internal/domain/protocol"
+	"karakuri/internal/protocols/netconn"
 )
 
 var _ protocol.Client = (*Client)(nil)
@@ -33,6 +34,14 @@ type Client struct {
 
 // Connected は接続中かどうかを返す
 func (c *Client) Connected() bool {
+	// 送っていない間は、接続が生きているかをのぞく（相手が閉じていたら閉じて、つながっていないと答える。#154 U17）。
+	// 送信中は、その送信の結果を待つ
+	if c.mu.TryLock() {
+		if c.conn != nil && netconn.Stale(c.conn) {
+			c.closeLocked()
+		}
+		c.mu.Unlock()
+	}
 	return c.connected.Load()
 }
 
