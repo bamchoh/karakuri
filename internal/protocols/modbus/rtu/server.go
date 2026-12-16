@@ -20,6 +20,7 @@ type RTUServer struct {
 	wg        sync.WaitGroup
 
 	reopenInterval time.Duration // ポートが使えなくなったときに、開き直す間隔
+	badFrames      badFrameLog   // 読めないフレームのログ（読み取りのゴルーチンだけが使う）
 }
 
 // NewRTUServer は新しいRTUServerを作成する
@@ -33,6 +34,7 @@ func newRTUServer(config SerialConfig, handler RequestHandler, open PortOpener) 
 		serial:         newSerialManager(config, open),
 		processor:      NewProcessor(handler),
 		reopenInterval: defaultReopenInterval,
+		badFrames:      badFrameLog{name: "Modbus RTU"},
 	}
 }
 
@@ -124,9 +126,10 @@ func (s *RTUServer) processNextRequest() {
 	// リクエストを解析
 	req, err := ParseRequest(frame)
 	if err != nil {
-		log.Printf("RTU: failed to parse request: %v", err)
+		s.badFrames.bad(err)
 		return
 	}
+	s.badFrames.good()
 
 	// リクエストを処理
 	response := s.processor.Process(req)
@@ -140,6 +143,6 @@ func (s *RTUServer) processNextRequest() {
 
 	// レスポンスを送信
 	if err := s.serial.Write(response); err != nil {
-		log.Printf("RTU: failed to write response: %v", err)
+		log.Printf("[Modbus RTU] 応答を送れませんでした: %v", err)
 	}
 }

@@ -217,8 +217,10 @@ func (s *HostLinkServer) receive(unit int, data []byte, write func([]byte) error
 			return
 		}
 		frame := s.buf[:i+1]
-		// '@' より前に届いたもの（前のフレームの残りなど）は読み飛ばす
-		if at := bytes.IndexByte(frame, hostLinkStart); at > 0 {
+		// 最後の '@' より前に届いたもの（前のフレームの残り・途中で切れたフレーム）は読み飛ばす。
+		// '@' はフレームの先頭にしか現れない（中身は 16 進の文字）ので、最後の '@' からが、いま届いたフレーム
+		// （以前は最初の '@' から読み、切れたフレームのあとの正しい再送に応答しなかった。#154 PS2）
+		if at := bytes.LastIndexByte(frame, hostLinkStart); at > 0 {
 			frame = frame[at:]
 		}
 		if resp := s.respond(unit, frame); resp != nil {
