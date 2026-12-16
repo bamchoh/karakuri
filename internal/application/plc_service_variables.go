@@ -124,7 +124,8 @@ func (s *PLCService) GetVariableMappings(id string) ([]ProtocolMappingDTO, error
 			ProtocolType: m.ProtocolType,
 			MemoryArea:   m.MemoryArea,
 			Address:      int(m.Address),
-			Endianness:   m.Endianness,
+			Endianness:   orderValue(m.Endianness),
+			ByteOrder:    orderValue(m.ByteOrder),
 		}
 	}
 	return result, nil
@@ -157,15 +158,39 @@ func (s *PLCService) UpdateVariableNodePublishing(variableID, protocolType strin
 	return nil
 }
 
-// UpdateVariableMappings は変数のマッピングを更新する
+// orderValue は、並びの値を画面と API に返す形にする（空は "big"。項目を足す前に保存したマッピングは、上位が先）。
+// 読んだものをそのまま送り返したときに、プロトコルの既定（下位が先）に置き換わらないように、空のまま返さない
+func orderValue(v string) string {
+	if v == variable.Little {
+		return variable.Little
+	}
+	return variable.Big
+}
+
+// UpdateVariableMappings は変数のマッピングを更新する。
+// 並び（endianness・byteOrder）を省いたマッピングは、マッピング先のプロトコルの既定にする（#154 PCP2）
 func (s *PLCService) UpdateVariableMappings(id string, mappingDTOs []ProtocolMappingDTO) error {
 	mappings := make([]variable.ProtocolMapping, len(mappingDTOs))
 	for i, dto := range mappingDTOs {
+		def := s.defaultMappingOrder(dto.ProtocolType)
+		endianness, byteOrder := dto.Endianness, dto.ByteOrder
+		if endianness == "" {
+			endianness = def.Endianness
+		}
+		if byteOrder == "" {
+			byteOrder = def.ByteOrder
+		}
+		for _, v := range []string{endianness, byteOrder} {
+			if v != variable.Big && v != variable.Little {
+				return fmt.Errorf("並びは %q か %q で指定してください: %q", variable.Big, variable.Little, v)
+			}
+		}
 		mappings[i] = variable.ProtocolMapping{
 			ProtocolType: dto.ProtocolType,
 			MemoryArea:   dto.MemoryArea,
 			Address:      uint32(dto.Address),
-			Endianness:   dto.Endianness,
+			Endianness:   endianness,
+			ByteOrder:    byteOrder,
 		}
 	}
 	if err := s.variableStore.SetMappings(id, mappings); err != nil {
@@ -303,7 +328,8 @@ func (s *PLCService) variableToDTO(v *variable.Variable) *VariableDTO {
 			ProtocolType: m.ProtocolType,
 			MemoryArea:   m.MemoryArea,
 			Address:      int(m.Address),
-			Endianness:   m.Endianness,
+			Endianness:   orderValue(m.Endianness),
+			ByteOrder:    orderValue(m.ByteOrder),
 		}
 	}
 

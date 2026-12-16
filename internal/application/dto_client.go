@@ -116,6 +116,9 @@ type MappingTargetDTO struct {
 	Label                  string `json:"label"`        // マッピングの一覧に出す短い名前
 	IsClient               bool   `json:"isClient"`
 	SupportsNodePublishing bool   `json:"supportsNodePublishing"`
+	// DefaultEndianness / DefaultByteOrder は、新しく足すマッピングの並びの既定（"big" / "little"。プロトコルが決める）
+	DefaultEndianness string `json:"defaultEndianness"`
+	DefaultByteOrder  string `json:"defaultByteOrder"`
 }
 
 // VariableDeviceStatusDTO は、接続先にマッピングした変数の同期の状態

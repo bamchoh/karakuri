@@ -61,8 +61,8 @@ func TestTIME_NegativeRoundTrip(t *testing.T) {
 		t.Errorf("FormatTIME(-5400500) = %q", got)
 	}
 	// レジスタを通しても符号を保つ
-	words := ValueToWords("T#-5s", TypeTIME, "big")
-	v, err := WordsToValue(words, TypeTIME, "big")
+	words := ValueToWords("T#-5s", TypeTIME, Order{Endianness: "big"})
+	v, err := WordsToValue(words, TypeTIME, Order{Endianness: "big"})
 	if err != nil || v != "T#-5s" {
 		t.Errorf("T#-5s をレジスタに通すと %v (%v)", v, err)
 	}
@@ -132,7 +132,7 @@ func TestTimeTypes_AnyRegisterValueGivesReadableText(t *testing.T) {
 	words2 := [][]uint16{{0, 0}, {0xFFFF, 0xFFFF}, {0x8000, 0}, {0x7FFF, 0xFFFF}, {0x0526, 0x5C00}}
 	words4 := [][]uint16{{0, 0, 0, 0}, {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}, {0x8000, 0, 0, 0}, {0, 0, 0x0001, 0x5180 + 1}, {0, 0x00FF, 0xFFFF, 0xFFFF}}
 	check := func(dt DataType, words []uint16) {
-		v, err := WordsToValue(words, dt, "big")
+		v, err := WordsToValue(words, dt, Order{Endianness: "big"})
 		if err != nil {
 			t.Errorf("%s %04X: %v", dt, words, err)
 			return

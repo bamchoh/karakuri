@@ -72,6 +72,7 @@ test("マッピング設定で接続先を選べて、ポーリング中は変�
     memoryArea: "holdingRegisters",
     address: 9,
     endianness: "big",
+    byteOrder: "big",
   });
 
   // ポーリングを始めると、機器の値が変数に入る

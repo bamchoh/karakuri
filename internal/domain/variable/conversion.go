@@ -219,7 +219,7 @@ func convertArrayValue(value interface{}, dt DataType) (interface{}, error) {
 }
 
 // ValueToWords は変数の値をワード列に変換する（ビッグエンディアン）
-func ValueToWords(value interface{}, dataType DataType, endianness string) []uint16 {
+func ValueToWords(value interface{}, dataType DataType, order Order) []uint16 {
 	switch dataType {
 	case TypeBOOL:
 		if val, ok := value.(bool); ok && val {
@@ -244,33 +244,33 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		}
 	case TypeDINT:
 		if val, ok := value.(int32); ok {
-			return uint32ToWords(uint32(val), endianness)
+			return uint32ToWords(uint32(val), order)
 		}
 	case TypeUDINT:
 		if val, ok := value.(uint32); ok {
-			return uint32ToWords(val, endianness)
+			return uint32ToWords(val, order)
 		}
 	case TypeREAL:
 		if val, ok := value.(float32); ok {
 			bits := math.Float32bits(val)
-			return uint32ToWords(bits, endianness)
+			return uint32ToWords(bits, order)
 		}
 	case TypeLREAL:
 		if val, ok := value.(float64); ok {
 			bits := math.Float64bits(val)
-			return uint64ToWords(bits, endianness)
+			return uint64ToWords(bits, order)
 		}
 	case TypeLINT:
 		if val, ok := value.(int64); ok {
-			return uint64ToWords(uint64(val), endianness)
+			return uint64ToWords(uint64(val), order)
 		}
 	case TypeULINT:
 		if val, ok := value.(uint64); ok {
-			return uint64ToWords(val, endianness)
+			return uint64ToWords(val, order)
 		}
 	case TypeSTRING:
 		if val, ok := value.(string); ok {
-			return stringToWordsFixed(val, DefaultStringLength)
+			return stringToWordsFixed(val, DefaultStringLength, order)
 		}
 		return make([]uint16, TypeSTRING.WordCount())
 	case TypeTIME:
@@ -278,7 +278,7 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		if val, ok := value.(string); ok {
 			ms, err := ParseTIME(val)
 			if err == nil {
-				return uint32ToWords(uint32(ms), endianness)
+				return uint32ToWords(uint32(ms), order)
 			}
 		}
 		return []uint16{0, 0}
@@ -287,7 +287,7 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		if val, ok := value.(string); ok {
 			days, err := ParseDATE(val)
 			if err == nil {
-				return uint64ToWords(days, endianness)
+				return uint64ToWords(days, order)
 			}
 		}
 		return []uint16{0, 0, 0, 0}
@@ -296,7 +296,7 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		if val, ok := value.(string); ok {
 			ms, err := ParseTIME_OF_DAY(val)
 			if err == nil {
-				return uint32ToWords(ms, endianness)
+				return uint32ToWords(ms, order)
 			}
 		}
 		return []uint16{0, 0}
@@ -305,7 +305,7 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		if val, ok := value.(string); ok {
 			timestamp, err := ParseDATE_AND_TIME(val)
 			if err == nil {
-				return uint64ToWords(timestamp, endianness)
+				return uint64ToWords(timestamp, order)
 			}
 		}
 		return []uint16{0, 0, 0, 0}
@@ -316,7 +316,7 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		if val, ok := value.(string); ok {
 			maxLen, err := ParseStringType(dataType)
 			if err == nil {
-				return stringToWordsFixed(val, maxLen)
+				return stringToWordsFixed(val, maxLen, order)
 			}
 		}
 	}
@@ -325,7 +325,7 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 }
 
 // WordsToValue はワード列を変数の値に変換する
-func WordsToValue(words []uint16, dataType DataType, endianness string) (interface{}, error) {
+func WordsToValue(words []uint16, dataType DataType, order Order) (interface{}, error) {
 	if len(words) == 0 {
 		return dataType.DefaultValue(), nil
 	}
@@ -345,63 +345,63 @@ func WordsToValue(words []uint16, dataType DataType, endianness string) (interfa
 		if len(words) < 2 {
 			return int32(int16(words[0])), nil
 		}
-		return int32(wordsToUint32(words[:2], endianness)), nil
+		return int32(wordsToUint32(words[:2], order)), nil
 	case TypeUDINT:
 		if len(words) < 2 {
 			return uint32(words[0]), nil
 		}
-		return wordsToUint32(words[:2], endianness), nil
+		return wordsToUint32(words[:2], order), nil
 	case TypeREAL:
 		if len(words) < 2 {
 			return float32(0), nil
 		}
-		bits := wordsToUint32(words[:2], endianness)
+		bits := wordsToUint32(words[:2], order)
 		return math.Float32frombits(bits), nil
 	case TypeLREAL:
 		if len(words) < 4 {
 			return float64(0), nil
 		}
-		bits := wordsToUint64(words[:4], endianness)
+		bits := wordsToUint64(words[:4], order)
 		return math.Float64frombits(bits), nil
 	case TypeLINT:
 		if len(words) < 4 {
 			return int64(0), nil
 		}
-		return int64(wordsToUint64(words[:4], endianness)), nil
+		return int64(wordsToUint64(words[:4], order)), nil
 	case TypeULINT:
 		if len(words) < 4 {
 			return uint64(0), nil
 		}
-		return wordsToUint64(words[:4], endianness), nil
+		return wordsToUint64(words[:4], order), nil
 	case TypeSTRING:
-		return wordsToStringFixed(words, DefaultStringLength), nil
+		return wordsToStringFixed(words, DefaultStringLength, order), nil
 	case TypeTIME:
 		// TIME型: 2ワードからミリ秒(int32)に変換して文字列形式で返す
 		if len(words) < 2 {
 			return "T#0ms", nil
 		}
-		ms := int32(wordsToUint32(words[:2], endianness))
+		ms := int32(wordsToUint32(words[:2], order))
 		return FormatTIME(ms), nil
 	case TypeDATE:
 		// DATE型: 4ワードからUnix秒(uint64)に変換して文字列形式で返す
 		if len(words) < 4 {
 			return "D#1970-01-01", nil
 		}
-		days := wordsToUint64(words[:4], endianness)
+		days := wordsToUint64(words[:4], order)
 		return FormatDATE(days), nil
 	case TypeTIME_OF_DAY:
 		// TIME_OF_DAY型: 2ワードからミリ秒(uint32)に変換して文字列形式で返す
 		if len(words) < 2 {
 			return "TOD#00:00:00", nil
 		}
-		ms := wordsToUint32(words[:2], endianness)
+		ms := wordsToUint32(words[:2], order)
 		return FormatTIME_OF_DAY(ms), nil
 	case TypeDATE_AND_TIME:
 		// DATE_AND_TIME型: 4ワードからUnix秒(uint64)に変換して文字列形式で返す
 		if len(words) < 4 {
 			return "DT#1970-01-01-00:00:00", nil
 		}
-		timestamp := wordsToUint64(words[:4], endianness)
+		timestamp := wordsToUint64(words[:4], order)
 		return FormatDATE_AND_TIME(timestamp), nil
 	}
 
@@ -409,7 +409,7 @@ func WordsToValue(words []uint16, dataType DataType, endianness string) (interfa
 	if dataType.IsStringType() {
 		maxLen, err := ParseStringType(dataType)
 		if err == nil {
-			return wordsToStringFixed(words, maxLen), nil
+			return wordsToStringFixed(words, maxLen, order), nil
 		}
 	}
 
@@ -424,7 +424,7 @@ func ValueToBool(value interface{}, dataType DataType) bool {
 			return val
 		}
 	default:
-		words := ValueToWords(value, dataType, "big")
+		words := ValueToWords(value, dataType, Order{})
 		if len(words) > 0 {
 			return words[0] != 0
 		}
@@ -433,10 +433,10 @@ func ValueToBool(value interface{}, dataType DataType) bool {
 }
 
 // uint32ToWords は32ビット値を2ワードに分割する
-func uint32ToWords(val uint32, endianness string) []uint16 {
+func uint32ToWords(val uint32, order Order) []uint16 {
 	hi := uint16(val >> 16)
 	lo := uint16(val & 0xFFFF)
-	if endianness == "little" {
+	if order.Endianness == Little {
 		return []uint16{lo, hi}
 	}
 	// ビッグエンディアン: 上位ワードが先
@@ -444,35 +444,35 @@ func uint32ToWords(val uint32, endianness string) []uint16 {
 }
 
 // uint64ToWords は64ビット値を4ワードに分割する
-func uint64ToWords(val uint64, endianness string) []uint16 {
+func uint64ToWords(val uint64, order Order) []uint16 {
 	w0 := uint16(val >> 48)
 	w1 := uint16(val >> 32)
 	w2 := uint16(val >> 16)
 	w3 := uint16(val)
-	if endianness == "little" {
+	if order.Endianness == Little {
 		return []uint16{w3, w2, w1, w0}
 	}
 	return []uint16{w0, w1, w2, w3}
 }
 
 // wordsToUint32 は2ワードを32ビット値に結合する
-func wordsToUint32(words []uint16, endianness string) uint32 {
-	if endianness == "little" {
+func wordsToUint32(words []uint16, order Order) uint32 {
+	if order.Endianness == Little {
 		return uint32(words[1])<<16 | uint32(words[0])
 	}
 	return uint32(words[0])<<16 | uint32(words[1])
 }
 
 // wordsToUint64 は4ワードを64ビット値に結合する
-func wordsToUint64(words []uint16, endianness string) uint64 {
-	if endianness == "little" {
+func wordsToUint64(words []uint16, order Order) uint64 {
+	if order.Endianness == Little {
 		return uint64(words[3])<<48 | uint64(words[2])<<32 | uint64(words[1])<<16 | uint64(words[0])
 	}
 	return uint64(words[0])<<48 | uint64(words[1])<<32 | uint64(words[2])<<16 | uint64(words[3])
 }
 
 // stringToWordsFixed は固定長文字列をワード列に変換する（ヌルパディング）
-func stringToWordsFixed(s string, maxBytes int) []uint16 {
+func stringToWordsFixed(s string, maxBytes int, order Order) []uint16 {
 	buf := make([]byte, maxBytes)
 	copy(buf, []byte(s))
 	// 残りはゼロ（ヌルパディング）
@@ -484,17 +484,26 @@ func stringToWordsFixed(s string, maxBytes int) []uint16 {
 		if i*2+1 < maxBytes {
 			lo = buf[i*2+1]
 		}
+		if order.ByteOrder == Little {
+			// 先の文字を下位バイトに置く（MELSEC など）
+			hi, lo = lo, hi
+		}
 		words[i] = uint16(hi)<<8 | uint16(lo)
 	}
 	return words
 }
 
 // wordsToStringFixed はワード列を固定長文字列に変換する（ヌル文字で終端）
-func wordsToStringFixed(words []uint16, maxBytes int) string {
+func wordsToStringFixed(words []uint16, maxBytes int, order Order) string {
 	buf := make([]byte, len(words)*2)
 	for i, w := range words {
-		buf[i*2] = byte(w >> 8)
-		buf[i*2+1] = byte(w)
+		if order.ByteOrder == Little {
+			buf[i*2] = byte(w)
+			buf[i*2+1] = byte(w >> 8)
+		} else {
+			buf[i*2] = byte(w >> 8)
+			buf[i*2+1] = byte(w)
+		}
 	}
 	if len(buf) > maxBytes {
 		buf = buf[:maxBytes]
@@ -509,7 +518,7 @@ func wordsToStringFixed(words []uint16, maxBytes int) string {
 }
 
 // ArrayValueToWords は配列値をワード列に変換する（要素が配列・構造体でもよい。多次元配列は行優先）
-func ArrayValueToWords(value interface{}, elemType DataType, size int, endianness string, resolver TypeResolver) []uint16 {
+func ArrayValueToWords(value interface{}, elemType DataType, size int, order Order, resolver TypeResolver) []uint16 {
 	elemWC := elemType.WordCountWithResolver(resolver)
 	words := make([]uint16, elemWC*size)
 	arr, ok := value.([]interface{})
@@ -520,13 +529,13 @@ func ArrayValueToWords(value interface{}, elemType DataType, size int, endiannes
 		if i >= size {
 			break
 		}
-		copy(words[i*elemWC:(i+1)*elemWC], EncodeWords(elem, elemType, endianness, resolver))
+		copy(words[i*elemWC:(i+1)*elemWC], EncodeWords(elem, elemType, order, resolver))
 	}
 	return words
 }
 
 // WordsToArrayValue はワード列を配列値に変換する（要素が配列・構造体でもよい。足りない要素は既定値）
-func WordsToArrayValue(words []uint16, elemType DataType, size int, endianness string, resolver TypeResolver) ([]interface{}, error) {
+func WordsToArrayValue(words []uint16, elemType DataType, size int, order Order, resolver TypeResolver) ([]interface{}, error) {
 	elemWC := elemType.WordCountWithResolver(resolver)
 	result := make([]interface{}, size)
 	for i := 0; i < size; i++ {
@@ -535,7 +544,7 @@ func WordsToArrayValue(words []uint16, elemType DataType, size int, endianness s
 			result[i] = DefaultValueOf(elemType, resolver)
 			continue
 		}
-		val, err := DecodeWords(words[offset:offset+elemWC], elemType, endianness, resolver)
+		val, err := DecodeWords(words[offset:offset+elemWC], elemType, order, resolver)
 		if err != nil {
 			val = DefaultValueOf(elemType, resolver)
 		}
@@ -545,14 +554,14 @@ func WordsToArrayValue(words []uint16, elemType DataType, size int, endianness s
 }
 
 // StructValueToWords は構造体値をワード列に変換する
-func StructValueToWords(value interface{}, structDef *StructTypeDef, endianness string, resolver TypeResolver) []uint16 {
+func StructValueToWords(value interface{}, structDef *StructTypeDef, order Order, resolver TypeResolver) []uint16 {
 	words := make([]uint16, structDef.WordCount)
 	m, ok := value.(map[string]interface{})
 	if !ok {
 		return words
 	}
 	for _, field := range structDef.Fields {
-		fieldWords := EncodeWords(m[field.Name], field.DataType, endianness, resolver)
+		fieldWords := EncodeWords(m[field.Name], field.DataType, order, resolver)
 		if field.Offset >= len(words) {
 			continue
 		}
@@ -566,7 +575,7 @@ func StructValueToWords(value interface{}, structDef *StructTypeDef, endianness 
 }
 
 // WordsToStructValue はワード列を構造体値に変換する（読めないフィールドは既定値）
-func WordsToStructValue(words []uint16, structDef *StructTypeDef, endianness string, resolver TypeResolver) (map[string]interface{}, error) {
+func WordsToStructValue(words []uint16, structDef *StructTypeDef, order Order, resolver TypeResolver) (map[string]interface{}, error) {
 	result := make(map[string]interface{})
 	for _, field := range structDef.Fields {
 		wc := field.DataType.WordCountWithResolver(resolver)
@@ -574,7 +583,7 @@ func WordsToStructValue(words []uint16, structDef *StructTypeDef, endianness str
 			result[field.Name] = DefaultValueOf(field.DataType, resolver)
 			continue
 		}
-		val, err := DecodeWords(words[field.Offset:field.Offset+wc], field.DataType, endianness, resolver)
+		val, err := DecodeWords(words[field.Offset:field.Offset+wc], field.DataType, order, resolver)
 		if err != nil {
 			val = DefaultValueOf(field.DataType, resolver)
 		}
@@ -584,14 +593,14 @@ func WordsToStructValue(words []uint16, structDef *StructTypeDef, endianness str
 }
 
 // EncodeWords は、どの型（スカラー・配列（多次元を含む）・構造体）の値も、ワード列にする
-func EncodeWords(value interface{}, dt DataType, endianness string, resolver TypeResolver) []uint16 {
+func EncodeWords(value interface{}, dt DataType, order Order, resolver TypeResolver) []uint16 {
 	switch {
 	case dt.IsArrayType():
 		elemType, size, err := ParseArrayType(dt)
 		if err != nil {
 			return nil
 		}
-		return ArrayValueToWords(value, elemType, size, endianness, resolver)
+		return ArrayValueToWords(value, elemType, size, order, resolver)
 	case dt.IsStructType():
 		if resolver == nil {
 			return nil
@@ -600,21 +609,21 @@ func EncodeWords(value interface{}, dt DataType, endianness string, resolver Typ
 		if err != nil {
 			return make([]uint16, dt.WordCountWithResolver(resolver))
 		}
-		return StructValueToWords(value, def, endianness, resolver)
+		return StructValueToWords(value, def, order, resolver)
 	default:
-		return ValueToWords(value, dt, endianness)
+		return ValueToWords(value, dt, order)
 	}
 }
 
 // DecodeWords は、ワード列を、どの型（スカラー・配列（多次元を含む）・構造体）の値にもする
-func DecodeWords(words []uint16, dt DataType, endianness string, resolver TypeResolver) (interface{}, error) {
+func DecodeWords(words []uint16, dt DataType, order Order, resolver TypeResolver) (interface{}, error) {
 	switch {
 	case dt.IsArrayType():
 		elemType, size, err := ParseArrayType(dt)
 		if err != nil {
 			return nil, err
 		}
-		return WordsToArrayValue(words, elemType, size, endianness, resolver)
+		return WordsToArrayValue(words, elemType, size, order, resolver)
 	case dt.IsStructType():
 		if resolver == nil {
 			return nil, fmt.Errorf("struct type %s cannot be resolved", dt)
@@ -623,9 +632,9 @@ func DecodeWords(words []uint16, dt DataType, endianness string, resolver TypeRe
 		if err != nil {
 			return nil, err
 		}
-		return WordsToStructValue(words, def, endianness, resolver)
+		return WordsToStructValue(words, def, order, resolver)
 	default:
-		return WordsToValue(words, dt, endianness)
+		return WordsToValue(words, dt, order)
 	}
 }
 

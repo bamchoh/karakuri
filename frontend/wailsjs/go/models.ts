@@ -790,6 +790,8 @@ export namespace application {
 	    label: string;
 	    isClient: boolean;
 	    supportsNodePublishing: boolean;
+	    defaultEndianness: string;
+	    defaultByteOrder: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new MappingTargetDTO(source);
@@ -802,6 +804,8 @@ export namespace application {
 	        this.label = source["label"];
 	        this.isClient = source["isClient"];
 	        this.supportsNodePublishing = source["supportsNodePublishing"];
+	        this.defaultEndianness = source["defaultEndianness"];
+	        this.defaultByteOrder = source["defaultByteOrder"];
 	    }
 	}
 	export class MemoryAreaDTO {
@@ -1011,6 +1015,7 @@ export namespace application {
 	    memoryArea: string;
 	    address: number;
 	    endianness: string;
+	    byteOrder?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ProtocolMappingDTO(source);
@@ -1022,6 +1027,7 @@ export namespace application {
 	        this.memoryArea = source["memoryArea"];
 	        this.address = source["address"];
 	        this.endianness = source["endianness"];
+	        this.byteOrder = source["byteOrder"];
 	    }
 	}
 	export class VariantDTO {

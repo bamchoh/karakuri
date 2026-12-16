@@ -22,6 +22,12 @@ import {
 } from "../utils/address";
 import { useEscapeKey } from "./useEscapeKey";
 import { useNodeAddresses } from "./useNodeAddresses";
+import {
+  BYTE_ORDER_LABELS,
+  defaultOrderOf,
+  ENDIANNESS_LABELS,
+  toOrder,
+} from "../utils/mappingOrder";
 
 export interface MappingDialogHandle {
   // サーバー一覧を読み直してから、変数のマッピングを編集するダイアログを開く
@@ -34,6 +40,8 @@ interface Props {
   serverInstances: application.MappingTargetDTO[];
   memoryAreasByProtocol: Record<string, application.MemoryAreaDTO[]>;
   getWordCount: (dataType: string) => number;
+  // 型が STRING を含むか（含むときだけ、文字の並びを選ばせる）
+  usesString: (dataType: string) => boolean;
   // サーバー一覧とメモリエリアを読み直す（ダイアログを開く直前に呼ぶ）
   loadServerInstancesAndAreas: () => Promise<application.MappingTargetDTO[]>;
   // 保存したあとに呼ぶ（一覧の再読み込み）
@@ -50,6 +58,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
       serverInstances,
       memoryAreasByProtocol,
       getWordCount,
+      usesString,
       loadServerInstancesAndAreas,
       onChanged,
     },
@@ -128,7 +137,17 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
         }
       }
       setMappingVariable(v);
-      setEditMappings(v.mappings ? [...v.mappings] : []);
+      // 並びが空のマッピング（項目を足す前に保存したもの）は、上位が先として出す
+      setEditMappings(
+        (v.mappings || []).map(
+          (m) =>
+            ({
+              ...m,
+              endianness: toOrder(m.endianness),
+              byteOrder: toOrder(m.byteOrder),
+            }) as application.ProtocolMappingDTO,
+        ),
+      );
       setEditNodePublishings(v.nodePublishings ? [...v.nodePublishings] : []);
       setIsOpen(true);
     };
@@ -177,7 +196,8 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
           protocolType: firstProtocol,
           memoryArea: defaultAreaId(firstProtocol),
           address: 0,
-          endianness: "big",
+          // 並びは、マッピング先のプロトコルの既定（オムロン・三菱は下位ワードが先）
+          ...defaultOrderOf(serverInstances, firstProtocol),
         } as application.ProtocolMappingDTO,
       ]);
     };
@@ -240,7 +260,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                   <label className="mapping-col">メモリエリア</label>
                   <label className="mapping-col-width">ビット幅</label>
                   <label className="mapping-col">アドレス</label>
-                  <label className="mapping-col">エンディアン</label>
+                  <label className="mapping-col">ワードの並び</label>
                   <span className="mapping-col-spacer"></span>
                 </div>
                 {/* コントロール行 */}
@@ -256,6 +276,8 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                         ...m,
                         protocolType: newProtocol,
                         memoryArea: firstArea,
+                        // 並びは、選び直したプロトコルの既定にする
+                        ...defaultOrderOf(serverInstances, newProtocol),
                         address: convertAddress(
                           areaOf(m.protocolType, m.memoryArea),
                           areaOf(newProtocol, firstArea),
@@ -342,8 +364,8 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                       setEditMappings(updated);
                     }}
                   >
-                    <option value="big">Big</option>
-                    <option value="little">Little</option>
+                    <option value="big">{ENDIANNESS_LABELS.big}</option>
+                    <option value="little">{ENDIANNESS_LABELS.little}</option>
                   </select>
 
                   <button
@@ -356,6 +378,26 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                 <div className="mapping-range-row">
                   <AddressRangeHint {...rangeOf(m)} />
                 </div>
+                {usesString(mappingVariable.dataType) && (
+                  <div className="dialog-row mapping-byte-order-row">
+                    <label htmlFor={`mapping-byte-order-${index}`}>
+                      文字の並び
+                    </label>
+                    <select
+                      id={`mapping-byte-order-${index}`}
+                      value={toOrder(m.byteOrder)}
+                      title="STRING の 1 ワードに入る 2 文字のうち、先の文字を上位・下位のどちらのバイトに置くか（三菱は下位バイトが先）"
+                      onChange={(e) => {
+                        const updated = [...editMappings];
+                        updated[index] = { ...m, byteOrder: e.target.value };
+                        setEditMappings(updated);
+                      }}
+                    >
+                      <option value="big">{BYTE_ORDER_LABELS.big}</option>
+                      <option value="little">{BYTE_ORDER_LABELS.little}</option>
+                    </select>
+                  </div>
+                )}
                 {(() => {
                   const conflicts = findMappingConflicts(m);
                   if (conflicts.length === 0) return null;

@@ -261,7 +261,7 @@ func (a *VariableBackedDataStore) writeVariableToInner(v *variable.Variable, m *
 		return
 	}
 
-	words, ok := encodeVariableWords(a.varStore, v, m.Endianness)
+	words, ok := encodeVariableWords(a.varStore, v, m.Order())
 	if !ok {
 		return
 	}
@@ -320,7 +320,7 @@ func (a *VariableBackedDataStore) readVariableFromInner(v *variable.Variable, m 
 		}
 		words = append(words, part...)
 	}
-	return decodeVariableWords(a.varStore, v, words, m.Endianness)
+	return decodeVariableWords(a.varStore, v, words, m.Order())
 }
 
 // syncRangeToVariables は、area のビットの範囲 [start, end)（ビットの番号。ワードのエリアなら ワード × 16 + ビット）が

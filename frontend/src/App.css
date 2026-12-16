@@ -2182,6 +2182,17 @@ input.address-invalid:focus,
   padding: 0 0.25rem;
 }
 
+/* マッピング設定: STRING を含む型だけに出す「文字の並び」の行 */
+.dialog-row.mapping-byte-order-row select {
+  flex: 0 0 auto;
+  min-width: 10rem;
+}
+
+/* 一括マッピング編集: 文字の並びが関係しない行（STRING を含まない型） */
+.variable-table td .bulk-not-applicable {
+  color: var(--text-muted);
+}
+
 .dialog-row .address-range-hint.monitoring-range {
   margin-left: auto;
 }

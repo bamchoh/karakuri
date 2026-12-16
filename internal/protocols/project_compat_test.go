@@ -274,12 +274,12 @@ func buildFullProject(t *testing.T, svc *application.PLCService) {
 		}
 	}
 
-	// マッピング: サーバーと接続先のエリア（ワード・ビット、エンディアン）。ノードの公開
+	// マッピング: サーバーと接続先のエリア（ワード・ビット、ワードの並び・文字の並び）。ノードの公開
 	targets := []string{"modbus-tcp", "fins", "slmp", "client:" + clientIDs["modbus-tcp"], "client:" + clientIDs["fins"]}
 	for i, pt := range targets {
 		word, bit := areasOf(t, svc, pt)
 		must(t, svc.UpdateVariableMappings(ids["Dint"], appendMapping(svc, ids["Dint"], application.ProtocolMappingDTO{ProtocolType: pt, MemoryArea: word, Address: 10 + i, Endianness: "little"})))
-		must(t, svc.UpdateVariableMappings(ids["Line1"], appendMapping(svc, ids["Line1"], application.ProtocolMappingDTO{ProtocolType: pt, MemoryArea: word, Address: 100, Endianness: "big"})))
+		must(t, svc.UpdateVariableMappings(ids["Line1"], appendMapping(svc, ids["Line1"], application.ProtocolMappingDTO{ProtocolType: pt, MemoryArea: word, Address: 100, Endianness: "big", ByteOrder: "little"})))
 		must(t, svc.UpdateVariableMappings(ids["Bool"], appendMapping(svc, ids["Bool"], application.ProtocolMappingDTO{ProtocolType: pt, MemoryArea: bit, Address: 5, Endianness: "big"})))
 	}
 	for _, name := range []string{"Int", "Line1", "Grid"} {

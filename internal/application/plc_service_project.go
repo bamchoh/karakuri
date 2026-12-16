@@ -93,6 +93,7 @@ func (s *PLCService) ExportProject() *ProjectDataDTO {
 				MemoryArea:   m.MemoryArea,
 				Address:      int(m.Address),
 				Endianness:   m.Endianness,
+				ByteOrder:    m.ByteOrder,
 			}
 		}
 		var npDTOs []NodePublishingDTO
@@ -233,6 +234,7 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 						MemoryArea:   m.MemoryArea,
 						Address:      uint32(m.Address),
 						Endianness:   m.Endianness,
+						ByteOrder:    m.ByteOrder,
 					}
 				}
 				_ = s.variableStore.SetMappings(v.ID, mappings)

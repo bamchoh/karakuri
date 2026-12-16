@@ -293,6 +293,8 @@ export interface BulkEditRow {
   memoryArea: string;
   addressStr: string; // 空文字 = マッピングなし（削除）
   endianness: string;
+  // STRING の 1 ワードの中の文字の並び（"big" / "little"）
+  byteOrder: string;
   // ノード公開型プロトコル（SupportsNodePublishing=true）
   nodeEnabled: boolean;
   accessMode: string;
