@@ -839,9 +839,11 @@ JavaScript（goja）でPLC動作を記述。
 
 ### マッピング競合検出
 
-- **`findMappingConflicts(mapping)`** (`MappingDialog.tsx`): マッピングダイアログで各行の競合チェック。`getWordCount` でワード数を計算し、アドレス範囲の重複をチェック
+- **重なりは、占める場所をビットの番号にして比べる**（`utils/address.ts` の `mappingSpan()` / `spansOverlap()`。下の 3 か所で共通）。BOOL は 1 ビット（ワードのエリアに置いてもアドレスはビットの番号）、ほかの型はワードのエリアなら ワード × 16 から、ビットのエリアなら そのビットから ワード数 × 16 点。同じメモリを指すエリア（`bitsOf`）は同じものとして比べる（CIO 100 の INT と CIO 100.05 の BOOL は重なる）。以前はどれもワードの数とエリアの ID で比べ、BOOL・ビットのエリア・「ワード.ビット」のエリアで取り違えた（#154 MD1）
+
+- **`findMappingConflicts(mapping)`** (`MappingDialog.tsx`): マッピングダイアログで各行の競合チェック
 - **`getVariableMappingConflicts(variable)`** (`VariableView.tsx`): 変数一覧テーブルで各変数の競合チェック。保存済みマッピングをすべてスキャン
-- **`findBulkRowConflicts(rows, protocolType)`** (`BulkMappingDialog.tsx`): 一括マッピング編集ダイアログ内のアドレス重複を検出。`addressStr` が入力されている行の0ベースアドレス範囲（`addr0 〜 addr0+wordCount-1`）を計算し、同じメモリエリア内で重なるペアを返す。空欄行は対象外。競合バナーはスクロール外（`dialog-buttons` の直前）に固定表示し、テーブルが縦にスクロールしてもバナーが見切れないようにする
+- **`findBulkRowConflicts(rows, protocolType)`** (`BulkMappingDialog.tsx`): 一括マッピング編集ダイアログ内のアドレス重複を検出。`addressStr` が入力されている行の占める場所（`mappingSpan()`）を求め、重なるペアを返す。空欄行は対象外。競合バナーはスクロール外（`dialog-buttons` の直前）に固定表示し、テーブルが縦にスクロールしてもバナーが見切れないようにする
 - **未定義動作の注意**: 同一レジスタへの複数変数マッピングはサポート対象外。書き込みは last-writer-wins、DataStore → Variable の同期は Go マップの反復順に依存して非決定的
 
 ### 構造体型管理ダイアログ

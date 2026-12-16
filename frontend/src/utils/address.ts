@@ -195,6 +195,42 @@ export function mappingRange(
   return { area, count: area.isBit ? words * BITS_PER_WORD : words };
 }
 
+// マッピングが占める場所を、ビットの番号で表す（重なりを比べるため。end は含まない）。
+// key は同じメモリを指すエリアで同じになる（ビットのエリアが「ワード.ビット」で見るワードのエリア）。
+// - BOOL は 1 ビット。ワードのエリアにじかに置いたときも、アドレスはビットの番号
+// - ほかの型は、ワードのエリアなら address ワード目から wordCount ワード、ビットのエリアなら
+//   address 点目から wordCount × 16 点
+// 以前は、どれもワードの数で比べたので、BOOL（ビットの番号）やビットのエリアで重なりを取り違えた（#154 MD1）
+export interface MappingSpan {
+  key: string;
+  start: number;
+  end: number;
+}
+
+export function mappingSpan(
+  area: RangeArea | undefined | null,
+  areaId: string,
+  dataType: string,
+  wordCount: number,
+  address: number,
+): MappingSpan {
+  const key = area?.bitsOf || areaId;
+  if (isBitDataType(dataType)) return { key, start: address, end: address + 1 };
+  const words = Math.max(1, wordCount);
+  if (area?.isBit) {
+    return { key, start: address, end: address + words * BITS_PER_WORD };
+  }
+  return {
+    key,
+    start: address * BITS_PER_WORD,
+    end: (address + words) * BITS_PER_WORD,
+  };
+}
+
+export function spansOverlap(a: MappingSpan, b: MappingSpan): boolean {
+  return a.key === b.key && a.start < b.end && b.start < a.end;
+}
+
 // アドレスの入力欄に出す例
 export function addressPlaceholder(
   area: AddressArea | undefined | null,

@@ -17,6 +17,8 @@ import {
   mappingWidthLabel,
   selectableAreas,
   selectedAreaId,
+  mappingSpan,
+  spansOverlap,
 } from "../utils/address";
 import { useEscapeKey } from "./useEscapeKey";
 import { useNodeAddresses } from "./useNodeAddresses";
@@ -141,23 +143,23 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
       mapping: application.ProtocolMappingDTO,
     ): string[] => {
       if (!mappingVariable) return [];
-      const currStart = mapping.address;
-      const currEnd = currStart + getWordCount(mappingVariable.dataType);
+      // 占める場所はビットの番号で比べる（BOOL・ビットのエリア・同じメモリを指すエリアも正しく比べるため）
+      const spanOf = (m: application.ProtocolMappingDTO, dataType: string) =>
+        mappingSpan(
+          areaOf(m.protocolType, m.memoryArea),
+          m.memoryArea,
+          dataType,
+          getWordCount(dataType),
+          m.address,
+        );
+      const curr = spanOf(mapping, mappingVariable.dataType);
       const conflicts: string[] = [];
 
       for (const v of variables) {
         if (v.id === mappingVariable.id || !v.mappings) continue;
-        const otherWordCount = getWordCount(v.dataType);
         for (const vm of v.mappings) {
-          if (
-            vm.protocolType !== mapping.protocolType ||
-            vm.memoryArea !== mapping.memoryArea
-          )
-            continue;
-          const otherStart = vm.address;
-          const otherEnd = otherStart + otherWordCount;
-          // アドレス範囲の重複チェック
-          if (currStart < otherEnd && currEnd > otherStart) {
+          if (vm.protocolType !== mapping.protocolType) continue;
+          if (spansOverlap(curr, spanOf(vm, v.dataType))) {
             conflicts.push(v.name);
             break;
           }

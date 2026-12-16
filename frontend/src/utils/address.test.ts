@@ -11,6 +11,8 @@ import {
   isWordBitArea,
   mappingAreaFor,
   mappingRange,
+  mappingSpan,
+  spansOverlap,
   mappingWidthLabel,
   parseAddress,
   RangeArea,
@@ -315,5 +317,50 @@ describe("16 進のエリア（hexAddress）", () => {
     expect(isTextAddressArea({ oneOrigin: true })).toBe(false);
     expect(isTextAddressArea(undefined)).toBe(false);
     expect(addressPlaceholder(x)).toBe("1F");
+  });
+});
+
+describe("mappingSpan / spansOverlap（#154 MD1）", () => {
+  const word = { size: 65536 };
+  const bitOfWord = { size: 65536 * 16, isBit: true, bitsOf: "CIO" };
+  const coils = { size: 65536, isBit: true };
+  const span = (
+    area: RangeArea,
+    id: string,
+    type: string,
+    words: number,
+    addr: number,
+  ) => mappingSpan(area, id, type, words, addr);
+
+  it("BOOL はビットの番号で 1 ビット。隣のビットとは重ならない", () => {
+    const a = span(word, "DM", "BOOL", 1, 16 * 10 + 3);
+    const b = span(word, "DM", "BOOL", 1, 16 * 10 + 4);
+    expect(spansOverlap(a, b)).toBe(false);
+    // ビット 163 は 10 ワード目の中（以前はアドレス 163 のワードとみなし、見逃した）
+    const int10 = span(word, "DM", "INT", 1, 10);
+    expect(spansOverlap(a, int10)).toBe(true);
+    expect(spansOverlap(span(word, "DM", "BOOL", 1, 15), int10)).toBe(false);
+  });
+
+  it("ワードのエリアとそれをビットで見るエリアは、同じメモリとして比べる", () => {
+    const flag = span(bitOfWord, "CIO_BIT", "BOOL", 1, 100 * 16 + 5);
+    expect(spansOverlap(flag, span(word, "CIO", "INT", 1, 100))).toBe(true);
+    expect(spansOverlap(flag, span(word, "CIO", "INT", 1, 101))).toBe(false);
+    expect(spansOverlap(flag, span(word, "DM", "INT", 1, 100))).toBe(false);
+  });
+
+  it("ビットのエリアに置いたワードの型は、16 点ずつ占める", () => {
+    const w = span(coils, "coils", "INT", 1, 0); // 0〜15
+    expect(spansOverlap(w, span(coils, "coils", "BOOL", 1, 15))).toBe(true);
+    expect(spansOverlap(w, span(coils, "coils", "BOOL", 1, 16))).toBe(false);
+    const dint = span(coils, "coils", "DINT", 2, 0); // 0〜31
+    expect(spansOverlap(dint, span(coils, "coils", "BOOL", 1, 31))).toBe(true);
+  });
+
+  it("ワードの型同士は、ワードの範囲で比べる", () => {
+    const d = span(word, "holding", "DINT", 2, 10); // 10〜11
+    expect(spansOverlap(d, span(word, "holding", "INT", 1, 11))).toBe(true);
+    expect(spansOverlap(d, span(word, "holding", "INT", 1, 12))).toBe(false);
+    expect(spansOverlap(d, span(word, "input", "INT", 1, 11))).toBe(false);
   });
 });

@@ -310,6 +310,28 @@ test.describe("FINS", () => {
     await expect(variableRow(page, "Run")).toContainText("FALSE");
   });
 
+  test("マッピングの重なり: ワードの中のビットと、そのワードに置いた変数は重なりとして出す（#154 MD1）", async ({
+    page,
+  }) => {
+    const word = await createVariable(page, "Word", "INT", 0);
+    const bit = await createVariable(page, "Bit", "BOOL", false);
+    const other = await createVariable(page, "Other", "BOOL", false);
+    const map = (id: string, memoryArea: string, address: number) =>
+      api(page, "UpdateVariableMappings", id, [
+        { protocolType: "fins", memoryArea, address, endianness: "big" },
+      ]);
+    await map(word.id, "CIO", 100); // CIO 100.00〜100.15
+    await map(bit.id, "CIO_BIT", 100 * 16 + 5); // CIO 100.05
+    await map(other.id, "CIO_BIT", 101 * 16 + 5); // CIO 101.05（重ならない）
+    await openVariables(page);
+    const icon = (name: string) =>
+      variableRow(page, name).locator(".mapping-conflict-icon");
+    await expect(icon("Word")).toHaveAttribute("title", /Bit/);
+    await expect(icon("Bit")).toHaveAttribute("title", /Word/);
+    await expect(icon("Other")).toHaveCount(0);
+    await shot(page, "fins-mapping-conflict");
+  });
+
   test("一括マッピング編集でも「ワード.ビット」で入れられる", async ({
     page,
   }) => {

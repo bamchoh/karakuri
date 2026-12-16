@@ -18,6 +18,8 @@ import {
   parseAddress,
   selectableAreas,
   selectedAreaId,
+  mappingSpan,
+  spansOverlap,
 } from "../utils/address";
 import { useEscapeKey } from "./useEscapeKey";
 import { useNodeAddresses } from "./useNodeAddresses";
@@ -224,12 +226,16 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
             row.addressStr,
           );
           if (addr0 === null) return null;
-          const wc = Math.max(1, row.wordCount);
+          // 占める場所はビットの番号で比べる（BOOL・ビットのエリア・同じメモリを指すエリアも正しく比べるため）
           return {
             variableId: row.variableId,
-            memoryArea: row.memoryArea,
-            addr0,
-            addrEnd: addr0 + wc - 1,
+            span: mappingSpan(
+              areaOf(protocolType, row.memoryArea),
+              row.memoryArea,
+              row.dataType,
+              row.wordCount,
+              addr0,
+            ),
           };
         })
         .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -237,8 +243,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
         for (let j = i + 1; j < activeRows.length; j++) {
           const a = activeRows[i];
           const b = activeRows[j];
-          if (a.memoryArea !== b.memoryArea) continue;
-          if (a.addr0 <= b.addrEnd && b.addr0 <= a.addrEnd) {
+          if (spansOverlap(a.span, b.span)) {
             conflictIds.add(a.variableId);
             conflictIds.add(b.variableId);
           }
