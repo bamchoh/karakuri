@@ -102,6 +102,7 @@ go build ./...
 - 画面ごとのテスト: 画面の外枠（タイトル・左の帯・HTTP API の表示）`app-shell.spec.ts`、下の帯のモニタリング `watch-panel.spec.ts`、通信画面の右側の配置 `pane-layout.spec.ts`、アプリ全体のログ `app-log.spec.ts`、アドレスの範囲 `register-range.spec.ts`、FINS（「ワード.ビット」のアドレス・項目の表示条件）`fins.spec.ts`、SLMP（16 進のアドレス）`slmp.spec.ts`、通信画面（サーバー）`server-panel.spec.ts`、変数画面 `variable-dialogs.spec.ts` / `node-publishing.spec.ts`、サーバーの「レジスタ」「モニタリング」のタブ `register-panel.spec.ts` / `monitoring.spec.ts`、スクリプト画面 `script-panel.spec.ts`、通信画面（クライアント）`client-panel.spec.ts` / `client-polling.spec.ts` / `client-mapping.spec.ts` / `client-saved-commands.spec.ts` / `client-opcua.spec.ts` / `client-serial.spec.ts`、OPC UA の暗号化・ユーザー認証・証明書のタブ `opcua-security.spec.ts`（Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）。実機の確認は、テストを流す側で `KARAKURI_SERIAL_PAIR` を設定したときだけ）
 - 画面を変更したら、該当するテストを実行する（なければ追加する）。`shot()` で撮ったスクリーンショット（`frontend/e2e/.screenshots/`）で見た目も確認する
 - データの準備は `api(page, "メソッド名", ...)` で Go 側の API を直接呼び、確認したい操作だけを画面で行う
+  - `api()` の引数に `null` / `undefined` を渡さない（Wails のバインディングは、引数が null だと応答を返さず、テストが 30 秒で止まる）。配列・構造体の変数を作るときは、型に合う値（`[0, 0, 0]`・`{}`）を渡す
 - **テストはアプリのサーバー・変数・モニタリング項目・スクリプトをすべて削除する。** 開発サーバーは `KARAKURI_CONFIG_DIR` を一時フォルダに向けて起動する
   - **作業に使っている開発サーバーには、テストを流さない。** テストは、つないだ先のアプリの状態を消す（設定フォルダを差し替えていなければ、本物の設定ファイルも書き換わる）。作業用の `task dev`（ポート 34115）を動かしたままテストを流すときは、テスト用の開発サーバーを別のポートで起動し、`KARAKURI_DEV_URL` でそちらを指す（手順は `frontend/e2e/README.md`）
 - Playwright のバージョンは固定（インストール済みの Chromium と対応させるため）
