@@ -70,6 +70,8 @@ export function MonitoringView({ server }: Props) {
 
   // 追加ダイアログの状態
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   useEscapeKey(isAddDialogOpen, () => setIsAddDialogOpen(false));
 
   // 書き込みダイアログ（開いていなければ null）
@@ -99,6 +101,7 @@ export function MonitoringView({ server }: Props) {
 
   // 追加ダイアログを開く
   const handleAdd = () => {
+    setAddError(null);
     setIsAddDialogOpen(true);
   };
 
@@ -136,7 +139,9 @@ export function MonitoringView({ server }: Props) {
       setIsAddDialogOpen(false);
       await loadItems();
     } catch (e) {
-      console.error("Failed to save monitoring item:", e);
+      // ダイアログは開いたまま、理由を出す（途中まで足した項目は一覧に出す）
+      setAddError("追加できませんでした: " + e);
+      await loadItems();
     }
   };
 
@@ -157,9 +162,10 @@ export function MonitoringView({ server }: Props) {
 
     try {
       await UpdateMonitoringItem(item);
+      setActionError(null);
       await loadItems();
     } catch (e) {
-      console.error("Failed to update monitoring item:", e);
+      setActionError("項目を変更できませんでした: " + e);
     }
   };
 
@@ -167,9 +173,10 @@ export function MonitoringView({ server }: Props) {
   const handleDelete = async (id: string) => {
     try {
       await DeleteMonitoringItem(id);
+      setActionError(null);
       await loadItems();
     } catch (e) {
-      console.error("Failed to delete monitoring item:", e);
+      setActionError("項目を削除できませんでした: " + e);
     }
   };
 
@@ -187,7 +194,7 @@ export function MonitoringView({ server }: Props) {
       try {
         await ReorderMonitoringItem(active.id as string, newIndex);
       } catch (e) {
-        console.error("Failed to reorder monitoring item:", e);
+        setActionError("項目を並べ替えられませんでした: " + e);
         // エラー時はリロード
         await loadItems();
       }
@@ -225,6 +232,10 @@ export function MonitoringView({ server }: Props) {
           更新
         </button>
       </div>
+      {/* 変更・削除・並べ替えに失敗した理由（以前は console にしか出なかった。#154 MD7） */}
+      {actionError && (
+        <div className="error-message config-error">{actionError}</div>
+      )}
 
       {shownItems.length === 0 ? (
         <div className="monitoring-empty">
@@ -277,6 +288,7 @@ export function MonitoringView({ server }: Props) {
         <AddMonitoringDialog
           onSave={handleSave}
           onClose={() => setIsAddDialogOpen(false)}
+          error={addError}
           serverInstances={serverInstances}
           memoryAreasByProtocol={memoryAreasByProtocol}
         />

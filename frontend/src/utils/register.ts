@@ -123,3 +123,51 @@ export const parseInputValue = (
       return parseInt(trimmed, 10);
   }
 };
+
+// 書き込みダイアログの入力を読む。読めない入力は、黙って 0 や途中までの数にせずエラーにする（#154 MD7）
+// （以前は parseInt で読み、"12abc" は 12、空欄は 0、範囲外はそのまま送って失敗し、失敗は画面に出なかった）
+// - ビット: 0 / 1 / ON / OFF / TRUE / FALSE（大文字・小文字どちらも）
+// - 数: 入力形式の数字だけ（先頭の 0x・0o・0b と、10 進の符号は可）。幅に「符号付きか符号なしのどちらかとして」収まること
+export type RegisterInput =
+  { ok: true; value: bigint } | { ok: false; error: string };
+
+const DIGITS: Record<
+  DisplayFormat,
+  { re: RegExp; prefix: RegExp; radix: string; name: string }
+> = {
+  decimal: { re: /^[+-]?[0-9]+$/, prefix: /^$/, radix: "", name: "10 進" },
+  hex: { re: /^[0-9a-f]+$/i, prefix: /^0x/i, radix: "0x", name: "16 進" },
+  octal: { re: /^[0-7]+$/, prefix: /^0o/i, radix: "0o", name: "8 進" },
+  binary: { re: /^[01]+$/, prefix: /^0b/i, radix: "0b", name: "2 進" },
+};
+
+export function parseRegisterInput(
+  input: string,
+  format: DisplayFormat,
+  bitWidth: number, // 1（ビット）・16・32・64
+): RegisterInput {
+  const trimmed = input.trim();
+  if (bitWidth === 1) {
+    const v = trimmed.toLowerCase();
+    if (["1", "on", "true"].includes(v)) return { ok: true, value: 1n };
+    if (["0", "off", "false"].includes(v)) return { ok: true, value: 0n };
+    return { ok: false, error: "0・1・ON・OFF のどれかを入れてください" };
+  }
+  if (trimmed === "") return { ok: false, error: "値を入れてください" };
+  const d = DIGITS[format];
+  const body = trimmed.replace(d.prefix, "");
+  if (!d.re.test(body)) {
+    return { ok: false, error: `${d.name}の数として読めません: ${trimmed}` };
+  }
+  const value = BigInt(d.radix + body);
+  const bits = BigInt(bitWidth);
+  const min = -(1n << (bits - 1n));
+  const max = (1n << bits) - 1n;
+  if (value < min || value > max) {
+    return {
+      ok: false,
+      error: `${bitWidth}bit に収まりません（${min}〜${max}）`,
+    };
+  }
+  return { ok: true, value };
+}

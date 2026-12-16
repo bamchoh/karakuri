@@ -94,6 +94,9 @@ export function WatchPanel() {
   >(null);
   const [candidates, setCandidates] = useState<WatchCandidate[]>([]);
   const [writing, setWriting] = useState<WatchRow | null>(null);
+  // 追加・削除に失敗した理由（以前は console にしか出なかった。#154 MD7）
+  const [addError, setAddError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   // 中身の行（構造体のフィールド・配列の要素）に書くときの、その行
   const [writingChild, setWritingChild] = useState<{
     row: WatchRow;
@@ -217,9 +220,10 @@ export function WatchPanel() {
   const handleDelete = async (id: string) => {
     try {
       await DeleteMonitoringItem(id);
+      setActionError(null);
       await load();
     } catch (e) {
-      console.error("Failed to delete monitoring item:", e);
+      setActionError("項目を削除できませんでした: " + e);
     }
   };
 
@@ -245,6 +249,7 @@ export function WatchPanel() {
       setCandidates(
         vars.map((v) => ({ key: v.id, label: v.name, detail: v.dataType })),
       );
+      setAddError(null);
       setAdding("variable");
     } catch (e) {
       console.error("Failed to load variables:", e);
@@ -286,6 +291,7 @@ export function WatchPanel() {
       setCandidates(
         list.filter((c) => (seen.has(c.key) ? false : seen.add(c.key))),
       );
+      setAddError(null);
       setAdding("client");
     } catch (e) {
       console.error("Failed to load client values:", e);
@@ -307,7 +313,8 @@ export function WatchPanel() {
       setAdding(null);
       await load();
     } catch (e) {
-      console.error("Failed to add monitoring items:", e);
+      setAddError("追加できませんでした: " + e);
+      await load();
     }
   };
 
@@ -338,7 +345,8 @@ export function WatchPanel() {
       setAdding(null);
       await load();
     } catch (e) {
-      console.error("Failed to add monitoring items:", e);
+      setAddError("追加できませんでした: " + e);
+      await load();
     }
   };
 
@@ -391,7 +399,10 @@ export function WatchPanel() {
         <span className="watch-toolbar-label">追加:</span>
         <button
           className="btn-small"
-          onClick={() => setAdding("register")}
+          onClick={() => {
+            setAddError(null);
+            setAdding("register");
+          }}
           disabled={servers.length === 0}
           title={
             servers.length === 0
@@ -412,6 +423,9 @@ export function WatchPanel() {
           接続先の値
         </button>
       </div>
+      {actionError && (
+        <div className="error-message config-error">{actionError}</div>
+      )}
 
       {rows.length === 0 ? (
         <div className="watch-empty">
@@ -513,6 +527,7 @@ export function WatchPanel() {
         <AddMonitoringDialog
           onSave={addRegisters}
           onClose={() => setAdding(null)}
+          error={addError}
           serverInstances={servers}
           memoryAreasByProtocol={areas}
         />
@@ -524,6 +539,7 @@ export function WatchPanel() {
           candidates={candidates}
           onAdd={addPicked}
           onClose={() => setAdding(null)}
+          error={addError}
         />
       )}
       {adding === "client" && (
@@ -533,6 +549,7 @@ export function WatchPanel() {
           candidates={candidates}
           onAdd={addPicked}
           onClose={() => setAdding(null)}
+          error={addError}
         />
       )}
 

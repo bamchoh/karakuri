@@ -156,7 +156,8 @@ export function AppLogPanel({ onNavigate, status }: Props) {
       setLogs([]);
       setUnseen({ warn: 0, error: 0 });
     } catch (e) {
-      console.error("Failed to clear app logs:", e);
+      // 以前は console にしか出なかった（#154 MD7）
+      alert("ログを消せませんでした: " + e);
     }
   };
 

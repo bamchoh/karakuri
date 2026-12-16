@@ -7,6 +7,7 @@ import {
   parseBigIntInput,
   parseInputValue,
   splitToWords,
+  parseRegisterInput,
 } from "./register";
 
 describe("getWordCount", () => {
@@ -110,5 +111,52 @@ describe("入力の読み取り", () => {
         );
       }
     }
+  });
+});
+
+describe("parseRegisterInput（書き込みダイアログの入力。#154 MD7）", () => {
+  const ok = (v: bigint) => ({ ok: true, value: v });
+
+  it("数を、入力形式に合わせて読む", () => {
+    expect(parseRegisterInput("1234", "decimal", 16)).toEqual(ok(1234n));
+    expect(parseRegisterInput(" -1 ", "decimal", 16)).toEqual(ok(-1n));
+    expect(parseRegisterInput("0xFFFF", "hex", 16)).toEqual(ok(65535n));
+    expect(parseRegisterInput("ff", "hex", 16)).toEqual(ok(255n));
+    expect(parseRegisterInput("0o17", "octal", 16)).toEqual(ok(15n));
+    expect(parseRegisterInput("101", "binary", 16)).toEqual(ok(5n));
+    expect(parseRegisterInput("18446744073709551615", "decimal", 64)).toEqual(
+      ok(18446744073709551615n),
+    );
+  });
+
+  it("読めない入力・空欄は、0 や途中までの数にせずエラー", () => {
+    for (const [input, format] of [
+      ["12abc", "decimal"],
+      ["", "decimal"],
+      ["1.5", "decimal"],
+      ["0xG1", "hex"],
+      ["8", "octal"],
+      ["102", "binary"],
+    ] as const) {
+      expect(parseRegisterInput(input, format, 16).ok).toBe(false);
+    }
+  });
+
+  it("幅に収まらない値はエラー（符号付きか符号なしのどちらかで収まればよい）", () => {
+    expect(parseRegisterInput("65535", "decimal", 16).ok).toBe(true);
+    expect(parseRegisterInput("-32768", "decimal", 16).ok).toBe(true);
+    expect(parseRegisterInput("65536", "decimal", 16)).toEqual({
+      ok: false,
+      error: "16bit に収まりません（-32768〜65535）",
+    });
+    expect(parseRegisterInput("-32769", "decimal", 16).ok).toBe(false);
+    expect(parseRegisterInput("0x100000000", "hex", 32).ok).toBe(false);
+  });
+
+  it("ビットは 0・1・ON・OFF・TRUE・FALSE だけ", () => {
+    expect(parseRegisterInput("ON", "decimal", 1)).toEqual(ok(1n));
+    expect(parseRegisterInput("false", "decimal", 1)).toEqual(ok(0n));
+    expect(parseRegisterInput("x", "decimal", 1).ok).toBe(false);
+    expect(parseRegisterInput("2", "decimal", 1).ok).toBe(false);
   });
 });
