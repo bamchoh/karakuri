@@ -122,6 +122,35 @@ func TestImportProject_LogsSkippedVariables(t *testing.T) {
 	}
 }
 
+// 値だけが読めない変数（配列の要素が型に収まらないなど）は、変数とマッピングを残して既定値にし、ログに出す。
+// 初期値の誤りをエラーにした（#154 HC11）ので、読み込みでは変数ごと消さないようにする
+func TestImportProject_UnreadableValueFallsBackToDefault(t *testing.T) {
+	svc := newTestService(t)
+	data := svc.ExportProject()
+	data.Variables = []*VariableDTO{
+		{ID: "a", Name: "arr", DataType: "ARRAY[0..1] OF INT", Value: []interface{}{1, 70000}},
+	}
+	if err := svc.ImportProject(roundTripJSON(t, data)); err != nil {
+		t.Fatal(err)
+	}
+	v, err := svc.GetVariableStore().GetVariableByName("arr")
+	if err != nil {
+		t.Fatalf("変数が読み飛ばされた: %v", err)
+	}
+	if arr := v.Value.([]interface{}); arr[0] != int16(0) || arr[1] != int16(0) {
+		t.Errorf("値 = %v, 既定値にしてほしい", arr)
+	}
+	found := false
+	for _, e := range svc.GetAppLogs() {
+		if strings.Contains(e.Message, "arr") && e.Level == "warn" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("値を既定値にしたことが、アプリ全体のログに出ていない")
+	}
+}
+
 func roundTripJSON(t *testing.T, data *ProjectDataDTO) *ProjectDataDTO {
 	t.Helper()
 	b, err := json.Marshal(data)

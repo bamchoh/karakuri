@@ -190,6 +190,8 @@ export const getWordCount = (
   dataTypes: application.DataTypeInfoDTO[],
   structTypes: application.StructTypeDTO[],
 ): number => {
+  // 長さを指定しない STRING は、STRING[80] と同じ（Go の variable.DefaultStringLength）
+  if (dataType === "STRING") return 40;
   // STRING[n] 型
   const strMatch = dataType.match(/^STRING\[(\d+)\]$/);
   if (strMatch) {

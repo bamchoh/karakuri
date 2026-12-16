@@ -22,46 +22,58 @@ type fieldPathSegment struct {
 //	"items[2]"      → [{field:"items"}, {index:2}]
 //	"items[2].name" → [{field:"items"}, {index:2}, {field:"name"}]
 //	"[1]"           → [{index:1}]
-func parseFieldPath(s string) []fieldPathSegment {
+//
+// 読めないパス（添字が整数でない・閉じていない・名前が空）はエラーにする
+// （以前は読めない添字を 0 として、別の要素に黙って書いていた。#154 HC13）
+func parseFieldPath(s string) ([]fieldPathSegment, error) {
+	orig := s
 	var segs []fieldPathSegment
+	readName := func() error {
+		end := strings.IndexAny(s, ".[]")
+		var name string
+		if end < 0 {
+			name, s = s, ""
+		} else {
+			name, s = s[:end], s[end:]
+		}
+		if name == "" {
+			return fmt.Errorf("フィールドパス %q に、名前のないフィールドがあります", orig)
+		}
+		segs = append(segs, fieldPathSegment{field: name})
+		return nil
+	}
 	for len(s) > 0 {
 		switch s[0] {
 		case '.':
 			s = s[1:]
-			end := strings.IndexAny(s, ".[")
-			var name string
-			if end < 0 {
-				name, s = s, ""
-			} else {
-				name, s = s[:end], s[end:]
-			}
-			if name != "" {
-				segs = append(segs, fieldPathSegment{field: name})
+			if err := readName(); err != nil {
+				return nil, err
 			}
 		case '[':
 			end := strings.Index(s, "]")
 			if end < 0 {
-				s = ""
-				break
+				return nil, fmt.Errorf("フィールドパス %q の [ が閉じていません", orig)
 			}
-			idx, _ := strconv.Atoi(s[1:end])
+			inner := strings.TrimSpace(s[1:end])
+			idx, err := strconv.Atoi(inner)
+			if err != nil {
+				return nil, fmt.Errorf("フィールドパス %q の添字 %q は整数ではありません", orig, s[1:end])
+			}
 			segs = append(segs, fieldPathSegment{isIndex: true, index: idx})
 			s = s[end+1:]
+		case ']':
+			return nil, fmt.Errorf("フィールドパス %q に、対になる [ のない ] があります", orig)
 		default:
 			// 先頭がフィールド名
-			end := strings.IndexAny(s, ".[")
-			var name string
-			if end < 0 {
-				name, s = s, ""
-			} else {
-				name, s = s[:end], s[end:]
+			if len(segs) > 0 {
+				return nil, fmt.Errorf("フィールドパス %q の ] のあとに . がありません", orig)
 			}
-			if name != "" {
-				segs = append(segs, fieldPathSegment{field: name})
+			if err := readName(); err != nil {
+				return nil, err
 			}
 		}
 	}
-	return segs
+	return segs, nil
 }
 
 // updateAtPath はルート値をパスに沿ってディープコピーしながら末端を newVal で置き換えた値を返す
@@ -183,7 +195,10 @@ func (s *VariableStore) ReadFieldValue(name, fieldPath string) (interface{}, err
 		return nil, fmt.Errorf("variable %s not found", name)
 	}
 
-	path := parseFieldPath(fieldPath)
+	path, err := parseFieldPath(fieldPath)
+	if err != nil {
+		return nil, err
+	}
 	if len(path) == 0 {
 		return nil, fmt.Errorf("field path is empty")
 	}
@@ -218,7 +233,11 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 		return fmt.Errorf("variable %s not found", id)
 	}
 
-	path := parseFieldPath(fieldPath)
+	path, err := parseFieldPath(fieldPath)
+	if err != nil {
+		s.mu.Unlock()
+		return err
+	}
 	if len(path) == 0 {
 		s.mu.Unlock()
 		return fmt.Errorf("field path is empty")
