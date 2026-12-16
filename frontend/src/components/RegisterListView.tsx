@@ -166,6 +166,13 @@ export function RegisterListView({ protocolType, active }: Props) {
     if (isOneOriginArea) return wordAddr + 1;
     return wordAddr;
   };
+  // 列の見出し（行の先頭のアドレスからのずれ）。1 始まりのエリアでも +0 から数える
+  // （行「1」・列「+4」のセルが 5 番地。以前は +1 から数え、行「1」・列「+5」が 5 番地だった。#154 U13）
+  const toOffsetLabel = (offset: number): number | string => {
+    if (isHex) return offset.toString(16).toUpperCase();
+    if (isByteAddr) return offset * 2;
+    return offset;
+  };
 
   const loadRegisters = useCallback(async () => {
     if (!currentAreaId || !selectedProtocol) return;
@@ -447,9 +454,9 @@ export function RegisterListView({ protocolType, active }: Props) {
                     `.${String(i).padStart(2, "0")}`
                   ) : (
                     <>
-                      +{toDisplayAddr(i * wordCount)}
+                      +{toOffsetLabel(i * wordCount)}
                       {wordCount > 1
-                        ? `~+${toDisplayAddr(i * wordCount + wordCount - 1)}`
+                        ? `~+${toOffsetLabel(i * wordCount + wordCount - 1)}`
                         : ""}
                     </>
                   )}
