@@ -1100,6 +1100,7 @@ export namespace application {
 	    code: string;
 	    intervalMs: number;
 	    isRunning: boolean;
+	    error?: string;
 	    order: number;
 	
 	    static createFrom(source: any = {}) {
@@ -1113,6 +1114,7 @@ export namespace application {
 	        this.code = source["code"];
 	        this.intervalMs = source["intervalMs"];
 	        this.isRunning = source["isRunning"];
+	        this.error = source["error"];
 	        this.order = source["order"];
 	    }
 	}

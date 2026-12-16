@@ -380,6 +380,13 @@ export function ScriptPanel({
           {scripts.map((script) => {
             const isSelected = script.id === selectedId;
             const isRunning = script.isRunning;
+            // 実行中でも、直前の実行がエラーなら赤い点と「エラー」を出す（以前は正常なものと同じ緑だった。#154 U10）
+            const runError = isRunning ? script.error || "" : "";
+            const statusText = runError
+              ? `実行中（エラー: ${runError.split("\n")[0]}）`
+              : isRunning
+                ? "実行中"
+                : "停止中";
             return (
               <div
                 key={script.id}
@@ -388,10 +395,17 @@ export function ScriptPanel({
               >
                 <div className="server-tab-left">
                   <div
-                    className={`server-status-dot ${isRunning ? "running" : "stopped"}`}
-                    title={isRunning ? "Running" : "Stopped"}
+                    className={`server-status-dot ${runError ? "error" : isRunning ? "running" : "stopped"}`}
+                    title={statusText}
+                    role="img"
+                    aria-label={statusText}
                   />
                   <span className="server-tab-name">{script.name}</span>
+                  {runError && (
+                    <span className="script-error-mark" title={statusText}>
+                      エラー
+                    </span>
+                  )}
                   {isSelected && editorDirty && (
                     <span
                       className="script-dirty-mark"

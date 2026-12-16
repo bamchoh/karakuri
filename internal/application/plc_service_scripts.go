@@ -40,7 +40,7 @@ func (s *PLCService) CreateScript(name, code string, intervalMs int) (*ScriptDTO
 
 	go s.emitScriptsChanged()
 
-	return scriptToDTO(sc, false), nil
+	return scriptToDTO(sc, false, ""), nil
 }
 
 // UpdateScript はスクリプトを更新する
@@ -106,7 +106,7 @@ func (s *PLCService) GetScripts() []*ScriptDTO {
 
 	result := make([]*ScriptDTO, 0, len(s.scripts))
 	for _, sc := range s.scripts {
-		result = append(result, scriptToDTO(sc, s.scriptEngine.IsRunning(sc.ID)))
+		result = append(result, scriptToDTO(sc, s.scriptEngine.IsRunning(sc.ID), s.scriptEngine.RunError(sc.ID)))
 	}
 
 	sort.Slice(result, func(i, j int) bool {
@@ -126,7 +126,7 @@ func (s *PLCService) GetScript(id string) (*ScriptDTO, error) {
 		return nil, fmt.Errorf("script not found: %s", id)
 	}
 
-	return scriptToDTO(sc, s.scriptEngine.IsRunning(id)), nil
+	return scriptToDTO(sc, s.scriptEngine.IsRunning(id), s.scriptEngine.RunError(id)), nil
 }
 
 // StartScript はスクリプトを開始する
@@ -170,6 +170,8 @@ func (s *PLCService) StopScript(id string) error {
 // logScriptRunState は、周期実行のスクリプトでエラーが起き始めたとき・解消したときに、アプリ全体のログに出す。
 // 詳細（エラーの全文や console.log の出力）は、スクリプトのコンソールに出ている
 func (s *PLCService) logScriptRunState(scriptID, scriptName, errMsg string) {
+	// 一覧の点（エラーの続いているスクリプトは赤）を描き直す（#154 U10）
+	go s.emitScriptsChanged()
 	if errMsg == "" {
 		s.scriptLog(scriptID, scriptName).Infof("スクリプトのエラーが解消しました")
 		return
@@ -228,13 +230,14 @@ func (s *PLCService) GetIntervalPresets() []IntervalPresetDTO {
 	return result
 }
 
-func scriptToDTO(sc *script.Script, isRunning bool) *ScriptDTO {
+func scriptToDTO(sc *script.Script, isRunning bool, runError string) *ScriptDTO {
 	return &ScriptDTO{
 		ID:         sc.ID,
 		Name:       sc.Name,
 		Code:       sc.Code,
 		IntervalMs: int(sc.Interval.Milliseconds()),
 		IsRunning:  isRunning,
+		Error:      runError,
 		Order:      sc.Order,
 	}
 }
