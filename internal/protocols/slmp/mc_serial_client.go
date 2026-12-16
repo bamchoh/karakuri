@@ -5,8 +5,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"strconv"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"karakuri/internal/domain/protocol"
@@ -95,13 +93,8 @@ func (f *MCSerialClientFactory) NewClient(settings map[string]interface{}) (prot
 	if err != nil {
 		return nil, err
 	}
-	open := f.open
-	if open == nil {
-		open = serialport.Open
-	}
 	return &MCSerialClient{
-		config:  s.serial,
-		open:    open,
+		Conn:    serialport.NewConn(s.serial, f.open),
 		format:  s.Format,
 		sum:     s.SumCheck,
 		route:   hostRoute(byte(s.Station)),
@@ -119,39 +112,13 @@ func (f *MCSerialClientFactory) RequestHelp() protocol.RequestHelp {
 
 // --- 送受信 ---
 
-// MCSerialClient は MC プロトコル（シリアル）のクライアント
+// MCSerialClient は MC プロトコル（シリアル）のクライアント。ポートの開け閉め（Connected・Close）は serialport.Conn
 type MCSerialClient struct {
-	config  serialport.Config
-	open    serialport.Opener
+	*serialport.Conn
 	format  int
 	sum     bool
 	route   mcRoute
 	timeout time.Duration
-
-	mu        sync.Mutex // Send を 1 つずつにする。port を守る
-	port      serialport.Port
-	connected atomic.Bool
-}
-
-// Connected はポートを開いているかどうかを返す
-func (c *MCSerialClient) Connected() bool {
-	return c.connected.Load()
-}
-
-// Close はポートを閉じる
-func (c *MCSerialClient) Close() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.closeLocked()
-	return nil
-}
-
-func (c *MCSerialClient) closeLocked() {
-	if c.port != nil {
-		_ = c.port.Close()
-		c.port = nil
-	}
-	c.connected.Store(false)
 }
 
 // Send は、リクエスト（コマンド + サブコマンド + データ）を 4C フレームにして送り、応答を待つ
@@ -175,55 +142,41 @@ func (c *MCSerialClient) Send(ctx context.Context, request []byte) protocol.Comm
 		frame = encodeF5(c.route, request, c.sum)
 	}
 
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	start := time.Now()
-	deadline := start.Add(c.timeout)
-	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
-		deadline = d
-	}
-	fail := func(status protocol.CommandStatus, msg string) protocol.CommandResult {
-		c.closeLocked()
-		result.Status = status
-		result.Error = msg
-		result.Elapsed = time.Since(start)
-		return result
-	}
-
-	if c.port == nil {
-		port, err := c.open(c.config)
-		if err != nil {
-			return fail(protocol.CommandError, fmt.Sprintf("%s を開けませんでした: %v", c.config.Port, err))
+	err := c.Exchange(func(port serialport.Port, _ bool) bool {
+		fail := func(status protocol.CommandStatus, msg string) bool {
+			result.Status = status
+			result.Error = msg
+			result.Elapsed = time.Since(start)
+			return true
 		}
-		c.port = port
-		c.connected.Store(true)
-	}
-	port := c.port
+		result.Sent = frame
+		if _, err := port.Write(frame); err != nil {
+			return fail(protocol.CommandError, c.WriteError(err))
+		}
 
-	result.Sent = frame
-	if _, err := port.Write(frame); err != nil {
-		return fail(protocol.CommandError, fmt.Sprintf("%s に送信できませんでした: %v", c.config.Port, err))
-	}
+		raw, resp, status, msg := c.receive(c.NewWait(ctx, port, start, c.timeout))
+		result.Received = raw
+		if status != protocol.CommandOK {
+			return fail(status, msg)
+		}
+		result.Elapsed = time.Since(start)
 
-	raw, resp, status, msg := c.receive(ctx, port, deadline)
-	result.Received = raw
-	if status != protocol.CommandOK {
-		return fail(status, msg)
-	}
-	result.Elapsed = time.Since(start)
-
-	end, data, err := c.decode(request, resp)
+		end, data, err := c.decode(request, resp)
+		if err != nil {
+			return fail(protocol.CommandError, "応答の"+err.Error())
+		}
+		body := binary.LittleEndian.AppendUint16(nil, end)
+		st, values, m := decodeResponse(request, responseFrame(append(body, data...)))
+		result.Status = st
+		result.Values = values
+		result.Error = m
+		return st == protocol.CommandError
+	})
 	if err != nil {
-		return fail(protocol.CommandError, "応答の"+err.Error())
-	}
-	body := binary.LittleEndian.AppendUint16(nil, end)
-	st, values, m := decodeResponse(request, responseFrame(append(body, data...)))
-	result.Status = st
-	result.Values = values
-	result.Error = m
-	if st == protocol.CommandError {
-		c.closeLocked()
+		result.Status = protocol.CommandError
+		result.Error = err.Error()
+		result.Elapsed = time.Since(start)
 	}
 	return result
 }
@@ -275,7 +228,7 @@ func (c *MCSerialClient) decode(request, resp []byte) (uint16, []byte, error) {
 }
 
 // receive は、応答のフレームが揃うまで受け取る。raw は受け取ったバイトそのまま
-func (c *MCSerialClient) receive(ctx context.Context, port serialport.Port, deadline time.Time) (raw, frame []byte, status protocol.CommandStatus, msg string) {
+func (c *MCSerialClient) receive(w serialport.Wait) (raw, frame []byte, status protocol.CommandStatus, msg string) {
 	buf := make([]byte, 1024)
 	var pending []byte
 	for {
@@ -287,20 +240,9 @@ func (c *MCSerialClient) receive(ctx context.Context, port serialport.Port, dead
 		if len(pending) > maxMCFrame {
 			return raw, nil, protocol.CommandError, "応答が長すぎます"
 		}
-		if ctx.Err() != nil {
-			return raw, nil, protocol.CommandError, "取り消されました"
-		}
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			if len(raw) > 0 {
-				return raw, nil, protocol.CommandTimeout, "応答の途中でタイムアウトしました"
-			}
-			return raw, nil, protocol.CommandTimeout, fmt.Sprintf("%d ms 以内に応答がありませんでした", c.timeout.Milliseconds())
-		}
-		_ = port.SetReadTimeout(max(min(remaining, 50*time.Millisecond), time.Millisecond))
-		n, err := port.Read(buf)
-		if err != nil {
-			return raw, nil, protocol.CommandError, fmt.Sprintf("%s が使えなくなりました: %v", c.config.Port, err)
+		n, status, msg, ok := w.Read(buf, 50*time.Millisecond, len(raw) > 0)
+		if !ok {
+			return raw, nil, status, msg
 		}
 		raw = append(raw, buf[:n]...)
 		pending = append(pending, buf[:n]...)

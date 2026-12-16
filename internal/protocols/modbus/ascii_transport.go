@@ -21,13 +21,7 @@ func newASCIITransport(config *ModbusConfig, handler *DataStoreHandler) *ASCIITr
 
 // startASCIIServer はRTU ASCIIサーバーを起動する（自作実装）
 func (t *ASCIITransport) Start() error {
-	config := rtu.SerialConfig{
-		Port:     t.config.SerialPort,
-		BaudRate: t.config.BaudRate,
-		DataBits: t.config.DataBits,
-		StopBits: t.config.StopBits,
-		Parity:   t.config.Parity,
-	}
+	config := t.config.serial()
 
 	adapter := NewRTUDataStoreAdapter(t.handler)
 	asciiSrv := rtu.NewASCIIServer(config, adapter)
