@@ -1804,7 +1804,7 @@ button:disabled {
 }
 
 .server-status-dot.error {
-  background: #ef4444;
+  background: var(--danger);
 }
 
 .server-actions {
@@ -3555,4 +3555,10 @@ input.address-invalid:focus,
 .script-dirty-mark {
   color: var(--accent);
   font-weight: bold;
+}
+
+/* エラーの続いている実行中のスクリプト（色だけに頼らず、文字でも出す） */
+.script-error-mark {
+  color: var(--danger);
+  font-size: 0.75rem;
 }

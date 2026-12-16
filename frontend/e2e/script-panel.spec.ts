@@ -133,8 +133,9 @@ test("周期実行のエラーはコンソールに出る。同じエラーが�
   await expect(row(page, "失敗")).toBeVisible();
 
   await toggle(page, "失敗", "開始");
+  // エラーの続いているスクリプトは、正常なものと見分けられる（#154 U10）
   await expect(row(page, "失敗").locator(".server-status-dot")).toHaveClass(
-    /running/,
+    /error/,
   );
   await expect(errorEntries(page)).toHaveCount(1);
   await expect(errorEntries(page)).toContainText("[失敗]");
@@ -159,6 +160,44 @@ test("周期実行のエラーはコンソールに出る。同じエラーが�
   await expect(
     editor(page).getByRole("button", { name: "削除" }),
   ).toBeEnabled();
+});
+
+test("エラーの続いているスクリプトは、一覧で赤い点と「エラー」を出し、直れば戻る。エラーの行番号は書いた行（#154 U10・U11）", async ({
+  page,
+}) => {
+  await api(page, "CreateVariable", "Ready", "BOOL", false);
+  // vars.Nope（ない変数）は 3 行目。Ready が true になるまでエラーになる
+  await createScript(
+    page,
+    "待つ",
+    "const a = 1;\nif (!vars.Ready) {\n  vars.Nope = a;\n}\n",
+    50,
+  );
+  await createScript(page, "正常", "const b = 1;", 50);
+  await toggle(page, "正常", "開始");
+  await expect(row(page, "正常").locator(".server-status-dot")).toHaveClass(
+    /running/,
+  );
+  await expect(row(page, "正常").locator(".script-error-mark")).toHaveCount(0);
+
+  await toggle(page, "待つ", "開始");
+  const dot = row(page, "待つ").locator(".server-status-dot");
+  await expect(dot).toHaveClass(/error/);
+  await expect(dot).toHaveAttribute("title", /実行中（エラー: .*Nope/);
+  await expect(row(page, "待つ").locator(".script-error-mark")).toHaveText(
+    "エラー",
+  );
+  // エラーの位置は、書いた行（以前は、関数で包むときの改行で 4 行目と出た）
+  await expect(errorEntries(page)).toContainText("待つ:3:");
+  await shot(page, "script-error-in-list");
+
+  // 直れば、一覧の点は緑に戻る（ほかの操作をしなくても）
+  const ready = (
+    await api<{ id: string; name: string }[]>(page, "GetVariables")
+  ).find((v) => v.name === "Ready")!;
+  await api(page, "UpdateVariableValue", ready.id, true);
+  await expect(dot).toHaveClass(/running/);
+  await expect(row(page, "待つ").locator(".script-error-mark")).toHaveCount(0);
 });
 
 test("コンパイルできないスクリプトは開始できず、エラーが表示される", async ({

@@ -91,6 +91,21 @@ type runningScript struct {
 	cancel context.CancelFunc
 	vm     *goja.Runtime
 	done   chan struct{} // 周期実行のゴルーチンが終わったら閉じる
+
+	errMu   sync.Mutex
+	lastErr string // 直前の実行のエラー（成功なら空）。一覧でエラーの続いているスクリプトを見分けるため（#154 U10）
+}
+
+func (rs *runningScript) setLastError(msg string) {
+	rs.errMu.Lock()
+	rs.lastErr = msg
+	rs.errMu.Unlock()
+}
+
+func (rs *runningScript) lastError() string {
+	rs.errMu.Lock()
+	defer rs.errMu.Unlock()
+	return rs.lastErr
 }
 
 // stop は周期実行を止め、実行中のコードも打ち切る。
@@ -307,8 +322,7 @@ func (e *ScriptEngine) startScript(s *script.Script) error {
 	vm := e.createVM(s.ID, s.Name)
 
 	// スクリプトをIIFEでラップしてコンパイル（const/letの再宣言エラーを防止）
-	wrappedCode := "(function(){\n" + s.Code + "\n})();"
-	program, err := goja.Compile(s.Name, wrappedCode, false)
+	program, err := goja.Compile(s.Name, wrapCode(s.Code), false)
 	if err != nil {
 		return fmt.Errorf("スクリプトをコンパイルできません: %w", err)
 	}
@@ -344,6 +358,10 @@ func (e *ScriptEngine) startScript(s *script.Script) error {
 				}
 				if errMsg != "" && errMsg != lastErr {
 					e.addLog(id, name, LogLevelError, errMsg)
+				}
+				// 知らせを受けた側が RunError を読むので、知らせる前に入れておく
+				if errMsg != lastErr {
+					rs.setLastError(errMsg)
 				}
 				// エラーが起き始めたときと、解消したときに知らせる（別のエラーに変わっただけなら知らせない）
 				if (errMsg != "") != (lastErr != "") {
@@ -426,6 +444,23 @@ func (e *ScriptEngine) StopAll() {
 }
 
 // IsRunning はスクリプトが実行中かどうかを返す
+// RunError は、実行中のスクリプトの直前の実行のエラーを返す（成功した・止まっているなら空）
+func (e *ScriptEngine) RunError(scriptID string) string {
+	e.mu.Lock()
+	rs, ok := e.scripts[scriptID]
+	e.mu.Unlock()
+	if !ok {
+		return ""
+	}
+	return rs.lastError()
+}
+
+// wrapCode は、スクリプトを関数で包む（周期実行で const / let を宣言し直せるように）。
+// 先頭に改行を入れない: 入れると、エラーの行番号が 1 つずれる（#154 U11）
+func wrapCode(code string) string {
+	return "(function(){" + code + "\n})();"
+}
+
 func (e *ScriptEngine) IsRunning(scriptID string) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -488,7 +523,7 @@ func (e *ScriptEngine) runOnce(code string) (result any, err error) {
 
 	program, err := goja.Compile(OnceScriptName, code, false)
 	if err != nil {
-		wrapped, wrapErr := goja.Compile(OnceScriptName, "(function(){\n"+code+"\n})();", false)
+		wrapped, wrapErr := goja.Compile(OnceScriptName, wrapCode(code), false)
 		if wrapErr != nil {
 			return nil, err // 包んでもコンパイルできないなら、元のエラーを返す
 		}

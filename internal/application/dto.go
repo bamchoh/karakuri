@@ -122,7 +122,9 @@ type ScriptDTO struct {
 	Code       string `json:"code"`
 	IntervalMs int    `json:"intervalMs"`
 	IsRunning  bool   `json:"isRunning"`
-	Order      int    `json:"order"`
+	// Error は、実行中のスクリプトの直前の実行のエラー（成功した・止まっているなら空）
+	Error string `json:"error,omitempty"`
+	Order int    `json:"order"`
 }
 
 // IntervalPresetDTO は周期プリセットのDTO

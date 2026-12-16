@@ -532,6 +532,7 @@ frontend/src/
 #### ScriptPanel.tsx
 JavaScript（goja）でPLC動作を記述。
 - **構成**: 左にスクリプトの一覧（開始・停止ボタン）、右に選択したスクリプトの編集欄（`ScriptEditPanel`）、その下にコンソール
+  - 一覧の点: 実行中は緑、停止中は灰色。実行中でも直前の実行がエラーなら赤い点と「エラー」の文字（ホバーで内容の 1 行目）。`ScriptDTO.error`（`ScriptEngine.RunError()`）から出し、エラーが起き始めた・解消したときに `plc:scripts-changed` で描き直す（以前は正常なものと同じ緑だった。#154 U10）
   - 選択は ID（`selectedId`）で持ち、表示するスクリプトは一覧から引く（実行中かどうかなどが古くならないようにするため）
   - 編集欄は入力中の内容を自分で持ち、`key` にスクリプトの ID を渡して選び直すたびに作り直す
 - **コンソール**: スクリプトの出力はすべてここに出る（タイムスタンプ・スクリプト名付き、自動スクロール、クリアボタン）
@@ -820,7 +821,7 @@ JavaScript（goja）でPLC動作を記述。
 
 ### スクリプトエンジン
 
-- **const/let対応**: goja VMで同じプログラムを周期的に実行すると再宣言エラーが発生するため、IIFEでラップ
+- **const/let対応**: goja VMで同じプログラムを周期的に実行すると再宣言エラーが発生するため、IIFEでラップ（`wrapCode()`。コードの前に改行を入れない。入れるとエラーの行番号が 1 つずれる。#154 U11）
 - **コンソールログ**: 出力はすべて `ScriptEngine.addLog()` を通る。バッファ（最大500件）に入れ、コールバック（`SetOnLogAdded`）で通知する。`ConsoleLogEntry` は scriptID・scriptName・Level・Message・At を持つ
   - 画面は、開いたときに `GetConsoleLogs()` でバッファを読み、以後は Wails イベント `plc:console-log-added` で受け取る
   - `createVM(scriptID, scriptName string)` にスクリプト識別子を渡すことで、どのスクリプトの出力かを記録
