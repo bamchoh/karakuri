@@ -755,6 +755,8 @@ JavaScript（goja）でPLC動作を記述。
   - FINS と SLMP は、読み書きの最中に Stop しても固まらず、また Start できることも確かめる（`TestStopDuringTraffic`）
 - **アドレスの書き方と、単位をまたいだ読み書き**: 書き方は各プロトコルの `address_test.go`（と `FuzzParseAddress`）。HTTP API を通して、全部のレジスタ型のプロトコルで、ワードの中のビットの書き込み・ビットのデバイスへのワードの書き込みが変数に反映すること、最後のビットまで書けることを `internal/protocols/memory_address_test.go` で確かめる。範囲と同期の決まりは `internal/infrastructure/httpapi/handlers_memory_test.go`（フェイク）
 - **他社製のクライアント**（各プロトコルの `interop_*_test.go`）: Karakuri のサーバーとクライアントは同じコードでフレームを作るので、同じ読み違えをしていても自分同士の試験では見つからない。別の作者のライブラリからつないで確かめる: OPC UA は gopcua/opcua、FINS は l1va/gofins、SLMP は future-architect/go-mcprotocol、Modbus TCP は simonvetter/modbus
+  - 逆向き（Karakuri のクライアントから、他社製のサーバーへ）: Modbus TCP は simonvetter/modbus の `NewServer`（`modbus/interop_simonvetter_server_test.go`。FC01〜06・15・16 の読み書き・例外応答・UnitID）、OPC UA は gopcua の `server`（`opcua/interop_gopcua_server_test.go`。複数のノードの Read・Write・Browse・ないノード）。以前は、自分のサーバーと自作のフェイクとしか試していなかった（#154 MD9）
+    - FINS（gofins の `NewPLCSimulator`）は使わない: DM のアドレスをバイトの位置として扱い（実機とずれる）、通信のエラーで `log.Fatal` する。SLMP（go-mcprotocol）にはサーバーがない
   - テストだけで使う（`go.mod` の require に入るが、exe には入らない。`go list -deps .` で確かめられる）
 
 ## 新プロトコル追加手順
