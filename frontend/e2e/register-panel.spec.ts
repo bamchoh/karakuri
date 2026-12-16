@@ -149,23 +149,25 @@ test.describe("レジスタの一覧表示", () => {
     expect(await readWords(page, 0)).toEqual([56]);
   });
 
-<<<<<<< HEAD
   test("書き込みダイアログは、入力欄の外にフォーカスがあっても Esc で閉じる（#154 U7）", async ({
-=======
-  test("読めない入力・範囲外は書かずに、理由をダイアログの中に出す（#154 MD7）", async ({
->>>>>>> origin/main
     page,
   }) => {
     await writeWord(page, 0, 7);
     await cells(page).first().click();
     const dialog = writeDialog(page);
-<<<<<<< HEAD
     await expect(dialog.locator("input.dialog-input")).toBeFocused();
     await dialog.getByRole("button", { name: "キャンセル" }).focus();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     expect(await readWords(page, 0)).toEqual([7]);
-=======
+  });
+
+  test("読めない入力・範囲外は書かずに、理由をダイアログの中に出す（#154 MD7）", async ({
+    page,
+  }) => {
+    await writeWord(page, 0, 7);
+    await cells(page).first().click();
+    const dialog = writeDialog(page);
     const input = dialog.locator("input.dialog-input");
     await expect(input).toBeFocused();
 
@@ -197,7 +199,6 @@ test.describe("レジスタの一覧表示", () => {
     await dialog.getByRole("button", { name: "書き込み" }).click();
     await expect(dialog).toBeHidden();
     expect(await readWords(page, 0)).toEqual([65535]);
->>>>>>> origin/main
   });
 
   test("表示形式を変えられ、ダイアログの入力形式で値を変換できる", async ({
