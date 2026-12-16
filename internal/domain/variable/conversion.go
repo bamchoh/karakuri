@@ -1,7 +1,6 @@
 package variable
 
 import (
-	"encoding/binary"
 	"fmt"
 	"math"
 	"reflect"
@@ -74,7 +73,7 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 	case TypeSTRING:
 		switch v := value.(type) {
 		case string:
-			return v, nil
+			return truncateBytes(v, DefaultStringLength), nil
 		}
 	case TypeTIME, TypeDATE, TypeTIME_OF_DAY, TypeDATE_AND_TIME:
 		// 時間・日付型は文字列形式で保持する。読めない文字列は断る
@@ -156,11 +155,18 @@ func ConvertValueWithResolver(value interface{}, dataType DataType, resolver Typ
 		if err != nil {
 			return nil, fmt.Errorf("unknown struct type: %s", dataType)
 		}
+		// 構造体にないフィールドはエラーにする（名前の書き誤り {"sped": 5} を黙って捨てると、
+		// 書けたように見えて、ほかのフィールドだけが既定値に戻る。#154 HC12）
+		for name := range m {
+			if !structHasField(structDef, name) {
+				return nil, fmt.Errorf("構造体 %s にフィールド %q はありません", dataType, name)
+			}
+		}
 		result := make(map[string]interface{})
 		for _, field := range structDef.Fields {
 			fieldVal, exists := m[field.Name]
 			if !exists {
-				result[field.Name] = field.DataType.DefaultValue()
+				result[field.Name] = DefaultValueOf(field.DataType, resolver)
 				continue
 			}
 			// 変換できない値はエラーにする（黙って既定値にすると、書き込みが成功したように見える）
@@ -174,6 +180,16 @@ func ConvertValueWithResolver(value interface{}, dataType DataType, resolver Typ
 	}
 
 	return ConvertValue(value, dataType)
+}
+
+// structHasField は構造体型に name のフィールドがあるかを返す
+func structHasField(def *StructTypeDef, name string) bool {
+	for _, f := range def.Fields {
+		if f.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // convertArrayValue は配列型の値を変換する
@@ -254,8 +270,9 @@ func ValueToWords(value interface{}, dataType DataType, endianness string) []uin
 		}
 	case TypeSTRING:
 		if val, ok := value.(string); ok {
-			return stringToWords(val)
+			return stringToWordsFixed(val, DefaultStringLength)
 		}
+		return make([]uint16, TypeSTRING.WordCount())
 	case TypeTIME:
 		// TIME型: 文字列をミリ秒(int32)に変換して2ワードで保存
 		if val, ok := value.(string); ok {
@@ -357,7 +374,7 @@ func WordsToValue(words []uint16, dataType DataType, endianness string) (interfa
 		}
 		return wordsToUint64(words[:4], endianness), nil
 	case TypeSTRING:
-		return wordsToString(words), nil
+		return wordsToStringFixed(words, DefaultStringLength), nil
 	case TypeTIME:
 		// TIME型: 2ワードからミリ秒(int32)に変換して文字列形式で返す
 		if len(words) < 2 {
@@ -452,28 +469,6 @@ func wordsToUint64(words []uint16, endianness string) uint64 {
 		return uint64(words[3])<<48 | uint64(words[2])<<32 | uint64(words[1])<<16 | uint64(words[0])
 	}
 	return uint64(words[0])<<48 | uint64(words[1])<<32 | uint64(words[2])<<16 | uint64(words[3])
-}
-
-// stringToWords は文字列をワード列に変換する（長さプレフィックス付き）
-func stringToWords(s string) []uint16 {
-	strBytes := []byte(s)
-	// 長さ(4バイト) + データ
-	buf := make([]byte, 4+len(strBytes))
-	binary.BigEndian.PutUint32(buf[:4], uint32(len(strBytes)))
-	copy(buf[4:], strBytes)
-
-	// 2バイト単位でワードに変換（パディング）
-	wordCount := (len(buf) + 1) / 2
-	words := make([]uint16, wordCount)
-	for i := 0; i < wordCount; i++ {
-		hi := buf[i*2]
-		var lo byte
-		if i*2+1 < len(buf) {
-			lo = buf[i*2+1]
-		}
-		words[i] = uint16(hi)<<8 | uint16(lo)
-	}
-	return words
 }
 
 // stringToWordsFixed は固定長文字列をワード列に変換する（ヌルパディング）
@@ -659,28 +654,6 @@ func DefaultValueOf(dt DataType, resolver TypeResolver) interface{} {
 	default:
 		return dt.DefaultValue()
 	}
-}
-
-// wordsToString はワード列を文字列に変換する
-func wordsToString(words []uint16) string {
-	if len(words) < 2 {
-		return ""
-	}
-	// ワードをバイト列に変換
-	buf := make([]byte, len(words)*2)
-	for i, w := range words {
-		buf[i*2] = byte(w >> 8)
-		buf[i*2+1] = byte(w)
-	}
-	// 最初の4バイトは長さ
-	if len(buf) < 4 {
-		return ""
-	}
-	length := binary.BigEndian.Uint32(buf[:4])
-	if int(length) > len(buf)-4 {
-		length = uint32(len(buf) - 4)
-	}
-	return string(buf[4 : 4+length])
 }
 
 // ============================================================

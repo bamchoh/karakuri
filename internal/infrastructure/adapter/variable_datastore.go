@@ -22,7 +22,12 @@ import (
 //   - レジスタ → 変数は UpdateValueFrom で自分を通知先から外す（レジスタへ書き戻さない）
 //
 // 別々の書き込み元（クライアントとスクリプトなど）が同じ変数を同時に書いた場合、
-// どちらが残るかは決まらない（後から書いた方が残る）。
+// どちらが残るかは決まらない（後から書いた方が残る）。ただし、終わったあとにレジスタと変数が食い違うことはない:
+//   - レジスタへの書き込み（Write*）は、レジスタに書いて・読んで・変数を更新するまでを syncMu の中で行う
+//   - 変数の変更（OnVariableChanged）は、syncMu の中で、変数のいまの値（通知の時点の値ではなく）をレジスタに書く
+//
+// 以前は、レジスタから読んだ値で変数を更新する間に、変数への書き込みが割り込むと、両者が食い違ったまま残った（#154 HC17）。
+// 変数の更新の通知は、syncMu を外してから送る（通知の先で、ほかのサーバーの同期が自分のロックを取るため）。
 //
 // 同じメモリを指すエリア（MemoryArea.BitsOf: ワードのエリアと、それをビットごとに見たエリア）があるプロトコルでは、
 // 片方に書かれたら、もう片方にマッピングした変数にも反映する（syncSharedAreas）。
@@ -30,6 +35,10 @@ type VariableBackedDataStore struct {
 	inner        protocol.DataStore
 	varStore     *variable.VariableStore
 	protocolType string
+
+	// syncMu は、レジスタと変数の間の 1 回の反映（読んで書く）を、ほかの反映と混ぜないためのロック。
+	// 持っている間に、変数ストアのロックを取ってよい（逆の順には取らない）。持ったまま通知しない
+	syncMu sync.Mutex
 
 	// エリアの性質。作ったあとは変えない
 	isBitArea  map[string]bool     // ビットのエリアか（ワードで読み書きされたときの範囲の数え方が違う）
@@ -100,15 +109,43 @@ func (a *VariableBackedDataStore) Detach() {
 // 変数 → レジスタ
 // ============================================================
 
-// OnVariableChanged はVariableStoreからの変更通知を処理する
+// OnVariableChanged はVariableStoreからの変更通知を処理する。
+// 書くのは、通知に添えられた値ではなく、syncMu を取った時点の変数の値
+// （通知が届くまでの間に、レジスタへの書き込みで変数が変わっていることがあるため）
 func (a *VariableBackedDataStore) OnVariableChanged(v *variable.Variable, mappings []variable.ProtocolMapping) {
+	mine := false
 	for _, m := range mappings {
-		if m.ProtocolType != a.protocolType {
-			continue
+		if m.ProtocolType == a.protocolType {
+			mine = true
+			break
 		}
-		a.writeVariableToInner(v, &m)
-		start, end := a.mappingBitRange(v, &m)
-		a.syncSharedAreas(m.MemoryArea, start, end, v.ID)
+	}
+	if !mine {
+		return
+	}
+
+	var notes notifications
+	a.syncMu.Lock()
+	if cur, err := a.varStore.GetVariable(v.ID); err == nil {
+		for _, m := range a.varStore.GetMappings(v.ID) {
+			if m.ProtocolType != a.protocolType {
+				continue
+			}
+			a.writeVariableToInner(cur, &m)
+			start, end := a.mappingBitRange(cur, &m)
+			a.syncSharedAreas(m.MemoryArea, start, end, cur.ID, &notes)
+		}
+	}
+	a.syncMu.Unlock()
+	notes.send()
+}
+
+// notifications は、syncMu の中で変数を更新したときの、あとで送る通知
+type notifications []func()
+
+func (n notifications) send() {
+	for _, f := range n {
+		f()
 	}
 }
 
@@ -206,11 +243,11 @@ func (a *VariableBackedDataStore) wordsBitRange(area string, address uint32, cou
 // syncSharedAreas は、area のビットの範囲 [start, end) が書かれたときに、
 // 同じメモリを指すほかのエリアにマッピングした変数を、メモリの値で更新する。
 // except は、書き込みのもとになった変数の ID（その変数は更新しない）
-func (a *VariableBackedDataStore) syncSharedAreas(area string, start, end uint64, except string) {
+func (a *VariableBackedDataStore) syncSharedAreas(area string, start, end uint64, except string, notes *notifications) {
 	for _, other := range a.sharedAreas(area) {
 		a.overlapping(other, start, end, func(mv *variable.MappedVariable) {
 			if mv.VariableID != except {
-				a.syncVariableFromInner(mv)
+				a.syncVariableFromInner(mv, notes)
 			}
 		})
 	}
@@ -240,6 +277,8 @@ func (a *VariableBackedDataStore) writeVariableToInner(v *variable.Variable, m *
 
 // syncAllVariablesToDataStore は全変数を内部DataStoreに同期する
 func (a *VariableBackedDataStore) syncAllVariablesToDataStore() {
+	a.syncMu.Lock()
+	defer a.syncMu.Unlock()
 	allVars := a.varStore.GetAllVariables()
 	for _, v := range allVars {
 		mappings := a.varStore.GetMappings(v.ID)
@@ -290,26 +329,48 @@ func (a *VariableBackedDataStore) readVariableFromInner(v *variable.Variable, m 
 //
 // 書き込みの単位とマッピングの単位が違っても（ワードのエリアにビットで書いた・ビットのエリアにワードで書いた）、
 // どちらもビットの番号で比べるので、取り違えない
-func (a *VariableBackedDataStore) syncRangeToVariables(area string, start, end uint64) {
+func (a *VariableBackedDataStore) syncRangeToVariables(area string, start, end uint64, notes *notifications) {
 	updated := make(map[string]bool)
 	a.overlapping(area, start, end, func(mv *variable.MappedVariable) {
 		if !updated[mv.VariableID] {
 			updated[mv.VariableID] = true
-			a.syncVariableFromInner(mv)
+			a.syncVariableFromInner(mv, notes)
 		}
 	})
 }
 
-// syncVariableFromInner は、マッピング先のレジスタを読んで、変数を更新する（レジスタへは書き戻さない）
-func (a *VariableBackedDataStore) syncVariableFromInner(mv *variable.MappedVariable) {
+// syncVariableFromInner は、マッピング先のレジスタを読んで、変数を更新する（レジスタへは書き戻さない）。
+// syncMu を持って呼ぶ。通知は notes に足す（syncMu を外してから送る）
+func (a *VariableBackedDataStore) syncVariableFromInner(mv *variable.MappedVariable, notes *notifications) {
 	v, err := a.varStore.GetVariable(mv.VariableID)
 	if err != nil {
 		return
 	}
 	m := mv.Mapping
 	if value, ok := a.readVariableFromInner(v, &m); ok {
-		_ = a.varStore.UpdateValueFrom(v.ID, value, a)
+		if notify, err := a.varStore.UpdateValueDeferred(v.ID, value, a); err == nil {
+			*notes = append(*notes, notify)
+		}
 	}
+}
+
+// afterWrite は、area のビットの範囲 [start, end) に書かれたあとの反映をする。syncMu を持って呼ぶ
+func (a *VariableBackedDataStore) afterWrite(area string, start, end uint64, notes *notifications) {
+	a.syncRangeToVariables(area, start, end, notes)
+	a.syncSharedAreas(area, start, end, "", notes)
+}
+
+// write は、内側の DataStore に書いて（do）、書いた範囲の変数に反映する
+func (a *VariableBackedDataStore) write(area string, start, end uint64, do func() error) error {
+	var notes notifications
+	a.syncMu.Lock()
+	err := do()
+	if err == nil {
+		a.afterWrite(area, start, end, &notes)
+	}
+	a.syncMu.Unlock()
+	notes.send()
+	return err
 }
 
 // ============================================================
@@ -339,39 +400,27 @@ func (a *VariableBackedDataStore) ReadWords(area string, address uint32, count u
 }
 
 func (a *VariableBackedDataStore) WriteBit(area string, address uint32, value bool) error {
-	if err := a.inner.WriteBit(area, address, value); err != nil {
-		return err
-	}
-	a.syncRangeToVariables(area, uint64(address), uint64(address)+1)
-	a.syncSharedAreas(area, uint64(address), uint64(address)+1, "")
-	return nil
+	return a.write(area, uint64(address), uint64(address)+1, func() error {
+		return a.inner.WriteBit(area, address, value)
+	})
 }
 
 func (a *VariableBackedDataStore) WriteBits(area string, address uint32, values []bool) error {
-	if err := a.inner.WriteBits(area, address, values); err != nil {
-		return err
-	}
-	a.syncRangeToVariables(area, uint64(address), uint64(address)+uint64(len(values)))
-	a.syncSharedAreas(area, uint64(address), uint64(address)+uint64(len(values)), "")
-	return nil
+	return a.write(area, uint64(address), uint64(address)+uint64(len(values)), func() error {
+		return a.inner.WriteBits(area, address, values)
+	})
 }
 
 func (a *VariableBackedDataStore) WriteWord(area string, address uint32, value uint16) error {
-	if err := a.inner.WriteWord(area, address, value); err != nil {
-		return err
-	}
 	start, end := a.wordsBitRange(area, address, 1)
-	a.syncRangeToVariables(area, start, end)
-	a.syncSharedAreas(area, start, end, "")
-	return nil
+	return a.write(area, start, end, func() error {
+		return a.inner.WriteWord(area, address, value)
+	})
 }
 
 func (a *VariableBackedDataStore) WriteWords(area string, address uint32, values []uint16) error {
-	if err := a.inner.WriteWords(area, address, values); err != nil {
-		return err
-	}
 	start, end := a.wordsBitRange(area, address, len(values))
-	a.syncRangeToVariables(area, start, end)
-	a.syncSharedAreas(area, start, end, "")
-	return nil
+	return a.write(area, start, end, func() error {
+		return a.inner.WriteWords(area, address, values)
+	})
 }

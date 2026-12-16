@@ -290,18 +290,30 @@ func (s *VariableStore) UpdateMetadata(id string, newName string, newDataType Da
 			s.mu.Unlock()
 			return nil, fmt.Errorf("variable %s already exists", newName)
 		}
-		delete(s.byName, v.Name)
-		v.Name = newName
-		s.byName[newName] = v
 	}
 
-	// データタイプ変更の場合は値をデフォルト値にリセット
+	// データタイプ変更の場合は値をデフォルト値にリセット。
+	// 型を確かめてから名前を変える（型が使えないときに、名前だけ変わらないように）
+	var newValue interface{}
 	if newDataType != v.DataType {
-		newValue, err := s.generateDefaultValue(newDataType)
+		if err := CheckWordCount(newDataType, s.unlocked()); err != nil {
+			s.mu.Unlock()
+			return nil, err
+		}
+		nv, err := s.generateDefaultValue(newDataType)
 		if err != nil {
 			s.mu.Unlock()
 			return nil, fmt.Errorf("failed to generate default value for %s: %w", newDataType, err)
 		}
+		newValue = nv
+	}
+
+	if newName != v.Name {
+		delete(s.byName, v.Name)
+		v.Name = newName
+		s.byName[newName] = v
+	}
+	if newDataType != v.DataType {
 		v.DataType = newDataType
 		v.Value = newValue
 	}
@@ -321,6 +333,9 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 
 	if _, exists := s.byName[name]; exists {
 		return nil, fmt.Errorf("variable %s already exists", name)
+	}
+	if err := CheckWordCount(dataType, s.unlocked()); err != nil {
+		return nil, err
 	}
 
 	var value interface{}
@@ -357,21 +372,12 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 			}
 			value = arr
 		} else {
+			// スカラーと同じく、変換できない初期値はエラーにする（黙って既定値にしない。#154 HC11）
 			converted, err := ConvertValueWithResolver(initialValue, dataType, s.unlocked())
 			if err != nil {
-				// デフォルト配列を生成
-				arr := make([]interface{}, size)
-				for i := range arr {
-					elemVal, genErr := s.generateDefaultValue(elemType)
-					if genErr != nil {
-						return nil, genErr
-					}
-					arr[i] = elemVal
-				}
-				value = arr
-			} else {
-				value = converted
+				return nil, fmt.Errorf("初期値を %s にできません: %w", dataType, err)
 			}
+			value = converted
 		}
 	} else if dataType.IsStructType() {
 		// 構造体型
@@ -381,15 +387,12 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 		}
 		if initialValue == nil {
 			value = st.DefaultValueWithResolver(s.unlocked())
-		} else if _, ok := initialValue.(map[string]interface{}); ok {
+		} else {
 			converted, err := ConvertValueWithResolver(initialValue, dataType, s.unlocked())
 			if err != nil {
-				value = st.DefaultValueWithResolver(s.unlocked())
-			} else {
-				value = converted
+				return nil, fmt.Errorf("初期値を %s にできません: %w", dataType, err)
 			}
-		} else {
-			value = st.DefaultValueWithResolver(s.unlocked())
+			value = converted
 		}
 	} else {
 		return nil, fmt.Errorf("invalid data type: %s", dataType)
@@ -459,25 +462,33 @@ func (s *VariableStore) UpdateValue(id string, value interface{}) error {
 // 変数と外部の値（レジスタなど）を同期するリスナーが、自分が持ち込んだ変更を
 // 自分に通知させない（書き戻さない）ために使う。origin が nil なら全リスナーに通知する。
 func (s *VariableStore) UpdateValueFrom(id string, value interface{}, origin ChangeListener) error {
+	notify, err := s.UpdateValueDeferred(id, value, origin)
+	if err != nil {
+		return err
+	}
+	notify()
+	return nil
+}
+
+// UpdateValueDeferred は UpdateValueFrom と同じく値を更新するが、リスナーへの通知はせず、
+// 通知する関数を返す（呼ぶ側が、自分のロックを外してから呼ぶ）。
+// 変数とレジスタの同期が、レジスタの読み取りと変数の更新を 1 つのロックの中で行うために使う
+// （通知の先でほかの同期がロックを取るので、ロックを持ったまま通知すると待ち合う）
+func (s *VariableStore) UpdateValueDeferred(id string, value interface{}, origin ChangeListener) (func(), error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	v, exists := s.variables[id]
 	if !exists {
-		s.mu.Unlock()
-		return fmt.Errorf("variable %s not found", id)
+		return nil, fmt.Errorf("variable %s not found", id)
 	}
 
 	converted, err := ConvertValueWithResolver(value, v.DataType, s.unlocked())
 	if err != nil {
-		s.mu.Unlock()
-		return fmt.Errorf("failed to set %s: %w", v.Name, err)
+		return nil, fmt.Errorf("failed to set %s: %w", v.Name, err)
 	}
 
 	v.Value = converted
-	notify := s.prepareNotify(v, origin)
-	s.mu.Unlock()
-	notify()
-
-	return nil
+	return s.prepareNotify(v, origin), nil
 }
 
 // UpdateValueByName は名前で変数の値を更新する

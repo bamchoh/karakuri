@@ -211,6 +211,13 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 	if data.Variables != nil {
 		for _, dto := range data.Variables {
 			v, err := s.variableStore.CreateVariable(dto.Name, variable.DataType(dto.DataType), dto.Value)
+			if err != nil && dto.Value != nil {
+				// 値だけが読めないなら、変数（とマッピング）は残し、値を既定値にする
+				if v2, err2 := s.variableStore.CreateVariable(dto.Name, variable.DataType(dto.DataType), nil); err2 == nil {
+					s.appLog.Warnf(logSourceProject, "変数 %s の値を読み込めないので、既定値にしました（%v）", dto.Name, err)
+					v, err = v2, nil
+				}
+			}
 			if err != nil {
 				s.appLog.Warnf(logSourceProject, "変数 %s（%s）を読み込めないので、読み飛ばしました（%v）", dto.Name, dto.DataType, err)
 				continue
