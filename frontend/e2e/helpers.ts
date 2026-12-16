@@ -211,7 +211,7 @@ export async function createVariable(
   page: Page,
   name: string,
   dataType = "INT",
-  value: unknown = 0,
+  value: unknown = null, // 省くと既定値（配列・構造体に 0 を渡すとエラーになる）
 ) {
   return api<{ id: string; name: string }>(
     page,
