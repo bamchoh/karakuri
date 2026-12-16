@@ -317,9 +317,9 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 	// 外部の機器への接続先を置き換える（読み込む前の接続は閉じる）
 	s.clients.replaceAll(data.Clients)
 
-	go s.emitServerChanged()
-	go s.emitVariablesChanged()
-	go s.emitScriptsChanged()
+	s.notifyServerChanged()
+	s.notifyVariablesChanged()
+	s.notifyScriptsChanged()
 
 	return nil
 }
