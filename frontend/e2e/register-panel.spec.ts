@@ -149,6 +149,45 @@ test.describe("レジスタの一覧表示", () => {
     expect(await readWords(page, 0)).toEqual([56]);
   });
 
+  test("読めない入力・範囲外は書かずに、理由をダイアログの中に出す（#154 MD7）", async ({
+    page,
+  }) => {
+    await writeWord(page, 0, 7);
+    await cells(page).first().click();
+    const dialog = writeDialog(page);
+    const input = dialog.locator("input.dialog-input");
+    await expect(input).toBeFocused();
+
+    // 以前は "12abc" を 12 として書いた
+    await input.fill("12abc");
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "数として読めません",
+    );
+    // 以前は空欄を書けず、理由も出なかった
+    await input.fill("");
+    await expect(dialog.locator(".error-message")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "値を入れてください",
+    );
+    // 範囲外（以前は送って失敗し、失敗は console にしか出なかった）
+    await input.fill("70000");
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "16bit に収まりません",
+    );
+    await shot(page, "register-write-invalid");
+    await expect(dialog).toBeVisible();
+    expect(await readWords(page, 0)).toEqual([7]);
+
+    // 直して書けば閉じる
+    await input.fill("-1");
+    await dialog.getByRole("button", { name: "書き込み" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await readWords(page, 0)).toEqual([65535]);
+  });
+
   test("表示形式を変えられ、ダイアログの入力形式で値を変換できる", async ({
     page,
   }) => {

@@ -49,11 +49,14 @@ export function useClients() {
   const pageActive = usePageActive();
   useEffect(() => {
     if (!pageActive) return;
-    loadClients().catch(() => {});
+    // 周期的な読み直しの失敗は、画面に出さない（次の周期で読み直す。毎秒出すと画面が埋まる）
+    const report = (e: unknown) =>
+      console.error("接続先の一覧・履歴を読めませんでした:", e);
+    loadClients().catch(report);
     // 履歴は、隠れている間にスクリプトが送った分も出す
-    loadLogs().catch(() => {});
+    loadLogs().catch(report);
     const timer = setInterval(() => {
-      loadClients().catch(() => {});
+      loadClients().catch(report);
     }, CLIENTS_REFRESH_MS);
     return () => clearInterval(timer);
   }, [loadClients, loadLogs, pageActive]);

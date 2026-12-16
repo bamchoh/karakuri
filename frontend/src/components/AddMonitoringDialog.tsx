@@ -31,6 +31,8 @@ interface AddMonitoringDialogProps {
     formDisplayFormat: DisplayFormat,
   ) => void;
   onClose: () => void;
+  // 追加に失敗した理由（ダイアログの中に出す）
+  error?: string | null;
   serverInstances: application.ServerInstanceDTO[];
   memoryAreasByProtocol: {
     [protocolType: string]: application.MemoryAreaDTO[];
@@ -40,6 +42,7 @@ interface AddMonitoringDialogProps {
 export function AddMonitoringDialog({
   onSave,
   onClose,
+  error,
   serverInstances,
   memoryAreasByProtocol,
 }: AddMonitoringDialogProps) {
@@ -248,6 +251,7 @@ export function AddMonitoringDialog({
           )}
         </div>
 
+        {error && <div className="error-message">{error}</div>}
         <div className="dialog-buttons">
           <button onClick={onClose} className="btn-secondary">
             キャンセル

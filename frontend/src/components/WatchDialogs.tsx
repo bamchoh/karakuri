@@ -16,6 +16,8 @@ interface PickProps {
   candidates: WatchCandidate[];
   onAdd: (keys: string[]) => void | Promise<void>;
   onClose: () => void;
+  // 追加に失敗した理由（ダイアログの中に出す）
+  error?: string | null;
 }
 
 // WatchPickDialog は、モニタリングに足すものを、候補の一覧からチェックで選ぶ
@@ -25,6 +27,7 @@ export function WatchPickDialog({
   candidates,
   onAdd,
   onClose,
+  error,
 }: PickProps) {
   const [query, setQuery] = useState("");
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -81,6 +84,7 @@ export function WatchPickDialog({
             </>
           )}
         </div>
+        {error && <div className="error-message">{error}</div>}
         <div className="dialog-buttons">
           <button onClick={onClose} className="btn-secondary">
             キャンセル

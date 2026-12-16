@@ -293,8 +293,9 @@ export function ScriptPanel({
     try {
       await ClearConsoleLogs();
       setConsoleLogs([]);
+      setError(null);
     } catch (e) {
-      console.error("Failed to clear console logs:", e);
+      setError("コンソールを消せませんでした: " + e);
     }
   };
 
@@ -339,6 +340,7 @@ export function ScriptPanel({
 
   // 結果もエラーもコンソールに出るので、ここでは何も表示しない
   const handleRunOnce = (code: string) => {
+    // 結果とエラーは、ホストがコンソールに出す（ここで受け取ったエラーを出すと二重になる）
     RunScriptOnce(code).catch(() => {});
   };
 
