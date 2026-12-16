@@ -290,14 +290,19 @@ func (s *PLCService) StartClientPolling(id string) error {
 	if inst.poller != nil {
 		return nil
 	}
+	m.startPollerLocked(inst)
+	m.clientLog(inst.id, inst.name).Infof("ポーリングを開始しました（周期 %d ms）", inst.pollIntervalMs)
+	return nil
+}
+
+// startPollerLocked はポーリングのゴルーチンを始める（m.mu を持って呼ぶ）
+func (m *clientManager) startPollerLocked(inst *clientInstance) {
 	ctx, cancel := context.WithCancel(context.Background())
 	p := &poller{cancel: cancel, done: make(chan struct{})}
 	inst.poller = p
 	inst.pollCycles = 0
 	inst.pollFailing = false
 	go m.runPoller(ctx, inst, p)
-	m.clientLog(inst.id, inst.name).Infof("ポーリングを開始しました（周期 %d ms）", inst.pollIntervalMs)
-	return nil
 }
 
 // StopClientPolling はポーリングを止め、送信中のリクエストが終わるまで待つ
@@ -346,14 +351,16 @@ func (m *clientManager) runPoller(ctx context.Context, inst *clientInstance, p *
 		}
 		m.mu.Unlock()
 
-		if !m.flushWrites(ctx, inst, client) {
+		// タイムアウト・通信エラーになったら、その周の残りの通信はしない（1 周にタイムアウトを何度も待たない。#154 CL8）
+		ok, linkDown := m.flushWrites(ctx, inst, client)
+		if !ok {
 			return
 		}
-		m.pollOnce(ctx, inst, client, targets)
+		linkDown = m.pollOnce(ctx, inst, client, targets, linkDown)
 		if ctx.Err() != nil {
 			return
 		}
-		if !m.syncReads(ctx, inst, client, threshold) {
+		if !m.syncReads(ctx, inst, client, threshold, linkDown) {
 			return
 		}
 
@@ -381,7 +388,7 @@ func (m *clientManager) runPoller(ctx context.Context, inst *clientInstance, p *
 				break wait
 			case <-inst.wake:
 				timer.Stop()
-				if !m.flushWrites(ctx, inst, currentClient()) {
+				if ok, _ := m.flushWrites(ctx, inst, currentClient()); !ok {
 					return
 				}
 			}
@@ -390,16 +397,18 @@ func (m *clientManager) runPoller(ctx context.Context, inst *clientInstance, p *
 }
 
 // pollOnce は読み取り項目を 1 周送る
-func (m *clientManager) pollOnce(ctx context.Context, inst *clientInstance, client protocol.Client, targets []pollTarget) {
-	var failed string // この周で失敗した項目の理由（空なら失敗していない）
+// linkDown は、この周の前の通信（書き込み）が失敗した理由（空なら失敗していない）。
+// 戻り値は、この周の通信が失敗した理由（タイムアウト・通信エラー。なければ空）
+func (m *clientManager) pollOnce(ctx context.Context, inst *clientInstance, client protocol.Client, targets []pollTarget, linkDown string) string {
+	failed := linkDown // この周で失敗した通信の理由（空なら失敗していない）
 	for _, t := range targets {
 		if ctx.Err() != nil {
-			return
+			return failed
 		}
 		if failed != "" {
 			m.recordPoll(inst, t.id, func(it *pollItem) {
 				it.status = pollStatusSkipped
-				it.errMsg = "前の項目が失敗したので、この周期は送っていません（" + failed + "）"
+				it.errMsg = "前の通信が失敗したので、この周期は送っていません（" + failed + "）"
 				it.at = time.Now()
 				it.elapsed = 0
 				it.errorCount++
@@ -410,7 +419,7 @@ func (m *clientManager) pollOnce(ctx context.Context, inst *clientInstance, clie
 		res := client.Send(ctx, t.request)
 		if ctx.Err() != nil {
 			// 止めたために失敗したものは記録しない
-			return
+			return failed
 		}
 		m.recordPoll(inst, t.id, func(it *pollItem) {
 			it.status = string(res.Status)
@@ -432,6 +441,7 @@ func (m *clientManager) pollOnce(ctx context.Context, inst *clientInstance, clie
 	if len(targets) > 0 {
 		m.logPollState(inst, failed)
 	}
+	return failed
 }
 
 // logPollState は、ポーリングの通信が失敗し始めたときと、戻ったときに、ログを出す（毎周は出さない）
