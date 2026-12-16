@@ -289,7 +289,7 @@ func describeBrowse(resp *ua.BrowseResponse) (protocol.CommandStatus, []protocol
 		if r.StatusCode.IsBad() {
 			status = protocol.CommandException
 			if errMsg == "" {
-				errMsg = "ブラウズできませんでした: " + statusText(r.StatusCode)
+				errMsg = "子ノードを参照できませんでした: " + statusText(r.StatusCode)
 			}
 			values = append(values, protocol.ResultValue{Label: "ステータス", Value: statusText(r.StatusCode)})
 			continue

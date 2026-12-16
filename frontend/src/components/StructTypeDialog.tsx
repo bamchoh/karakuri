@@ -28,6 +28,7 @@ import {
   selectableStructs,
   validateStructForm,
 } from "../utils/structForm";
+import { errorText } from "../utils/messages";
 
 export interface StructTypeDialogHandle {
   open: () => void;
@@ -208,7 +209,7 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
         await onChanged();
         show(draftOf(saved));
       } catch (e) {
-        setError(`保存できませんでした: ${e}`);
+        setError(`保存できませんでした: ${errorText(e)}`);
       }
     };
 
@@ -221,7 +222,7 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
         const rest = structTypes.filter((s) => s.name !== name);
         show(rest.length > 0 ? draftOf(rest[0]) : newDraft());
       } catch (e) {
-        setError(`削除できませんでした: ${e}`);
+        setError(`削除できませんでした: ${errorText(e)}`);
       }
     };
 

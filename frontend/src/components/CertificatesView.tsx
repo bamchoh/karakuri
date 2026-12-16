@@ -11,6 +11,7 @@ import {
   groupCertificates,
   shortThumbprint,
 } from "../utils/certificates";
+import { errorText } from "../utils/messages";
 
 // 証明書のタブ（サーバーと、クライアントの接続先で共通）。
 // 証明書のストア（自分の証明書・信頼した相手・拒否した相手）を一覧にし、相手の証明書を信頼・拒否・削除する。
@@ -37,7 +38,7 @@ export function CertificatesView({
     try {
       setList(await GetCertificates(kind, protocolType));
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   }, [kind, protocolType]);
 
@@ -55,7 +56,7 @@ export function CertificatesView({
       await action();
       setError(null);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     } finally {
       setBusy(false);
       await load();

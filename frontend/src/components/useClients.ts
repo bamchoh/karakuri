@@ -6,6 +6,7 @@ import {
   GetClientCommandLogs,
 } from "../../wailsjs/go/main/App";
 import { application } from "../../wailsjs/go/models";
+import { errorText } from "../utils/messages";
 
 // 一覧（接続中・ポーリング中の表示）を読み直す間隔
 const CLIENTS_REFRESH_MS = 1000;
@@ -38,7 +39,7 @@ export function useClients() {
         await loadClients();
         await loadLogs();
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       } finally {
         setLoaded(true);
       }

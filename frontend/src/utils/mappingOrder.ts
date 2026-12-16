@@ -1,5 +1,7 @@
 // マッピングの並び（ワードの並び・文字のバイトの並び）。#154 PCP1・PCP2
 
+import { ENDIANNESS_OPTIONS } from "../constants/register";
+
 // 並びの値（Go の variable.Big / Little と同じ）
 export type Order = "big" | "little";
 
@@ -59,10 +61,9 @@ export const usesString = (
 };
 
 // 並びの選択肢に出す名前
-export const ENDIANNESS_LABELS: Record<Order, string> = {
-  big: "上位ワードが先",
-  little: "下位ワードが先",
-};
+export const ENDIANNESS_LABELS: Record<Order, string> = Object.fromEntries(
+  ENDIANNESS_OPTIONS.map((o) => [o.value, o.label]),
+) as Record<Order, string>;
 export const BYTE_ORDER_LABELS: Record<Order, string> = {
   big: "上位バイトが先",
   little: "下位バイトが先",

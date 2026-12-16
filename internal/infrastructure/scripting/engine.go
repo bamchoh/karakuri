@@ -419,7 +419,7 @@ func (e *ScriptEngine) StopScript(scriptID string) error {
 	rs, ok := e.scripts[scriptID]
 	if !ok {
 		e.mu.Unlock()
-		return fmt.Errorf("script not found: %s", scriptID)
+		return fmt.Errorf("スクリプト %s がありません", scriptID)
 	}
 	rs.stop()
 	delete(e.scripts, scriptID)
@@ -517,7 +517,7 @@ func (e *ScriptEngine) RunOnce(code string) (any, error) {
 func (e *ScriptEngine) runOnce(code string) (result any, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			result, err = nil, fmt.Errorf("panic: %v", r)
+			result, err = nil, fmt.Errorf("内部のエラー（panic）: %v", r)
 		}
 	}()
 

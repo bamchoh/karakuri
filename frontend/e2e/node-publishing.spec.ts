@@ -24,7 +24,7 @@ async function createVariable(page: Page, name: string, dataType = "INT") {
 }
 
 async function openVariables(page: Page) {
-  await page.getByTitle("Variables").click();
+  await page.getByTitle("変数", { exact: true }).click();
 }
 
 // 変数一覧で、変数名の行の「マッピング」セル

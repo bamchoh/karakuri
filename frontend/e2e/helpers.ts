@@ -67,7 +67,7 @@ export async function resetApp(page: Page) {
 // ===== サーバー画面・レジスタ画面の操作 =====
 
 export async function openServers(page: Page) {
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await expect(page.locator(".server-vertical-tabs")).toBeVisible();
 }
 
@@ -175,7 +175,7 @@ export function escapeRegExp(s: string) {
 }
 
 export async function openVariables(page: Page) {
-  await page.getByTitle("Variables").click();
+  await page.getByTitle("変数", { exact: true }).click();
   await expect(page.locator(".variable-toolbar")).toBeVisible();
 }
 

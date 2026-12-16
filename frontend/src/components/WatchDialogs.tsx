@@ -6,6 +6,7 @@ import {
   filterCandidates,
   parseVariableInput,
 } from "../utils/watch";
+import { errorText } from "../utils/messages";
 
 // 下の帯の「モニタリング」で使うダイアログ
 
@@ -134,7 +135,7 @@ export function VariableWriteDialog({
     try {
       await onWrite(value);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   };
   const submit = () => {

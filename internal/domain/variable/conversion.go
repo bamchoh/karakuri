@@ -36,7 +36,7 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 			// JSONを文字列で転送した場合（精度損失防止）
 			n, err := strconv.ParseInt(v, 10, 64)
 			if err != nil {
-				return int64(0), fmt.Errorf("cannot parse %q as LINT: %w", v, err)
+				return int64(0), fmt.Errorf("%q を LINT として読めません: %w", v, err)
 			}
 			return n, nil
 		}
@@ -52,7 +52,7 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 			// JSONを文字列で転送した場合（精度損失防止）
 			n, err := strconv.ParseUint(v, 10, 64)
 			if err != nil {
-				return uint64(0), fmt.Errorf("cannot parse %q as ULINT: %w", v, err)
+				return uint64(0), fmt.Errorf("%q を ULINT として読めません: %w", v, err)
 			}
 			return n, nil
 		}
@@ -94,7 +94,7 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 			maxLen, _ := ParseStringType(dataType)
 			return truncateBytes(v, maxLen), nil
 		}
-		return nil, fmt.Errorf("cannot convert %T to %s", value, dataType)
+		return nil, fmt.Errorf("%T の値を %s に変換できません", value, dataType)
 	}
 
 	// 配列型
@@ -107,10 +107,10 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 		if m, ok := value.(map[string]interface{}); ok {
 			return m, nil
 		}
-		return nil, fmt.Errorf("cannot convert %T to struct %s", value, dataType)
+		return nil, fmt.Errorf("%T の値を構造体 %s に変換できません", value, dataType)
 	}
 
-	return nil, fmt.Errorf("cannot convert %T to %s", value, dataType)
+	return nil, fmt.Errorf("%T の値を %s に変換できません", value, dataType)
 }
 
 // ConvertValueWithResolver はresolver付きで値を再帰的に変換する
@@ -129,16 +129,16 @@ func ConvertValueWithResolver(value interface{}, dataType DataType, resolver Typ
 		}
 		arr, ok := value.([]interface{})
 		if !ok {
-			return nil, fmt.Errorf("array value must be []interface{}, got %T", value)
+			return nil, fmt.Errorf("配列の値は配列で指定してください（%T が来ました）", value)
 		}
 		if len(arr) != size {
-			return nil, fmt.Errorf("array size mismatch: expected %d, got %d", size, len(arr))
+			return nil, fmt.Errorf("配列の要素の数が違います（%d 個のところに %d 個）", size, len(arr))
 		}
 		result := make([]interface{}, size)
 		for i, v := range arr {
 			converted, err := ConvertValueWithResolver(v, elemType, resolver)
 			if err != nil {
-				return nil, fmt.Errorf("element[%d]: %w", i, err)
+				return nil, fmt.Errorf("要素 [%d]: %w", i, err)
 			}
 			result[i] = converted
 		}
@@ -149,11 +149,11 @@ func ConvertValueWithResolver(value interface{}, dataType DataType, resolver Typ
 	if dataType.IsStructType() && resolver != nil {
 		m, ok := value.(map[string]interface{})
 		if !ok {
-			return nil, fmt.Errorf("cannot convert %T to struct %s", value, dataType)
+			return nil, fmt.Errorf("%T の値を構造体 %s に変換できません", value, dataType)
 		}
 		structDef, err := resolver.ResolveStructDef(string(dataType))
 		if err != nil {
-			return nil, fmt.Errorf("unknown struct type: %s", dataType)
+			return nil, fmt.Errorf("構造体型 %s がありません", dataType)
 		}
 		// 構造体にないフィールドはエラーにする（名前の書き誤り {"sped": 5} を黙って捨てると、
 		// 書けたように見えて、ほかのフィールドだけが既定値に戻る。#154 HC12）
@@ -172,7 +172,7 @@ func ConvertValueWithResolver(value interface{}, dataType DataType, resolver Typ
 			// 変換できない値はエラーにする（黙って既定値にすると、書き込みが成功したように見える）
 			converted, err := ConvertValueWithResolver(fieldVal, field.DataType, resolver)
 			if err != nil {
-				return nil, fmt.Errorf("field %s: %w", field.Name, err)
+				return nil, fmt.Errorf("フィールド %s: %w", field.Name, err)
 			}
 			result[field.Name] = converted
 		}
@@ -201,17 +201,17 @@ func convertArrayValue(value interface{}, dt DataType) (interface{}, error) {
 
 	arr, ok := value.([]interface{})
 	if !ok {
-		return nil, fmt.Errorf("array value must be []interface{}, got %T", value)
+		return nil, fmt.Errorf("配列の値は配列で指定してください（%T が来ました）", value)
 	}
 	if len(arr) != size {
-		return nil, fmt.Errorf("array size mismatch: expected %d, got %d", size, len(arr))
+		return nil, fmt.Errorf("配列の要素の数が違います（%d 個のところに %d 個）", size, len(arr))
 	}
 
 	result := make([]interface{}, size)
 	for i, v := range arr {
 		converted, err := ConvertValue(v, elemType)
 		if err != nil {
-			return nil, fmt.Errorf("element[%d]: %w", i, err)
+			return nil, fmt.Errorf("要素 [%d]: %w", i, err)
 		}
 		result[i] = converted
 	}
@@ -413,7 +413,7 @@ func WordsToValue(words []uint16, dataType DataType, order Order) (interface{}, 
 		}
 	}
 
-	return nil, fmt.Errorf("unsupported data type: %s", dataType)
+	return nil, fmt.Errorf("対応していないデータ型です: %s", dataType)
 }
 
 // ValueToBool は変数の値をブール値に変換する
@@ -626,7 +626,7 @@ func DecodeWords(words []uint16, dt DataType, order Order, resolver TypeResolver
 		return WordsToArrayValue(words, elemType, size, order, resolver)
 	case dt.IsStructType():
 		if resolver == nil {
-			return nil, fmt.Errorf("struct type %s cannot be resolved", dt)
+			return nil, fmt.Errorf("構造体型 %s がありません", dt)
 		}
 		def, err := resolver.ResolveStructDef(string(dt))
 		if err != nil {
@@ -928,7 +928,7 @@ func convertInt(value interface{}, dataType DataType, bits uint, build func(uint
 		inRange = bits == 64 || n <= (1<<bits)-1
 		pattern = n
 	default:
-		return nil, fmt.Errorf("cannot convert %T to %s", value, dataType)
+		return nil, fmt.Errorf("%T の値を %s に変換できません", value, dataType)
 	}
 	if !inRange {
 		return nil, fmt.Errorf("値 %v は %s（%d ビット）に収まりません", value, dataType, bits)

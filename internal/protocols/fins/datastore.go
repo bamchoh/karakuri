@@ -10,8 +10,8 @@ import (
 )
 
 var (
-	errAreaNotFound      = errors.New("area not found")
-	errAddressOutOfRange = errors.New("address out of range")
+	errAreaNotFound      = errors.New("メモリエリアがありません")
+	errAddressOutOfRange = errors.New("アドレスが範囲外です")
 )
 
 var _ protocol.DataStore = (*DataStore)(nil)

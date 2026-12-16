@@ -14,17 +14,17 @@ const items = [
   {
     id: "server",
     icon: Server,
-    label: "Connections",
+    label: "通信",
   },
   {
     id: "variables",
     icon: Database,
-    label: "Variables",
+    label: "変数",
   },
   {
     id: "scripts",
     icon: FileCode2,
-    label: "Scripts",
+    label: "スクリプト",
   },
 ] as const;
 
@@ -46,6 +46,7 @@ export function Sidebar({
             className={`sidebar-item ${selected === item.id ? "active" : ""}`}
             onClick={() => onSelect(item.id)}
             title={item.label}
+            aria-label={item.label}
           >
             <Icon size={22} />
           </button>
@@ -55,16 +56,16 @@ export function Sidebar({
       <button
         className="sidebar-item"
         onClick={onOpenProject}
-        title="プロジェクトオープン"
-        aria-label="プロジェクトオープン"
+        title="プロジェクトを開く"
+        aria-label="プロジェクトを開く"
       >
         <FolderOpen size={22} />
       </button>
       <button
         className="sidebar-item"
         onClick={onSaveProject}
-        title="プロジェクト保存"
-        aria-label="プロジェクト保存"
+        title="プロジェクトを保存"
+        aria-label="プロジェクトを保存"
       >
         <Save size={22} />
       </button>

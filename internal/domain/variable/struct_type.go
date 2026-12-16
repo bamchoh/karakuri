@@ -22,24 +22,24 @@ type StructTypeDef struct {
 // NewStructTypeDef は新しい構造体型定義を作成する
 func NewStructTypeDef(name string, fields []StructField, resolver TypeResolver) (*StructTypeDef, error) {
 	if name == "" {
-		return nil, fmt.Errorf("struct type name is required")
+		return nil, fmt.Errorf("構造体型の名前を入れてください")
 	}
 	// 予約語チェック
 	if DataType(name).IsValid() || strings.HasPrefix(name, "ARRAY[") {
-		return nil, fmt.Errorf("reserved type name: %s", name)
+		return nil, fmt.Errorf("%s は型の名前に使えません（組み込みの型の名前です）", name)
 	}
 	if len(fields) == 0 {
-		return nil, fmt.Errorf("struct type must have at least one field")
+		return nil, fmt.Errorf("構造体型には、フィールドを 1 つ以上入れてください")
 	}
 
 	// フィールド名の重複チェック
 	seen := make(map[string]bool)
 	for _, f := range fields {
 		if f.Name == "" {
-			return nil, fmt.Errorf("field name is required")
+			return nil, fmt.Errorf("フィールドの名前を入れてください")
 		}
 		if seen[f.Name] {
-			return nil, fmt.Errorf("duplicate field name: %s", f.Name)
+			return nil, fmt.Errorf("フィールドの名前 %s が重なっています", f.Name)
 		}
 		seen[f.Name] = true
 
@@ -48,22 +48,22 @@ func NewStructTypeDef(name string, fields []StructField, resolver TypeResolver) 
 			// 構造体フィールド: resolverで存在確認
 			if resolver != nil {
 				if _, err := resolver.ResolveStructDef(string(f.DataType)); err != nil {
-					return nil, fmt.Errorf("unknown struct type for field %s: %s", f.Name, f.DataType)
+					return nil, fmt.Errorf("フィールド %s の構造体型 %s がありません", f.Name, f.DataType)
 				}
 			}
 		} else if f.DataType.IsArrayType() {
 			elemType, _, err := ParseArrayType(f.DataType)
 			if err != nil {
-				return nil, fmt.Errorf("invalid array field type: %s for field %s: %w", f.DataType, f.Name, err)
+				return nil, fmt.Errorf("フィールド %[2]s の配列の型 %[1]s が正しくありません: %[3]w", f.DataType, f.Name, err)
 			}
 			// 配列要素が構造体の場合、存在確認
 			if elemType.IsStructType() && resolver != nil {
 				if _, err := resolver.ResolveStructDef(string(elemType)); err != nil {
-					return nil, fmt.Errorf("unknown struct element type for field %s: %s", f.Name, elemType)
+					return nil, fmt.Errorf("フィールド %s の要素の構造体型 %s がありません", f.Name, elemType)
 				}
 			}
 		} else if !f.DataType.IsValid() {
-			return nil, fmt.Errorf("invalid field type: %s for field %s", f.DataType, f.Name)
+			return nil, fmt.Errorf("フィールド %[2]s の型 %[1]s が正しくありません", f.DataType, f.Name)
 		}
 	}
 
@@ -85,7 +85,7 @@ func NewStructTypeDef(name string, fields []StructField, resolver TypeResolver) 
 		}
 		wc, err := boundedWordCount(f.DataType, resolver)
 		if err != nil {
-			return nil, fmt.Errorf("field %s: %w", f.Name, err)
+			return nil, fmt.Errorf("フィールド %s: %w", f.Name, err)
 		}
 		offset += wc
 		if offset > MaxVariableWords {
@@ -106,7 +106,7 @@ func detectCyclicDependency(typeName string, fields []StructField, resolver Type
 		visited = make(map[string]bool)
 	}
 	if visited[typeName] {
-		return fmt.Errorf("circular dependency detected: %s", typeName)
+		return fmt.Errorf("構造体型が自分自身を含んでいます: %s", typeName)
 	}
 	visited[typeName] = true
 

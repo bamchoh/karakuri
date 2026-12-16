@@ -30,7 +30,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function openClients(page: Page) {
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await expect(page.locator(".server-vertical-tabs")).toBeVisible();
 }
 
@@ -271,7 +271,7 @@ test("サーバーとクライアントが 1 つの一覧に並び、保存し�
     page.locator(".server-tab-item:not(.client-tab-item)"),
   ).toHaveCount(1);
   await expect(page.locator(".client-tab-item")).toHaveCount(1);
-  await expect(page.getByText("CLIENTS", { exact: true })).toBeVisible();
+  await expect(page.getByText("クライアント", { exact: true })).toBeVisible();
 
   // 接続先の設定を変えたまま、サーバーへ切り替えようとすると確認する
   await selectClientTab(page, "設定");
@@ -344,7 +344,7 @@ test("右側はタブ（設定 / コマンド / ポーリング）で切り替�
   await expect(setting(page, "ポート")).toHaveValue(String(MODBUS_PORT));
 
   // 選んでいるタブは、別の画面に移って戻っても、そのまま（通信画面は隠すだけで、作り直さない）
-  await page.getByTitle("Variables").click();
+  await page.getByTitle("変数", { exact: true }).click();
   await openClient(page, "自分");
   await expect(tabs.nth(0)).toHaveClass(/active/);
 });

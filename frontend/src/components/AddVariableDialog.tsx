@@ -12,6 +12,7 @@ import {
   generateDefaultForType,
   getDefaultValue,
 } from "./variableTypes";
+import { errorText } from "../utils/messages";
 
 export interface AddVariableDialogHandle {
   open: () => void;
@@ -80,7 +81,7 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
           stringLength: prev.stringLength,
         }));
       } catch (e) {
-        setError("変数の作成に失敗しました: " + e);
+        setError("変数の作成に失敗しました: " + errorText(e));
       }
     };
 

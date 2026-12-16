@@ -30,6 +30,7 @@ import {
   ENDIANNESS_LABELS,
   toOrder,
 } from "../utils/mappingOrder";
+import { errorText } from "../utils/messages";
 
 export interface BulkMappingDialogHandle {
   // サーバー一覧を読み直してから、全変数のマッピングをまとめて編集するダイアログを開く
@@ -356,7 +357,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
         await onChanged();
         setIsOpen(false);
       } catch (e) {
-        alert("一括マッピングの保存に失敗しました: " + e);
+        alert("一括マッピングの保存に失敗しました: " + errorText(e));
       } finally {
         setBulkIsSaving(false);
       }

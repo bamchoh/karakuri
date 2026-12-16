@@ -36,6 +36,7 @@ import { ClientDetailPane, ClientSubTab } from "./ClientDetailPane";
 import { serverStatusClass } from "./serverStatus";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { useClients } from "./useClients";
+import { errorText, serverStatusLabel } from "../utils/messages";
 
 // 通信画面: 左にサーバー（Karakuri が待ち受ける側）とクライアント（外部の機器へつなぐ側・マスター）の一覧、
 // 右に選んだものの設定（サーバーは ServerConfigPane、クライアントは ClientDetailPane）。
@@ -165,7 +166,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         setProtocols(protos || []);
         setSerialPorts(ports || []);
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       } finally {
         setServersLoaded(true);
       }
@@ -177,7 +178,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         await StartServer(protocolType);
         setServerInstances((await GetServerInstances()) || []);
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       }
     };
 
@@ -257,7 +258,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         await StopServer(protocolType);
         setServerInstances((await GetServerInstances()) || []);
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       }
     };
 
@@ -272,7 +273,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         await RemoveServer(protocolType);
         setServerInstances((await GetServerInstances()) || []);
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       }
     };
 
@@ -308,7 +309,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         setSelected({ kind: "server", id: protocolType });
         setIsAddDialogOpen(false);
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       }
     };
 
@@ -327,7 +328,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
             // 追加した直後は、接続先（ホスト・ポートなど）を入れられるよう、設定のタブを開く
             setClientSubTab("settings");
           } catch (e) {
-            setError(String(e));
+            setError(errorText(e));
           }
         },
         "保存せずに追加",
@@ -349,7 +350,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         await RemoveClient(id);
         await loadClients();
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       }
     };
 
@@ -394,7 +395,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
           {/* 左ペイン: サーバーとクライアントの一覧 */}
           <div className="server-tab-list">
             <div className="server-panel-header">
-              <span>SERVERS</span>
+              <span>サーバー</span>
               <div className="panel-header-actions">
                 <button
                   onClick={handleOpenAddDialog}
@@ -431,7 +432,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
                   <div className="server-tab-left">
                     <div
                       className={`server-status-dot ${statusClass}`}
-                      title={instance.status}
+                      title={serverStatusLabel(instance.status)}
                     />
                     <span
                       className="server-tab-name"
@@ -475,7 +476,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
 
             <div className="server-panel-header client-group-header">
               <span title="Karakuri から外部の機器へつなぐ側（Modbus ではマスター）">
-                CLIENTS
+                クライアント
               </span>
               <div className="panel-header-actions">
                 <button
@@ -605,9 +606,9 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
                 <>
                   <p>サーバーもクライアントも登録されていません。</p>
                   <p>
-                    SERVERS の
+                    「サーバー」の
                     <SquarePlus size={14} />
-                    でサーバーを、CLIENTS の
+                    でサーバーを、「クライアント」の
                     <SquarePlus size={14} />
                     で外部の機器への接続先を追加してください。
                   </p>

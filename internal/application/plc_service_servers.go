@@ -28,7 +28,7 @@ func (s *PLCService) StartServer(protocolType string) (err error) {
 		return err
 	}
 	if inst.server == nil {
-		return fmt.Errorf("server not initialized")
+		return fmt.Errorf("サーバーが用意されていません")
 	}
 
 	if err := inst.server.Start(context.Background()); err != nil {
@@ -173,7 +173,7 @@ func (s *PLCService) GetProtocolSchema(protocolType string) (*ProtocolSchemaDTO,
 	factory, ok := s.factories[protocol.ProtocolType(protocolType)]
 	s.mu.RUnlock()
 	if !ok {
-		return nil, fmt.Errorf("protocol not found: %s", protocolType)
+		return nil, fmt.Errorf("プロトコル %s がありません", protocolType)
 	}
 
 	variants := factory.ConfigVariants()
@@ -234,7 +234,7 @@ func (s *PLCService) UpdateServerConfig(dto *ServerConfigDTO) (err error) {
 	}
 
 	if inst.server != nil && inst.server.Status() == protocol.StatusRunning {
-		return fmt.Errorf("cannot update config while server is running")
+		return fmt.Errorf("起動中は設定を変えられません")
 	}
 
 	// バリアントが変わる場合は新しいサーバーを作成
@@ -312,7 +312,7 @@ func (s *PLCService) SetUnitIDEnabled(protocolType string, unitId int, enabled b
 		return nil
 	}
 
-	return fmt.Errorf("protocol does not support unit ID")
+	return fmt.Errorf("このプロトコルには UnitID がありません")
 }
 
 // GetDisabledUnitIDs は無効化されたUnitIDのリストを返す
@@ -355,5 +355,5 @@ func (s *PLCService) SetDisabledUnitIDs(protocolType string, ids []int) error {
 		return nil
 	}
 
-	return fmt.Errorf("protocol does not support unit ID")
+	return fmt.Errorf("このプロトコルには UnitID がありません")
 }

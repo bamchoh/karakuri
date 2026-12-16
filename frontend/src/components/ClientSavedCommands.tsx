@@ -2,6 +2,7 @@ import { useState } from "react";
 import { RemoveClientSavedCommand } from "../../wailsjs/go/main/App";
 import { application } from "../../wailsjs/go/models";
 import { Pencil, Send, SquarePlus, Trash2 } from "lucide-react";
+import { errorText } from "../utils/messages";
 
 interface ClientSavedCommandsProps {
   clientId: string;
@@ -32,7 +33,7 @@ export function ClientSavedCommands({
       setError(null);
       await RemoveClientSavedCommand(clientId, c.id);
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
     await onChanged();
   };

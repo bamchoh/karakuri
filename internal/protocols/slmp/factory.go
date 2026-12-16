@@ -56,7 +56,7 @@ func (f *Factory) DisplayName() string                 { return "SLMP" }
 func (f *Factory) CreateServer(config protocol.ProtocolConfig, store protocol.DataStore) (protocol.ProtocolServer, error) {
 	c, ok := config.(*Config)
 	if !ok {
-		return nil, fmt.Errorf("invalid config type: expected slmp.Config")
+		return nil, fmt.Errorf("設定の型が違います（slmp.Config ではありません）")
 	}
 	return NewServer(c, store), nil
 }

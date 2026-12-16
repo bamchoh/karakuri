@@ -123,6 +123,21 @@ test.describe("変数追加ダイアログ", () => {
     await expect(variableRow(page, "ByEnter")).toBeVisible();
   });
 
+  test("同じ名前の変数は追加せず、理由を日本語で出す（先頭に「Error:」を付けない。#154 U14）", async ({
+    page,
+  }) => {
+    await createVariable(page, "Dup", "INT", 0);
+    await page.getByRole("button", { name: "変数を追加" }).click();
+    const dialog = dialogByTitle(page, "変数を追加");
+    await field(dialog, "変数名:").fill("Dup");
+    await dialog.getByRole("button", { name: "追加" }).click();
+    const error = dialog.locator(".error-message");
+    await expect(error).toHaveText(
+      "変数の作成に失敗しました: 変数 Dup はすでにあります",
+    );
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+  });
+
   test("STRING はバイト長つきの型になる", async ({ page }) => {
     await page.getByRole("button", { name: "変数を追加" }).click();
     const dialog = dialogByTitle(page, "変数を追加");

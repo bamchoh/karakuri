@@ -129,7 +129,7 @@ test("保存したコマンドを編集ダイアログで直して上書きで�
     request: "03 00 05 00 01",
   });
   // 画面を開き直して読み込む
-  await page.getByTitle("Variables").click();
+  await page.getByTitle("変数", { exact: true }).click();
   await openClient(page, "自分");
   await expect(savedRows(page)).toHaveCount(2);
 

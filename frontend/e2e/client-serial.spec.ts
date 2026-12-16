@@ -60,7 +60,7 @@ test("Modbus RTU の接続先を追加し、PC のシリアルポートから選
   page,
 }) => {
   const ports = (await api<string[]>(page, "GetSerialPorts")) || [];
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await addClientFromDialog(page, { protocol: "modbus-rtu", name: "RTU" });
 
   // 追加した直後は設定のタブ。シリアルの項目と UnitID・タイムアウトが出る
@@ -112,7 +112,7 @@ const serialPair = (process.env.KARAKURI_SERIAL_PAIR || "")
 test("Modbus ASCII の接続先は、サーバーと同じ 9600bps・7E1 が既定", async ({
   page,
 }) => {
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await addClientFromDialog(page, { protocol: "modbus-ascii", name: "ASCII" });
   await expect(setting(page, "シリアルポート")).toBeVisible();
   await expect(setting(page, "ボーレート")).toHaveValue("9600");
@@ -180,7 +180,7 @@ for (const hc of hardwareCases) {
 test("FINS（Host Link）の接続先は、9600bps・7E2・号機番号 0 が既定", async ({
   page,
 }) => {
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await addClientFromDialog(page, {
     protocol: "fins-hostlink",
     name: "HostLink",
@@ -249,7 +249,7 @@ test("実機: Karakuri の FINS（Host Link）サーバーから読み取れる"
 test("MC プロトコル（シリアル）の接続先は、形式 4・サムチェックありが既定", async ({
   page,
 }) => {
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await addClientFromDialog(page, { protocol: "mc-serial", name: "MC" });
   await expect(setting(page, "シリアルポート")).toBeVisible();
   await expect(setting(page, "形式")).toHaveValue("4");

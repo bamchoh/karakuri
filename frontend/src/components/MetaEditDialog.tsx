@@ -11,6 +11,7 @@ import {
   isStructType,
   parseDataTypeToForm,
 } from "./variableTypes";
+import { errorText } from "../utils/messages";
 
 export interface MetaEditDialogHandle {
   // 変数の現在の名前・データ型をフォームに入れて開く
@@ -60,7 +61,7 @@ export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
         setIsOpen(false);
       } catch (e) {
         console.error("Failed to update variable:", e);
-        alert("変数の更新に失敗しました: " + e);
+        alert("変数の更新に失敗しました: " + errorText(e));
       }
     };
 

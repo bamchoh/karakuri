@@ -40,7 +40,7 @@ func newTCPTransport(config *ModbusConfig, handler *DataStoreHandler) *TCPTransp
 func (t *TCPTransport) Start() error {
 	listener, err := net.Listen("tcp", net.JoinHostPort(t.config.TCPAddress, fmt.Sprint(t.config.TCPPort)))
 	if err != nil {
-		return fmt.Errorf("failed to start server: %w", err)
+		return fmt.Errorf("サーバーを起動できません: %w", err)
 	}
 
 	t.mu.Lock()

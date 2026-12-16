@@ -31,6 +31,7 @@ import {
   visibleRows,
 } from "../utils/watch";
 import type { BitWidth, DisplayFormat, Endianness } from "../types/register";
+import { errorText } from "../utils/messages";
 
 // 値を読み直す間隔
 const REFRESH_MS = 200;
@@ -223,7 +224,7 @@ export function WatchPanel() {
       setActionError(null);
       await load();
     } catch (e) {
-      setActionError("項目を削除できませんでした: " + e);
+      setActionError("項目を削除できませんでした: " + errorText(e));
     }
   };
 
@@ -313,7 +314,7 @@ export function WatchPanel() {
       setAdding(null);
       await load();
     } catch (e) {
-      setAddError("追加できませんでした: " + e);
+      setAddError("追加できませんでした: " + errorText(e));
       await load();
     }
   };
@@ -345,7 +346,7 @@ export function WatchPanel() {
       setAdding(null);
       await load();
     } catch (e) {
-      setAddError("追加できませんでした: " + e);
+      setAddError("追加できませんでした: " + errorText(e));
       await load();
     }
   };

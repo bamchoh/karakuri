@@ -22,6 +22,7 @@ import {
   formatClientTime,
 } from "./clientFormat";
 import { ClientBrowseDialog, applyBrowsePick } from "./ClientBrowseDialog";
+import { errorText } from "../utils/messages";
 
 interface ClientPollingViewProps {
   client: application.ClientDTO;
@@ -101,7 +102,7 @@ export function ClientPollingView({
       setPolling(p);
       return p;
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
       return null;
     }
   }, [client.id]);
@@ -127,7 +128,7 @@ export function ClientPollingView({
       setError(null);
       await fn();
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
     await load();
   };

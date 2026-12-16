@@ -98,7 +98,7 @@ test("レジスタと変数を足すと、どのページでも値が見え、�
   ]);
 
   // ページを移っても出たまま。ほかから変わった値を追う
-  await page.getByTitle("Scripts").click();
+  await page.getByTitle("スクリプト", { exact: true }).click();
   await api(page, "RunScriptOnce", "vars.Counter = 123; vars.Values[2] = 9;");
   await expect(value(page, "Counter")).toHaveText("123");
   await expect(child(page, "[2]").locator(".watch-value")).toHaveText("9");
@@ -157,7 +157,7 @@ test("レジスタと変数を足すと、どのページでも値が見え、�
   await expect(rows(page)).toHaveCount(2);
 
   // サーバーの「モニタリング」のタブには、そのサーバーのレジスタだけが出る
-  await page.getByTitle("Connections", { exact: true }).click();
+  await page.getByTitle("通信", { exact: true }).click();
   await page
     .locator(".server-sub-tabs .sub-tab-button", { hasText: /^モニタリング$/ })
     .click();

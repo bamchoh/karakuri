@@ -62,7 +62,7 @@ func Open(config Config) (Port, error) {
 
 	port, err := serial.Open(config.Port, mode)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open serial port: %w", err)
+		return nil, fmt.Errorf("シリアルポートを開けません: %w", err)
 	}
 	return port, nil
 }

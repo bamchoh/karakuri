@@ -11,6 +11,7 @@ import { ExportProject, ImportProject } from "../wailsjs/go/main/App";
 import { WindowSetTitle } from "../wailsjs/runtime/runtime";
 import { windowTitle } from "./utils/windowTitle";
 import { PageActiveContext } from "./components/usePageActive";
+import { errorText } from "./utils/messages";
 
 const APP_VERSION = "v0.0.52";
 
@@ -98,7 +99,7 @@ function App() {
       if (path) setProjectPath(path);
     } catch (e) {
       // 以前は console にしか出ず、失敗したことがわからなかった（#154 U5）
-      alert("プロジェクトを保存できませんでした: " + e);
+      alert("プロジェクトを保存できませんでした: " + errorText(e));
     }
   };
 
@@ -107,7 +108,7 @@ function App() {
       const path = await ImportProject();
       if (path) setProjectPath(path);
     } catch (e) {
-      alert("プロジェクトを開けませんでした: " + e);
+      alert("プロジェクトを開けませんでした: " + errorText(e));
     }
   };
 

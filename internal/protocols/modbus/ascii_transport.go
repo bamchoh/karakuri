@@ -27,7 +27,7 @@ func (t *ASCIITransport) Start() error {
 	asciiSrv := rtu.NewASCIIServer(config, adapter)
 
 	if err := asciiSrv.Start(); err != nil {
-		return fmt.Errorf("failed to start ASCII server: %w", err)
+		return fmt.Errorf("Modbus ASCII のサーバーを起動できません: %w", err)
 	}
 
 	t.server = asciiSrv

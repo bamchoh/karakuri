@@ -79,7 +79,7 @@ func (sm *SerialManager) Reopen() error {
 	defer sm.mu.Unlock()
 
 	if sm.closed {
-		return fmt.Errorf("serial port closed")
+		return fmt.Errorf("シリアルポートが閉じられました")
 	}
 	if sm.port != nil {
 		return nil
@@ -166,11 +166,11 @@ func (sm *SerialManager) ReadFrame() ([]byte, error) {
 	sm.mu.Lock()
 	if sm.closed {
 		sm.mu.Unlock()
-		return nil, fmt.Errorf("serial port closed")
+		return nil, fmt.Errorf("シリアルポートが閉じられました")
 	}
 	if sm.port == nil {
 		sm.mu.Unlock()
-		return nil, fmt.Errorf("serial port not open")
+		return nil, fmt.Errorf("シリアルポートが開いていません")
 	}
 
 	// 読み取りタイムアウトを設定
@@ -201,7 +201,7 @@ func (sm *SerialManager) ReadFrame() ([]byte, error) {
 		sm.mu.Lock()
 		if sm.closed {
 			sm.mu.Unlock()
-			return nil, fmt.Errorf("serial port closed")
+			return nil, fmt.Errorf("シリアルポートが閉じられました")
 		}
 		sm.mu.Unlock()
 
@@ -211,7 +211,7 @@ func (sm *SerialManager) ReadFrame() ([]byte, error) {
 			sm.mu.Lock()
 			if sm.closed {
 				sm.mu.Unlock()
-				return nil, fmt.Errorf("serial port closed")
+				return nil, fmt.Errorf("シリアルポートが閉じられました")
 			}
 			sm.mu.Unlock()
 
@@ -238,7 +238,7 @@ func (sm *SerialManager) Write(data []byte) error {
 	defer sm.mu.Unlock()
 
 	if sm.port == nil {
-		return fmt.Errorf("serial port not open")
+		return fmt.Errorf("シリアルポートが開いていません")
 	}
 
 	_, err := sm.port.Write(data)

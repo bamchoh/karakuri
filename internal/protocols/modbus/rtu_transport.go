@@ -27,7 +27,7 @@ func (t *RTUTransport) Start() error {
 	rtuSrv := rtu.NewRTUServer(config, adapter)
 
 	if err := rtuSrv.Start(); err != nil {
-		return fmt.Errorf("failed to start RTU server: %w", err)
+		return fmt.Errorf("Modbus RTU のサーバーを起動できません: %w", err)
 	}
 
 	t.server = rtuSrv
