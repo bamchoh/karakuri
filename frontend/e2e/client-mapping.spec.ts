@@ -50,7 +50,7 @@ test("マッピング設定で接続先を選べて、ポーリング中は変�
   const c = await addClient(page);
   await writeWord(page, 9, 4321); // 1 始まりの表示で 10
   await createVariable(page, "Remote", "INT", 0);
-  await page.reload();
+  // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
   await openApp(page);
   await openVariables(page);
 

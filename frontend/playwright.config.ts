@@ -8,6 +8,9 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
+  // CI の実行環境では、開発サーバーのページの読み込みに 10 秒ほどかかることがある。既定の 30 秒では、読み込み直すテストが
+  // 時間切れになり、後片付け（afterEach）がテストの続きと並んで走って、関係のない失敗に見えた
+  timeout: process.env.CI ? 60_000 : 30_000,
   // CI（GitHub Actions）では、失敗したテストを Pull Request の画面にも注釈で出す
   reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   use: {

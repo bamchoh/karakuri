@@ -139,7 +139,7 @@ test("クライアント: 設定のタブにも下に固定した保存の欄が
   }
   await selectClientTab(page, "コマンド");
   await expect(footer).toHaveCount(0);
-  await page.reload();
+  // 読み込み直す（openApp の goto がページを読み込み直す。reload を重ねると、CI で読み込みが 2 回分かかり、時間切れになった）
   await openApp(page);
   await openClient(page, "PLC-2");
   await expectScrollable(scroller(page));
