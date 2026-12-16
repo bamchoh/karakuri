@@ -201,7 +201,7 @@ internal/
 │   │   ├── hostlink.go     # Host Link のフレーム（'@' 号機番号 FA … FCS '*' CR）の組み立てと読み取り
 │   │   ├── hostlink_server.go # HostLinkFactory / HostLinkServer（シリアルで待ち受け、handler で処理する）
 │   │   └── hostlink_client.go # HostLinkClientFactory / HostLinkClient（シリアルで送る。コマンドとマッピングは ClientFactory のもの）
-│   ├── serialport/       # シリアルポートの共通の部品（Port・Opener・サーバーの読み取りのループ Loop・テスト用の仮想のヌルモデムケーブル Line・設定項目 ConfigFields）。Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）で使う
+│   ├── serialport/       # シリアルポートの共通の部品（Port・Opener・サーバーの読み取りのループ Loop・クライアントのポートの開け閉めと応答の待ち方 Conn / Wait・テスト用の仮想のヌルモデムケーブル Line・設定項目 ConfigFields / ApplySettings / Validate）。Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）で使う
 │   ├── netconn/          # TCP でつなぐクライアントの共通の部品（Stale: 送っていない間に、相手が閉じたかをのぞく）。Modbus TCP・FINS・SLMP のクライアントの Connected() で使う
 │   ├── slmp/             # SLMP（三菱電機。3E / 4E フレーム、TCP と UDP）と MC プロトコル（シリアルの 4C フレーム）
 │   │   ├── slmp.go         # フレーム（サブヘッダー・要求先の指定・データ長）・コマンド・終了コード
@@ -777,7 +777,7 @@ JavaScript（goja）でPLC動作を記述。
    - 読み取りのコマンドには `Pollable: true` を付ける（ポーリングに使える）。読み取った値をビット・ワードで返すなら `ResultValue.Bit` / `Word` にも入れ、コマンドに `WordValues: true` を付ける（画面で 10 進・16 進などの表示形式を選べる。付けなければ `Value` の文字列をそのまま出す）
    - 16 進で直接入れる欄に出す説明と入力例は、`protocol.RequestHelpProvider`（`RequestHelp()`）で返す
    - 項目の値を読む関数（数値・ワードやビットの並び）は `internal/domain/protocol/fields` のものを使う（プロトコルの実装同士は import しない）
-   - シリアルポートを使うなら、`internal/protocols/serialport` の部品を使う（`Opener` でポートを開く処理を差し替えられるようにする。サーバーの読み取りは `Loop`。テストは仮想のヌルモデムケーブル `Line` でサーバーとクライアントをつなぐ）。プロトコルをまたいで使うシリアルの部品は、ここに置く
+   - シリアルポートを使うなら、`internal/protocols/serialport` の部品を使う（`Opener` でポートを開く処理を差し替えられるようにする。サーバーの読み取りは `Loop`。クライアントは `Conn`（最初の送信で開く・1 つずつ送る・失敗したら閉じる。`Exchange()` に 1 回の送受信を渡す）と `Wait`（応答を待つ間の読み取り。取り消し・期限切れ・ポートのエラーを結果の状態と文にする）で、受け持つのはフレームの形と応答の終わりの見分け方だけにする（以前は 3 つのプロトコルに同じ骨組みを写していた。#154 MD6）。設定の項目と検証は `ConfigFields` / `ApplySettings` / `Validate` / `ToMap`。テストは仮想のヌルモデムケーブル `Line` でサーバーとクライアントをつなぐ）。プロトコルをまたいで使うシリアルの部品は、ここに置く
    - ほかの項目の値によって出し分ける項目には `ConfigField.Condition` を指定する
    - `ConfigField.Type` に `"password"` を使うと、入力を隠す欄になる（閉じた設定の要約にも出さない）。`"textarea"` は複数行の欄
    - `"rows"` は行を足せる表。列は `ConfigField.Columns`（`"text"` / `"number"` / `"select"`）、`Max` は行の数の上限、`Default` は行の並び。値は行の並び（列の `Name` をキーにした map の配列）で、プロトコルの実装は `fields.Rows(params, 名前)` で読む。画面は `FieldControl` の `RowsField`（行の追加は最後の行を写す。行の操作は `utils/rows.ts`）

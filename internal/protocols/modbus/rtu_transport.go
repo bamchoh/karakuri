@@ -21,13 +21,7 @@ func newRTUTransport(config *ModbusConfig, handler *DataStoreHandler) *RTUTransp
 
 // startRTUServer はRTUサーバーを起動する（自作実装）
 func (t *RTUTransport) Start() error {
-	config := rtu.SerialConfig{
-		Port:     t.config.SerialPort,
-		BaudRate: t.config.BaudRate,
-		DataBits: t.config.DataBits,
-		StopBits: t.config.StopBits,
-		Parity:   t.config.Parity,
-	}
+	config := t.config.serial()
 
 	adapter := NewRTUDataStoreAdapter(t.handler)
 	rtuSrv := rtu.NewRTUServer(config, adapter)

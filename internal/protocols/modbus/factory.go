@@ -10,6 +10,7 @@ import (
 
 	"karakuri/internal/domain/protocol"
 	"karakuri/internal/domain/protocol/fields"
+	"karakuri/internal/protocols/serialport"
 )
 
 // Modbus のプロトコルタイプ
@@ -227,23 +228,20 @@ func serialConfigToMap(config protocol.ProtocolConfig) map[string]interface{} {
 	if !ok {
 		return nil
 	}
-	return map[string]interface{}{
-		"serialPort": mc.SerialPort,
-		"baudRate":   mc.BaudRate,
-		"dataBits":   mc.DataBits,
-		"stopBits":   mc.StopBits,
-		"parity":     mc.Parity,
-	}
+	return serialport.ToMap(mc.serial(), map[string]interface{}{})
 }
 
 // applySerialSettings は、map にあるシリアル通信の設定を config に入れて返す
 func applySerialSettings(config *ModbusConfig, settings map[string]interface{}) *ModbusConfig {
-	fields.SetString(settings, "serialPort", &config.SerialPort)
-	fields.SetInt(settings, "baudRate", &config.BaudRate)
-	fields.SetInt(settings, "dataBits", &config.DataBits)
-	fields.SetInt(settings, "stopBits", &config.StopBits)
-	fields.SetString(settings, "parity", &config.Parity)
+	sc := config.serial()
+	serialport.ApplySettings(settings, &sc)
+	config.SerialPort, config.BaudRate, config.DataBits, config.StopBits, config.Parity = sc.Port, sc.BaudRate, sc.DataBits, sc.StopBits, sc.Parity
 	return config
+}
+
+// serial は、シリアル通信の設定を serialport の形で返す（RTU / ASCII のサーバー）
+func (c *ModbusConfig) serial() serialport.Config {
+	return serialport.Config{Port: c.SerialPort, BaudRate: c.BaudRate, DataBits: c.DataBits, StopBits: c.StopBits, Parity: c.Parity}
 }
 
 // ModbusVariant はModbusのバリアント
@@ -298,12 +296,8 @@ func (c *ModbusConfig) Validate() error {
 			return fmt.Errorf("invalid TCP port: %d", c.TCPPort)
 		}
 	case VariantRTU, VariantASCII:
-		if c.SerialPort == "" {
-			return fmt.Errorf("serial port is required")
-		}
-		if c.BaudRate <= 0 {
-			return fmt.Errorf("invalid baud rate: %d", c.BaudRate)
-		}
+		// シリアルの設定は、ほかのシリアルのプロトコルと同じ決まりで確かめる
+		return serialport.Validate(c.serial())
 	default:
 		return fmt.Errorf("unknown variant: %s", c.variant)
 	}
