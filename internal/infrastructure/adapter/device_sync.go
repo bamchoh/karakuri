@@ -405,6 +405,57 @@ func (d *DeviceSync) ReadFailed(block ReadBlock, errMsg string, threshold int) {
 	}
 }
 
+// SplitReadBlock は、まとめて読む範囲を、変数ごとの範囲に分ける（重なる変数どうしは分けられないので 1 つにする）。
+// まとめて読んだ範囲を機器が断ったときに、変数ごとに読み直すために使う（#154 CL6）
+func (d *DeviceSync) SplitReadBlock(block ReadBlock) []ReadBlock {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	type span struct{ start, end uint32 }
+	var ss []span
+	for _, mv := range d.mappedLocked() {
+		e := mv.e
+		if e.state == SyncStateInvalid || !e.inBlock(block) {
+			continue
+		}
+		ss = append(ss, span{e.address, e.address + uint32(e.count)})
+	}
+	if len(ss) == 0 {
+		return nil
+	}
+	sort.Slice(ss, func(i, j int) bool { return ss[i].start < ss[j].start })
+	var blocks []ReadBlock
+	cur := ss[0]
+	flush := func() {
+		blocks = append(blocks, ReadBlock{Area: block.Area, Address: cur.start, Count: int(cur.end - cur.start), IsBit: block.IsBit})
+	}
+	for _, s := range ss[1:] {
+		if s.start < cur.end { // 重なるものだけまとめる（隣り合うものは分ける）
+			cur.end = max(cur.end, s.end)
+			continue
+		}
+		flush()
+		cur = s
+	}
+	flush()
+	return blocks
+}
+
+// ReadRefused は、範囲の読み取りを機器が断った（例外応答）ことを記録する。
+// 通信の失敗ではない（機器は答えている）ので、続けて失敗した回数は数えず、すぐに「通信エラー」にして理由を出す
+// （以前は通信の失敗と同じに数え、threshold 回までは正常のまま出していた。#154 CL6）
+func (d *DeviceSync) ReadRefused(block ReadBlock, errMsg string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, mv := range d.mappedLocked() {
+		e := mv.e
+		if e.state == SyncStateInvalid || !e.inBlock(block) {
+			continue
+		}
+		e.readErr = "機器が読み取りを断りました: " + errMsg
+		e.state = SyncStateCommError
+	}
+}
+
 // PendingWrites は機器に書く内容（書き込み未反映の変数）を、エリアとアドレスの順に返す
 func (d *DeviceSync) PendingWrites() []PendingWrite {
 	d.mu.Lock()
