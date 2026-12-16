@@ -263,6 +263,8 @@ internal/
     - **読み込めないファイルは、いまの状態を何も変えずに断る**（`checkProjectServers()`: 知らないプロトコル・同じプロトコルのサーバーが 2 つ。以前は先に全部消してから途中で止まった。#154 HC10）。読めない構造体型・変数は読み飛ばし、アプリ全体のログに警告を出す
     - 構造体型は、ファイルの順に頼らず、登録できるものがなくなるまでくり返して登録する（入れ子の構造体型が、保存の順によって消えていた。#154 HC2）。保存は、使われる型を先・スクリプトは画面の順・変数は名前の順
   - `UpdateVariableMappings()` 後に `NodePublishingAware` を実装するサーバーへ変更通知を送信
+  - **一覧の知らせ（`plc:server-changed` / `plc:variables-changed` / `plc:scripts-changed`）は、`notifyServerChanged()` などで頼む**（`go s.emit…()` と書かない）。`latestSender`（`app_events.go`）が 1 つずつ順に送り、送っている間に頼まれたら、送り終わってからその時点の一覧でもう 1 回送る。画面は届いた一覧で置き換えるので、最後に届くものがいちばん新しくないといけない
+    - 以前は、変わるたびに別々のゴルーチンが一覧を読んで送ったので、順が入れ替わり、変数を消した直後の空の一覧が、作ったあとの一覧より後に届いて、画面の一覧が空のまま残ることがあった（e2e が CI でときどき落ちた。`app_events_order_test.go`）
 - **protocols.Factories()** (`internal/protocols/protocols.go`): 組み込むプロトコルのファクトリーの一覧。プロトコルを足すときはここに 1 行足す
 - **ServerFactory** (`internal/domain/protocol/server.go`): プロトコルサーバーを作成するファクトリーインターフェース
   - `GetConfigFields()`: スキーマ駆動UIのためのフィールド定義を返す

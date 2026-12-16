@@ -34,7 +34,7 @@ func (s *PLCService) StartServer(protocolType string) (err error) {
 	if err := inst.server.Start(context.Background()); err != nil {
 		return fmt.Errorf("サーバーの起動に失敗しました: %w", err)
 	}
-	go s.emitServerChanged()
+	s.notifyServerChanged()
 	return nil
 }
 
@@ -64,7 +64,7 @@ func (s *PLCService) StopServer(protocolType string) (err error) {
 	if err := inst.server.Stop(); err != nil {
 		return err
 	}
-	go s.emitServerChanged()
+	s.notifyServerChanged()
 	return nil
 }
 
@@ -260,7 +260,7 @@ func (s *PLCService) UpdateServerConfig(dto *ServerConfigDTO) (err error) {
 	}
 
 	inst.config = newConfig
-	go s.emitServerChanged()
+	s.notifyServerChanged()
 	return nil
 }
 

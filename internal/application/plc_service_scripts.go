@@ -38,7 +38,7 @@ func (s *PLCService) CreateScript(name, code string, intervalMs int) (*ScriptDTO
 	s.scripts[id] = sc
 	s.nextOrder++
 
-	go s.emitScriptsChanged()
+	s.notifyScriptsChanged()
 
 	return scriptToDTO(sc, false), nil
 }
@@ -76,7 +76,7 @@ func (s *PLCService) UpdateScript(id, name, code string, intervalMs int) error {
 		}
 	}
 
-	go s.emitScriptsChanged()
+	s.notifyScriptsChanged()
 
 	return startErr
 }
@@ -95,7 +95,7 @@ func (s *PLCService) DeleteScript(id string) error {
 		s.scriptLog(id, sc.Name).Infof("スクリプトを停止しました（削除したため）")
 	}
 	delete(s.scripts, id)
-	go s.emitScriptsChanged()
+	s.notifyScriptsChanged()
 	return nil
 }
 
@@ -146,7 +146,7 @@ func (s *PLCService) StartScript(id string) error {
 		return err
 	}
 	s.scriptLog(id, name).Infof("スクリプトを開始しました（周期 %d ms）", intervalMs)
-	go s.emitScriptsChanged()
+	s.notifyScriptsChanged()
 	return nil
 }
 
@@ -163,7 +163,7 @@ func (s *PLCService) StopScript(id string) error {
 		return err
 	}
 	s.scriptLog(id, name).Infof("スクリプトを停止しました")
-	go s.emitScriptsChanged()
+	s.notifyScriptsChanged()
 	return nil
 }
 

@@ -67,6 +67,8 @@ type PLCService struct {
 	// アプリケーション状態イベント
 	appEmitter        AppStateEmitter
 	varChangeListener *variableChangeListener
+	// 一覧の知らせを 1 つずつ順に送る（notifyServerChanged など）
+	serverEvents, variableEvents, scriptEvents latestSender
 }
 
 // NewPLCService は新しいPLCServiceを作成する
@@ -202,7 +204,7 @@ func (s *PLCService) AddServer(protocolType string, variantID string) (err error
 	inst.addedOrder = s.serverSeq
 	s.servers[pt] = inst
 
-	go s.emitServerChanged()
+	s.notifyServerChanged()
 
 	return nil
 }
@@ -232,7 +234,7 @@ func (s *PLCService) RemoveServer(protocolType string) (err error) {
 
 	delete(s.servers, pt)
 
-	go s.emitServerChanged()
+	s.notifyServerChanged()
 
 	return nil
 }
@@ -281,12 +283,18 @@ func (s *PLCService) SetAppStateEmitter(emitter AppStateEmitter) {
 	s.appEmitter = emitter
 
 	// 変数ストアの変更をデバウンスしてUIへプッシュするリスナーを登録（300ms デバウンス）
-	listener := newVariableChangeListener(s.emitVariablesChanged, 300*time.Millisecond)
+	listener := newVariableChangeListener(s.notifyVariablesChanged, 300*time.Millisecond)
 	s.varChangeListener = listener
 	s.variableStore.AddListener(listener)
 
 	s.mu.Unlock()
 }
+
+// notifyServerChanged / notifyVariablesChanged / notifyScriptsChanged は、一覧の知らせを頼む（待たない）。
+// 送るのは latestSender が 1 つずつ順に行う（最後に届くものが、いちばん新しい一覧になる）
+func (s *PLCService) notifyServerChanged()    { s.serverEvents.request(s.emitServerChanged) }
+func (s *PLCService) notifyVariablesChanged() { s.variableEvents.request(s.emitVariablesChanged) }
+func (s *PLCService) notifyScriptsChanged()   { s.scriptEvents.request(s.emitScriptsChanged) }
 
 // emitServerChanged はサーバー状態変化イベントを発行する（ロック不要・内部で取得）
 func (s *PLCService) emitServerChanged() {

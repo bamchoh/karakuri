@@ -37,7 +37,7 @@ func (s *PLCService) CreateVariable(name, dataType string, initialValue interfac
 	if err != nil {
 		return nil, err
 	}
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return s.variableToDTO(v), nil
 }
 
@@ -46,7 +46,7 @@ func (s *PLCService) UpdateVariableValue(id string, value interface{}) error {
 	if err := s.variableStore.UpdateValue(id, value); err != nil {
 		return err
 	}
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return nil
 }
 
@@ -56,7 +56,7 @@ func (s *PLCService) UpdateVariableFieldValue(id, fieldPath string, value interf
 	if err := s.variableStore.UpdateFieldValue(id, fieldPath, value); err != nil {
 		return err
 	}
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return nil
 }
 
@@ -69,7 +69,7 @@ func (s *PLCService) DeleteVariable(id string) error {
 	s.removeMonitoringItems(func(item *MonitoringItemDTO) bool {
 		return item.Kind == MonitoringKindVariable && item.VariableID == id
 	})
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return nil
 }
 
@@ -110,7 +110,7 @@ func (s *PLCService) UpdateVariable(id, name, dataType string) (*VariableDTO, er
 	}
 	s.mu.RUnlock()
 
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 
 	return s.variableToDTO(v), nil
 }
@@ -153,7 +153,7 @@ func (s *PLCService) UpdateVariableNodePublishing(variableID, protocolType strin
 			aware.OnNodePublishingUpdated()
 		}
 	}
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return nil
 }
 
@@ -171,7 +171,7 @@ func (s *PLCService) UpdateVariableMappings(id string, mappingDTOs []ProtocolMap
 	if err := s.variableStore.SetMappings(id, mappings); err != nil {
 		return err
 	}
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return nil
 }
 
@@ -223,7 +223,7 @@ func (s *PLCService) RegisterStructType(dto StructTypeDTO) (*StructTypeDTO, erro
 		return nil, err
 	}
 
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 
 	result := structTypeToDTO(st)
 	return &result, nil
@@ -252,7 +252,7 @@ func (s *PLCService) UpdateStructType(dto StructTypeDTO) (*StructTypeDTO, error)
 	}
 	s.mu.RUnlock()
 
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 
 	result := structTypeToDTO(st)
 	return &result, nil
@@ -273,7 +273,7 @@ func (s *PLCService) DeleteStructType(name string) error {
 	if err := s.variableStore.DeleteStructType(name); err != nil {
 		return err
 	}
-	go s.emitVariablesChanged()
+	s.notifyVariablesChanged()
 	return nil
 }
 

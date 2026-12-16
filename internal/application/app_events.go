@@ -134,3 +134,39 @@ func (l *variableChangeListener) onTimer() {
 		l.emitFn()
 	}
 }
+
+// latestSender は、一覧の知らせ（サーバー・変数・スクリプト）を 1 つずつ順に送り、最後に送るものがいちばん新しい状態になるようにする。
+//
+// 以前は、変わるたびに別々のゴルーチンが「その時点の一覧を読んで送る」をしていたので、送る順が入れ替わり、
+// 古い一覧（変数を消した直後の空の一覧など）が最後に届いて、画面がそのまま残ることがあった（e2e が CI でときどき落ちた）。
+// request は待たない。送っている間に頼まれたら、送り終わってから、その時点の一覧でもう 1 回送る
+type latestSender struct {
+	mu      sync.Mutex
+	running bool
+	dirty   bool
+}
+
+// request は、send（その時点の一覧を読んで送る）を頼む
+func (l *latestSender) request(send func()) {
+	l.mu.Lock()
+	l.dirty = true
+	if l.running {
+		l.mu.Unlock()
+		return
+	}
+	l.running = true
+	l.mu.Unlock()
+	go func() {
+		for {
+			l.mu.Lock()
+			if !l.dirty {
+				l.running = false
+				l.mu.Unlock()
+				return
+			}
+			l.dirty = false
+			l.mu.Unlock()
+			send()
+		}
+	}()
+}
