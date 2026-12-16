@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
-import { GetHTTPAPIPort, SetHTTPAPIPort } from "../../wailsjs/go/main/App";
+import { GetHTTPAPIStatus, SetHTTPAPIPort } from "../../wailsjs/go/main/App";
 
 // HTTP API の URL の表示と、ポートの変更。画面の下の帯（ログの見出しの行）の右端に出す
 export function HttpApiIndicator() {
   const [port, setPort] = useState<number>(8765);
+  // 待ち受けられなかった理由（待ち受けていれば null）。起動のときにポートが使われていると、API は止まっている
+  const [stopped, setStopped] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const loadStatus = () =>
+    GetHTTPAPIStatus().then((st) => {
+      setPort(st.port);
+      setStopped(st.running ? null : st.error || "起動していません");
+    });
+
   useEffect(() => {
-    GetHTTPAPIPort().then(setPort);
+    loadStatus();
   }, []);
 
   const startEdit = () => {
@@ -26,12 +34,13 @@ export function HttpApiIndicator() {
     }
     try {
       await SetHTTPAPIPort(value);
-      setPort(value);
       setEditing(false);
       setError(null);
     } catch (e: unknown) {
+      // 変えられなければ、前のポートのまま動いている（入力欄は開いたままにする）
       setError(e instanceof Error ? e.message : String(e));
     }
+    await loadStatus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -73,9 +82,20 @@ export function HttpApiIndicator() {
   }
 
   return (
-    <div className="httpapi-indicator" title="HTTP API の URL">
+    <div
+      className="httpapi-indicator"
+      title={
+        stopped ? `HTTP API は止まっています: ${stopped}` : "HTTP API の URL"
+      }
+    >
       <span className="httpapi-label">API</span>
-      <span className="httpapi-url">http://localhost:{port}/api</span>
+      {stopped ? (
+        <span className="httpapi-stopped">
+          停止中（ポート {port} を使えません）
+        </span>
+      ) : (
+        <span className="httpapi-url">http://localhost:{port}/api</span>
+      )}
       <button
         className="httpapi-edit-btn"
         onClick={startEdit}

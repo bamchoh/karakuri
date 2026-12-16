@@ -1239,3 +1239,24 @@ export namespace application {
 
 }
 
+export namespace main {
+	
+	export class HTTPAPIStatus {
+	    port: number;
+	    running: boolean;
+	    error: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new HTTPAPIStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.port = source["port"];
+	        this.running = source["running"];
+	        this.error = source["error"];
+	    }
+	}
+
+}
+
