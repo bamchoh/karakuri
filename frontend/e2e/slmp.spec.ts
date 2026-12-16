@@ -252,6 +252,72 @@ test.describe("SLMP", () => {
     await dialog.getByRole("button", { name: "キャンセル" }).click();
   });
 
+  test("マッピングの並びの既定は、三菱の慣習（下位ワードが先・文字は下位バイトが先）。文字の並びは STRING の変数だけ選べる（#154 PCP1・PCP2）", async ({
+    page,
+  }) => {
+    await createVariable(page, "Name", "STRING[4]", "AB");
+    await createVariable(page, "Total", "DINT", 0);
+    await openVariables(page);
+    const dialog = dialogByTitle(page, /マッピング設定/);
+    const selects = dialog.locator("select.mapping-col");
+    const byteOrder = dialog.getByLabel("文字の並び");
+    const openMappingOf = async (name: string) => {
+      await variableRow(page, name).click({ button: "right" });
+      await page.locator(".context-menu").getByText("マッピング").click();
+      await expect(dialog).toBeVisible();
+    };
+
+    // STRING: 足したマッピングは、下位ワードが先・下位バイトが先
+    await openMappingOf("Name");
+    await dialog.getByRole("button", { name: "+ マッピング追加" }).click();
+    await selects.nth(1).selectOption("D");
+    await dialog.locator("input.mapping-col").fill("10");
+    await expect(selects.nth(2)).toHaveValue("little");
+    await expect(byteOrder).toHaveValue("little");
+    await shot(page, "mapping-byte-order");
+    await dialog.getByRole("button", { name: "保存" }).click();
+    await expect(dialog).toBeHidden();
+    expect((await getVariable(page, "Name")).mappings[0]).toMatchObject({
+      endianness: "little",
+      byteOrder: "little",
+    });
+    // "AB" の先の文字（A = 0x41）が下位バイト
+    expect(await api(page, "ReadWords", "slmp", "D", 10, 1)).toEqual([0x4241]);
+
+    // 上位バイトが先に変えられる
+    await openMappingOf("Name");
+    await byteOrder.selectOption("big");
+    await dialog.getByRole("button", { name: "保存" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await api(page, "ReadWords", "slmp", "D", 10, 1)).toEqual([0x4142]);
+
+    // STRING を含まない型には、文字の並びを出さない
+    await openMappingOf("Total");
+    await dialog.getByRole("button", { name: "+ マッピング追加" }).click();
+    await expect(selects.nth(2)).toHaveValue("little");
+    await expect(byteOrder).toHaveCount(0);
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+
+    // 一括マッピング編集: マッピングのない変数はプロトコルの既定、ある変数はその並び
+    await page.getByRole("button", { name: "一括マッピング編集" }).click();
+    const bulk = dialogByTitle(page, /一括マッピング/);
+    const nameRow = bulk.locator("tbody tr", { hasText: "Name" });
+    const totalRow = bulk.locator("tbody tr", { hasText: "Total" });
+    await expect(nameRow.getByLabel("文字の並び")).toHaveValue("big");
+    await expect(totalRow.locator("select").nth(1)).toHaveValue("little");
+    await expect(totalRow.getByLabel("文字の並び")).toHaveCount(0);
+    await totalRow.locator("select").first().selectOption("D");
+    await totalRow.locator("input.bulk-address-input").fill("20");
+    await shot(page, "bulk-mapping-byte-order");
+    await bulk.getByRole("button", { name: "一括保存" }).click();
+    await expect(bulk).toBeHidden();
+    expect((await getVariable(page, "Total")).mappings[0]).toMatchObject({
+      memoryArea: "D",
+      address: 20,
+      endianness: "little",
+    });
+  });
+
   test("一括マッピング編集でも、16 進のデバイスは 16 進で入れられる", async ({
     page,
   }) => {

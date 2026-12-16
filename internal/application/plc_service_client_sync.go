@@ -102,15 +102,52 @@ func (m *clientManager) clientMemoryAreas(clientID string) []MemoryAreaDTO {
 	return toMemoryAreaDTOs(mf.MappingAreas())
 }
 
+// orderOf は、ファクトリー（サーバーかクライアント）が決めるマッピングの並びの既定を返す。
+// 決めていなければ、どちらも上位が先。空の値は "big" にする
+func orderOf(factory interface{}) protocol.MappingOrder {
+	order := protocol.MappingOrder{}
+	if p, ok := factory.(protocol.MappingOrderProvider); ok {
+		order = p.DefaultMappingOrder()
+	}
+	if order.Endianness != variable.Little {
+		order.Endianness = variable.Big
+	}
+	if order.ByteOrder != variable.Little {
+		order.ByteOrder = variable.Big
+	}
+	return order
+}
+
+// defaultMappingOrder は、マッピング先（サーバーのプロトコルタイプか "client:<ID>"）の並びの既定を返す
+func (s *PLCService) defaultMappingOrder(protocolType string) protocol.MappingOrder {
+	if clientID, ok := clientIDFromMappingKey(protocolType); ok {
+		m := s.clients
+		m.mu.Lock()
+		inst := m.clients[clientID]
+		m.mu.Unlock()
+		if inst == nil {
+			return orderOf(nil)
+		}
+		return orderOf(inst.factory)
+	}
+	s.mu.RLock()
+	factory := s.factories[protocol.ProtocolType(protocolType)]
+	s.mu.RUnlock()
+	return orderOf(factory)
+}
+
 // GetMappingTargets は変数をマッピングできる先（サーバーと、マッピングできる接続先）を返す
 func (s *PLCService) GetMappingTargets() []MappingTargetDTO {
 	var result []MappingTargetDTO
 	for _, inst := range s.GetServerInstances() {
+		order := s.defaultMappingOrder(inst.ProtocolType)
 		result = append(result, MappingTargetDTO{
 			ProtocolType:           inst.ProtocolType,
 			DisplayName:            inst.DisplayName,
 			Label:                  inst.ProtocolType,
 			SupportsNodePublishing: inst.SupportsNodePublishing,
+			DefaultEndianness:      order.Endianness,
+			DefaultByteOrder:       order.ByteOrder,
 		})
 	}
 	m := s.clients
@@ -120,11 +157,14 @@ func (s *PLCService) GetMappingTargets() []MappingTargetDTO {
 		if m.clients[c.ID].sync == nil {
 			continue
 		}
+		order := orderOf(m.clients[c.ID].factory)
 		result = append(result, MappingTargetDTO{
-			ProtocolType: clientMappingKey(c.ID),
-			DisplayName:  "接続先: " + c.Name + "（" + c.DisplayName + "）",
-			Label:        c.Name,
-			IsClient:     true,
+			ProtocolType:      clientMappingKey(c.ID),
+			DisplayName:       "接続先: " + c.Name + "（" + c.DisplayName + "）",
+			Label:             c.Name,
+			IsClient:          true,
+			DefaultEndianness: order.Endianness,
+			DefaultByteOrder:  order.ByteOrder,
 		})
 	}
 	return result

@@ -24,6 +24,12 @@ import {
 import { useEscapeKey } from "./useEscapeKey";
 import { useNodeAddresses } from "./useNodeAddresses";
 import { BulkEditRow } from "./variableTypes";
+import {
+  BYTE_ORDER_LABELS,
+  defaultOrderOf,
+  ENDIANNESS_LABELS,
+  toOrder,
+} from "../utils/mappingOrder";
 
 export interface BulkMappingDialogHandle {
   // サーバー一覧を読み直してから、全変数のマッピングをまとめて編集するダイアログを開く
@@ -37,6 +43,8 @@ interface Props {
   memoryAreasByProtocol: Record<string, application.MemoryAreaDTO[]>;
   getWordCount: (dataType: string) => number;
   // サーバー一覧とメモリエリアを読み直す（ダイアログを開く直前に呼ぶ）
+  // 型が STRING を含むか（含む行だけ、文字の並びを選ばせる）
+  usesString: (dataType: string) => boolean;
   loadServerInstancesAndAreas: () => Promise<application.MappingTargetDTO[]>;
   // 保存したあとに呼ぶ（一覧の再読み込み）
   onChanged: () => Promise<void>;
@@ -52,6 +60,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
       serverInstances,
       memoryAreasByProtocol,
       getWordCount,
+      usesString,
       loadServerInstancesAndAreas,
       onChanged,
     },
@@ -79,6 +88,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
       const isNP = isNodePublishingProtocol(protocolType);
       const areas = memoryAreasByProtocol[protocolType] || [];
       const firstArea = selectableAreas(areas)[0]?.id ?? "";
+      const defaultOrder = defaultOrderOf(serverInstances, protocolType);
       return vars.map((v) => {
         const wc = getWordCount(v.dataType);
         const isBit = isBitDataType(v.dataType);
@@ -96,6 +106,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
             memoryArea: "",
             addressStr: "",
             endianness: "big",
+            byteOrder: "big",
             nodeEnabled: existing?.enabled ?? false,
             accessMode: existing?.accessMode ?? "readwrite",
           } as BulkEditRow;
@@ -132,7 +143,13 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
             wordCount: wc,
             memoryArea: targetArea?.id ?? existing?.memoryArea ?? defaultArea,
             addressStr: displayAddr,
-            endianness: existing?.endianness ?? "big",
+            // マッピングのない変数は、プロトコルの既定の並び（オムロン・三菱は下位ワードが先）
+            endianness: existing
+              ? toOrder(existing.endianness)
+              : defaultOrder.endianness,
+            byteOrder: existing
+              ? toOrder(existing.byteOrder)
+              : defaultOrder.byteOrder,
             nodeEnabled: false,
             accessMode: "readwrite",
           } as BulkEditRow;
@@ -330,6 +347,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                   memoryArea: row.memoryArea,
                   address: addr0based,
                   endianness: row.endianness,
+                  byteOrder: row.byteOrder,
                 } as application.ProtocolMappingDTO,
               ]);
             }
@@ -452,7 +470,8 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                             アドレス
                             <span className="th-note">(空=削除)</span>
                           </th>
-                          <th className="col-endian">エンディアン</th>
+                          <th className="col-endian">ワードの並び</th>
+                          <th className="col-endian">文字の並び</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -536,9 +555,35 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                                     })
                                   }
                                 >
-                                  <option value="big">Big</option>
-                                  <option value="little">Little</option>
+                                  <option value="big">
+                                    {ENDIANNESS_LABELS.big}
+                                  </option>
+                                  <option value="little">
+                                    {ENDIANNESS_LABELS.little}
+                                  </option>
                                 </select>
+                              </td>
+                              <td>
+                                {usesString(row.dataType) ? (
+                                  <select
+                                    aria-label="文字の並び"
+                                    value={row.byteOrder}
+                                    onChange={(e) =>
+                                      handleBulkRowChange(row.variableId, {
+                                        byteOrder: e.target.value,
+                                      })
+                                    }
+                                  >
+                                    <option value="big">
+                                      {BYTE_ORDER_LABELS.big}
+                                    </option>
+                                    <option value="little">
+                                      {BYTE_ORDER_LABELS.little}
+                                    </option>
+                                  </select>
+                                ) : (
+                                  <span className="bulk-not-applicable">—</span>
+                                )}
                               </td>
                             </tr>
                           );

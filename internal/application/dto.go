@@ -260,6 +260,8 @@ type ProtocolMappingDTO struct {
 	MemoryArea   string `json:"memoryArea"`
 	Address      int    `json:"address"`
 	Endianness   string `json:"endianness"`
+	// ByteOrder は STRING の 1 ワードの中の文字の並び（"big" / "little"。空は "big" と同じ）
+	ByteOrder string `json:"byteOrder,omitempty"`
 }
 
 // DataTypesDTO はデータ型一覧のDTO

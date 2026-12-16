@@ -152,8 +152,8 @@ func TestValueToWords_WordsToValue_Roundtrip(t *testing.T) {
 	for _, tc := range tests {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			words := ValueToWords(tc.value, tc.dt, "big")
-			got, err := WordsToValue(words, tc.dt, "big")
+			words := ValueToWords(tc.value, tc.dt, Order{Endianness: "big"})
+			got, err := WordsToValue(words, tc.dt, Order{Endianness: "big"})
 			if err != nil {
 				t.Fatalf("WordsToValue error: %v", err)
 			}
@@ -170,8 +170,8 @@ func TestValueToWords_WordsToValue_Roundtrip(t *testing.T) {
 
 func TestValueToWords_Endianness_DINT(t *testing.T) {
 	val := int32(0x12345678)
-	wordsBig := ValueToWords(val, TypeDINT, "big")
-	wordsLittle := ValueToWords(val, TypeDINT, "little")
+	wordsBig := ValueToWords(val, TypeDINT, Order{Endianness: "big"})
+	wordsLittle := ValueToWords(val, TypeDINT, Order{Endianness: "little"})
 
 	// big: 上位ワード先
 	if wordsBig[0] != 0x1234 || wordsBig[1] != 0x5678 {
@@ -183,8 +183,8 @@ func TestValueToWords_Endianness_DINT(t *testing.T) {
 	}
 
 	// 復元確認
-	gotBig, _ := WordsToValue(wordsBig, TypeDINT, "big")
-	gotLittle, _ := WordsToValue(wordsLittle, TypeDINT, "little")
+	gotBig, _ := WordsToValue(wordsBig, TypeDINT, Order{Endianness: "big"})
+	gotLittle, _ := WordsToValue(wordsLittle, TypeDINT, Order{Endianness: "little"})
 	if gotBig != val {
 		t.Errorf("DINT big roundtrip: got %v, want %v", gotBig, val)
 	}
@@ -195,8 +195,8 @@ func TestValueToWords_Endianness_DINT(t *testing.T) {
 
 func TestValueToWords_Endianness_REAL(t *testing.T) {
 	val := float32(math.Pi)
-	wordsBig := ValueToWords(val, TypeREAL, "big")
-	wordsLittle := ValueToWords(val, TypeREAL, "little")
+	wordsBig := ValueToWords(val, TypeREAL, Order{Endianness: "big"})
+	wordsLittle := ValueToWords(val, TypeREAL, Order{Endianness: "little"})
 
 	// big と little でワード順が逆になっているはず
 	if wordsBig[0] == wordsLittle[0] && wordsBig[1] == wordsLittle[1] {
@@ -204,8 +204,8 @@ func TestValueToWords_Endianness_REAL(t *testing.T) {
 	}
 
 	// それぞれのエンディアンで復元できること
-	gotBig, _ := WordsToValue(wordsBig, TypeREAL, "big")
-	gotLittle, _ := WordsToValue(wordsLittle, TypeREAL, "little")
+	gotBig, _ := WordsToValue(wordsBig, TypeREAL, Order{Endianness: "big"})
+	gotLittle, _ := WordsToValue(wordsLittle, TypeREAL, Order{Endianness: "little"})
 	if gotBig != val {
 		t.Errorf("REAL big roundtrip: got %v, want %v", gotBig, val)
 	}
@@ -220,8 +220,8 @@ func TestValueToWords_Endianness_REAL(t *testing.T) {
 
 func TestValueToWords_Endianness_LREAL(t *testing.T) {
 	val := float64(math.Pi)
-	wordsBig := ValueToWords(val, TypeLREAL, "big")
-	wordsLittle := ValueToWords(val, TypeLREAL, "little")
+	wordsBig := ValueToWords(val, TypeLREAL, Order{Endianness: "big"})
+	wordsLittle := ValueToWords(val, TypeLREAL, Order{Endianness: "little"})
 
 	// 4ワード
 	if len(wordsBig) != 4 || len(wordsLittle) != 4 {
@@ -229,8 +229,8 @@ func TestValueToWords_Endianness_LREAL(t *testing.T) {
 	}
 
 	// 復元確認
-	gotBig, _ := WordsToValue(wordsBig, TypeLREAL, "big")
-	gotLittle, _ := WordsToValue(wordsLittle, TypeLREAL, "little")
+	gotBig, _ := WordsToValue(wordsBig, TypeLREAL, Order{Endianness: "big"})
+	gotLittle, _ := WordsToValue(wordsLittle, TypeLREAL, Order{Endianness: "little"})
 	if gotBig != val {
 		t.Errorf("LREAL big roundtrip: got %v, want %v", gotBig, val)
 	}
@@ -246,9 +246,9 @@ func TestValueToWords_Endianness_LREAL(t *testing.T) {
 func TestValueToWords_StringFixed(t *testing.T) {
 	dt := NewStringType(6)
 	val := "hello"
-	words := ValueToWords(val, dt, "big")
+	words := ValueToWords(val, dt, Order{Endianness: "big"})
 
-	got, err := WordsToValue(words, dt, "big")
+	got, err := WordsToValue(words, dt, Order{Endianness: "big"})
 	if err != nil {
 		t.Fatalf("WordsToValue error: %v", err)
 	}
@@ -261,11 +261,11 @@ func TestValueToWords_StringFixed_Padding(t *testing.T) {
 	// 短い文字列 → ヌルパディング → 復元
 	dt := NewStringType(10)
 	val := "hi"
-	words := ValueToWords(val, dt, "big")
+	words := ValueToWords(val, dt, Order{Endianness: "big"})
 	if len(words) != 5 { // ceil(10/2)=5
 		t.Errorf("STRING[10] should produce 5 words, got %d", len(words))
 	}
-	got, err := WordsToValue(words, dt, "big")
+	got, err := WordsToValue(words, dt, Order{Endianness: "big"})
 	if err != nil || got != val {
 		t.Errorf("STRING[10] roundtrip: got %q err %v, want %q", got, err, val)
 	}
@@ -345,8 +345,8 @@ func TestTIME_Roundtrip(t *testing.T) {
 	// TIME型のValueToWords → WordsToValue ラウンドトリップ
 	cases := []string{"T#0ms", "T#100ms", "T#1d", "T#1h30m", "T#1h30m45s500ms"}
 	for _, s := range cases {
-		words := ValueToWords(s, TypeTIME, "big")
-		got, err := WordsToValue(words, TypeTIME, "big")
+		words := ValueToWords(s, TypeTIME, Order{Endianness: "big"})
+		got, err := WordsToValue(words, TypeTIME, Order{Endianness: "big"})
 		if err != nil || got != s {
 			t.Errorf("TIME roundtrip %q: got %q, err %v", s, got, err)
 		}
@@ -392,8 +392,8 @@ func TestFormatDATE(t *testing.T) {
 func TestDATE_Roundtrip(t *testing.T) {
 	cases := []string{"D#1970-01-01", "D#2024-01-15", "D#2000-12-31"}
 	for _, s := range cases {
-		words := ValueToWords(s, TypeDATE, "big")
-		got, err := WordsToValue(words, TypeDATE, "big")
+		words := ValueToWords(s, TypeDATE, Order{Endianness: "big"})
+		got, err := WordsToValue(words, TypeDATE, Order{Endianness: "big"})
 		if err != nil || got != s {
 			t.Errorf("DATE roundtrip %q: got %q, err %v", s, got, err)
 		}
@@ -442,8 +442,8 @@ func TestParseTIME_OF_DAY(t *testing.T) {
 func TestTIME_OF_DAY_Roundtrip(t *testing.T) {
 	cases := []string{"TOD#00:00:00", "TOD#12:30:15", "TOD#23:59:59"}
 	for _, s := range cases {
-		words := ValueToWords(s, TypeTIME_OF_DAY, "big")
-		got, err := WordsToValue(words, TypeTIME_OF_DAY, "big")
+		words := ValueToWords(s, TypeTIME_OF_DAY, Order{Endianness: "big"})
+		got, err := WordsToValue(words, TypeTIME_OF_DAY, Order{Endianness: "big"})
 		if err != nil || got != s {
 			t.Errorf("TIME_OF_DAY roundtrip %q: got %q, err %v", s, got, err)
 		}
@@ -481,8 +481,8 @@ func TestDATE_AND_TIME_Roundtrip(t *testing.T) {
 		"DT#2000-06-15-12:00:00",
 	}
 	for _, s := range cases {
-		words := ValueToWords(s, TypeDATE_AND_TIME, "big")
-		got, err := WordsToValue(words, TypeDATE_AND_TIME, "big")
+		words := ValueToWords(s, TypeDATE_AND_TIME, Order{Endianness: "big"})
+		got, err := WordsToValue(words, TypeDATE_AND_TIME, Order{Endianness: "big"})
 		if err != nil || got != s {
 			t.Errorf("DATE_AND_TIME roundtrip %q: got %q, err %v", s, got, err)
 		}
@@ -519,12 +519,12 @@ func TestArrayValueToWords_WordsToArrayValue_Roundtrip(t *testing.T) {
 	elemType := TypeINT
 	size := 3
 
-	words := ArrayValueToWords(arr, elemType, size, "big", nil)
+	words := ArrayValueToWords(arr, elemType, size, Order{Endianness: "big"}, nil)
 	if len(words) != 3 {
 		t.Fatalf("ArrayValueToWords: expected 3 words, got %d", len(words))
 	}
 
-	got, err := WordsToArrayValue(words, elemType, size, "big", nil)
+	got, err := WordsToArrayValue(words, elemType, size, Order{Endianness: "big"}, nil)
 	if err != nil {
 		t.Fatalf("WordsToArrayValue error: %v", err)
 	}
@@ -538,12 +538,12 @@ func TestArrayValueToWords_WordsToArrayValue_Roundtrip(t *testing.T) {
 func TestArrayValueToWords_DINT(t *testing.T) {
 	// DINT配列: 2ワード/要素 × 2要素 = 4ワード
 	arr := []interface{}{int32(0x12345678), int32(-1)}
-	words := ArrayValueToWords(arr, TypeDINT, 2, "big", nil)
+	words := ArrayValueToWords(arr, TypeDINT, 2, Order{Endianness: "big"}, nil)
 	if len(words) != 4 {
 		t.Fatalf("DINT array: expected 4 words, got %d", len(words))
 	}
 	// 復元
-	got, err := WordsToArrayValue(words, TypeDINT, 2, "big", nil)
+	got, err := WordsToArrayValue(words, TypeDINT, 2, Order{Endianness: "big"}, nil)
 	if err != nil || got[0] != arr[0] || got[1] != arr[1] {
 		t.Errorf("DINT array roundtrip failed: got %v, err %v", got, err)
 	}
@@ -569,12 +569,12 @@ func TestStructValueToWords_WordsToStructValue_Roundtrip(t *testing.T) {
 		"y": int16(20),
 	}
 
-	words := StructValueToWords(val, structDef, "big", nil)
+	words := StructValueToWords(val, structDef, Order{Endianness: "big"}, nil)
 	if len(words) != 2 {
 		t.Fatalf("Point struct: expected 2 words, got %d", len(words))
 	}
 
-	got, err := WordsToStructValue(words, structDef, "big", nil)
+	got, err := WordsToStructValue(words, structDef, Order{Endianness: "big"}, nil)
 	if err != nil {
 		t.Fatalf("WordsToStructValue error: %v", err)
 	}
@@ -599,12 +599,12 @@ func TestStructValueToWords_MultipleTypes(t *testing.T) {
 		"value": float32(3.14),
 	}
 
-	words := StructValueToWords(val, structDef, "big", nil)
+	words := StructValueToWords(val, structDef, Order{Endianness: "big"}, nil)
 	if len(words) != 3 {
 		t.Fatalf("Sensor struct: expected 3 words, got %d", len(words))
 	}
 
-	got, err := WordsToStructValue(words, structDef, "big", nil)
+	got, err := WordsToStructValue(words, structDef, Order{Endianness: "big"}, nil)
 	if err != nil {
 		t.Fatalf("WordsToStructValue error: %v", err)
 	}
@@ -622,7 +622,7 @@ func TestStructValueToWords_MultipleTypes(t *testing.T) {
 
 func TestWordsToValue_EmptyWords(t *testing.T) {
 	// 空のワード列はデフォルト値を返す
-	v, err := WordsToValue([]uint16{}, TypeINT, "big")
+	v, err := WordsToValue([]uint16{}, TypeINT, Order{Endianness: "big"})
 	if err != nil {
 		t.Fatalf("WordsToValue(empty, INT) error: %v", err)
 	}
@@ -632,7 +632,7 @@ func TestWordsToValue_EmptyWords(t *testing.T) {
 }
 
 func TestWordsToValue_UnsupportedType(t *testing.T) {
-	_, err := WordsToValue([]uint16{1}, DataType("Unknown"), "big")
+	_, err := WordsToValue([]uint16{1}, DataType("Unknown"), Order{Endianness: "big"})
 	if err == nil {
 		t.Error("WordsToValue with unknown type should return error")
 	}

@@ -79,7 +79,7 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -525,7 +525,7 @@ frontend/src/
   - `loadServerInstancesAndAreas` は `useCallback` で定義し、マウント時・ダイアログオープン時の両方から呼び出す
 - **一括マッピング編集**: ツールバーの「一括マッピング編集」ボタンで全変数のマッピングをテーブル形式で一括設定
   - プロトコルを選択すると全変数が一覧表示され、まとめて編集・保存できる
-  - **レジスタ型プロトコル**（Modbus など）: メモリエリア / アドレス（空欄=そのプロトコルのマッピング削除） / エンディアンをテーブル表示
+  - **レジスタ型プロトコル**（Modbus など）: メモリエリア / アドレス（空欄=そのプロトコルのマッピング削除） / ワードの並び / 文字の並び（STRING を含む型の行だけ）をテーブル表示。マッピングのない変数の並びは、プロトコルの既定
   - **ノード公開型プロトコル**（OPC UA など、`SupportsNodePublishing=true`）: 公開チェック / アクセスモード / NodeID をテーブル表示
   - アドレス重複検出: `findBulkRowConflicts()` で同じメモリエリア内のアドレス範囲重複を検出し、該当行をオレンジハイライト・入力欄のボーダーをオレンジに・⚠アイコン表示。重複件数バナーをダイアログ下部（スクロール外・ボタン上）に固定表示
   - 保存時に他プロトコルのマッピングを保持（`variable.mappings.filter(m => m.protocolType !== bulkProtocol)`）
@@ -693,9 +693,15 @@ JavaScript（goja）でPLC動作を記述。
 #### プロトコルマッピング
 
 変数を複数プロトコルのメモリアドレスにマッピング可能：
-- 各マッピングは `protocolType`, `memoryArea`, `address`, `endianness` を指定
+- 各マッピングは `protocolType`, `memoryArea`, `address`, `endianness`, `byteOrder` を指定
 - フィールド・要素のアドレスは自動計算（ベースアドレス + オフセット）
-- エンディアンは変数ごとに設定可能（big/little）
+- **並び**（マッピングごと。`variable.Order`。値とワード列の変換は、どれもこれを受け取る）
+  - `endianness`（画面は「ワードの並び」）: 2 ワード以上の数値・時間のワードの並び。`big` は上位ワードが先、`little` は下位ワードが先
+  - `byteOrder`（画面は「文字の並び」）: STRING の 1 ワードの中の文字の並び。`big` は先の文字が上位バイト（`"AB"` → `0x4142`）、`little` は下位バイト（`0x4241`。MELSEC）。構造体のフィールド・配列の要素の STRING にも効く。画面は、STRING を含む型のときだけ選ばせる（`usesString()`）
+  - **既定はプロトコルが決める**（`protocol.MappingOrderProvider` をサーバーかクライアントのファクトリーに実装する。#154 PCP1・PCP2）: FINS・Host Link は下位ワードが先・上位バイトが先、SLMP・MC プロトコルは両方とも下位が先、実装しないプロトコル（Modbus）は両方とも上位が先。`GetMappingTargets()` の `defaultEndianness` / `defaultByteOrder` で画面に渡し、画面は新しく足すマッピングと、プロトコルを選び直したマッピングに入れる。以前は、どのプロトコルでも上位が先で、オムロン・三菱の慣習どおりの HMI をつなぐと DINT・REAL・文字列が化けた
+  - `UpdateVariableMappings()` は、並びを省いたマッピング（HTTP API）をマッピング先の既定にする。`big` / `little` 以外は断る
+  - **保存済みのマッピングの読み方は変えない**: `byteOrder` を足す前に保存したマッピング（項目がない）は、上位バイトが先のまま読み、保存し直しても項目を足さない（プロジェクトの互換）。画面と API に返すときは、空の並びを `big` と書いて返す（`orderValue()`。読んだものをそのまま送り返したとき、プロトコルの既定に置き換わらないように）
+  - テスト: `variable/byte_order_test.go`、`application/mapping_order_test.go`、`internal/protocols/mapping_order_test.go`（組み込みのプロトコルの既定）、画面は `slmp.spec.ts`
 - **競合警告**: 複数の変数が同じレジスタに割り当てられた場合、ワーニングを表示（保存は可能）
   - ダイアログ内: 各マッピング行の下に `.mapping-conflict-warning` で警告メッセージ
   - 変数一覧: マッピング列の先頭に `.mapping-conflict-icon` で ⚠ アイコン（ホバーでツールチップ）
@@ -747,7 +753,7 @@ JavaScript（goja）でPLC動作を記述。
   - 実際の COM ポートでの試験: `rtu/serial_hw_test.go`（配線・RTU と ASCII の読み書き・応答の時間）と `rtu/serial_hw_unplug_test.go`（手で抜き差しする）、`internal/protocols/integration_serial_hw_test.go`（Karakuri の Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）のサーバーに、同じプロトコルのクライアントからつなぐ。ポーリングと変数マッピングも）。COM ポートを取り合うので、パッケージをまたいで流すときは `go test -p 1` にする。2 つのポートをクロスでつなぎ、環境変数 `KARAKURI_SERIAL_PAIR`（`COM4,COM6` の形。サーバー側, マスター側）を設定したときだけ動く（CI では飛ばす）。抜き差しは `KARAKURI_SERIAL_UNPLUG=1` も要る。CPU の使い方は OS の側（`Get-Process rtu.test` の `TotalProcessorTime`）で見る（Go の `runtime/metrics` の CPU 時間は、システムコールの中の時間を数えない）
 - **OPC UA**（`internal/protocols/opcua/`）: 実際の OPC UA クライアントでつなぐ。`host_integration_test.go` は実際の変数ストアを使う（他のテストはフェイクの変数ストアを使うため、変数ストアが持つ値の型や型変換を通らない）
 - 設定フォルダに書き込むパッケージのテストは、`TestMain` で `KARAKURI_CONFIG_DIR` を一時フォルダに向ける
-- **プロジェクトのファイルの互換**（`internal/protocols/project_compat_test.go`）: `testdata/projects/` の各ファイル（そのバージョンのアプリで保存したもの。いまは `v0.0.48.json`・`v0.0.51.json`・`v0.0.52.json`（モニタリングに変数・接続先の値が入った）。v0.0.48 は、OPC UA のセキュリティの項目が既定値で増えるので `v0.0.48.expected.json` と比べる）を読み込んで保存し直し、元と同じになることを確かめる。読み込みは、読めない変数・構造体型・コマンドなどを黙って読み飛ばすので、エラーにならないだけでは足りない
+- **プロジェクトのファイルの互換**（`internal/protocols/project_compat_test.go`）: `testdata/projects/` の各ファイル（そのバージョンのアプリで保存したもの。いまは `v0.0.48.json`・`v0.0.51.json`・`v0.0.52.json`（モニタリングに変数・接続先の値が入った）・`v0.0.53.json`（マッピングに文字の並び `byteOrder` が入った）。v0.0.48 は、OPC UA のセキュリティの項目が既定値で増えるので `v0.0.48.expected.json` と比べる）を読み込んで保存し直し、元と同じになることを確かめる。読み込みは、読めない変数・構造体型・コマンドなどを黙って読み飛ばすので、エラーにならないだけでは足りない
   - 置いたファイルは書き換えない（利用者の手元にあるファイルの代わり）。保存の形を変えて、保存し直したものが元と違うのが正しいときは、期待する内容を `<名前>.expected.json` に置く
   - 保存の形を変えたら、新しいバージョンのファイルを足す: `KARAKURI_WRITE_PROJECT_FIXTURE=v0.0.49 go test -run TestWriteProjectFixture ./internal/protocols`（全プロトコルのサーバーと接続先・全部の型の変数・構造体型・マッピング・公開・スクリプト・モニタリングを、既定値でない値で作る）
 - **後片付けの漏れ**（`internal/protocols/leak_test.go`）: サーバーの起動・停止、クライアントの送信・切断・削除、ポーリングとサブスクリプションの開始・停止、スクリプトの開始・停止を 20 回くり返して、ゴルーチンが増えないことを確かめる（Modbus TCP・FINS・SLMP・OPC UA）。シリアル（Modbus RTU / ASCII・Host Link・MC プロトコル）は、実機の試験 `TestHW_NoGoroutineLeak_Serial`（`integration_serial_hw_test.go`。`KARAKURI_SERIAL_PAIR` を設定したときだけ）
@@ -808,6 +814,7 @@ JavaScript（goja）でPLC動作を記述。
   - ビットのエリアにワード単位で読み書きする要求は、DataStore にはビットとして渡す（ビットのエリアにワードで書くと、変数と同期する包みが、書かれた範囲を取り違える）
   - 番号を 16 進で書くデバイスがあるプロトコルは、`MemoryArea.HexAddress` を付ける（画面が 16 進で表示・入力する）
   - DataStore は、ワードのエリアのビット・ビットのエリアのワードの読み書きにも対応する（`protocol.DataStore` の決まり）
+  - PLC の慣習で 2 ワードの値が下位ワードから・文字が下位バイトから並ぶなら、ファクトリー（サーバーとクライアントの両方）に `protocol.MappingOrderProvider`（`DefaultMappingOrder()`）を実装する（変数のマッピングの並びの既定になる）
   - ファクトリーに `protocol.AddressParser`（`ParseAddress()`: そのプロトコルの PLC の書き方 → エリアとアドレス）を実装する（HTTP API で `D10.3` のようにアドレスを書けるようにする）。外から来る文字なので、ファズテストも足す
 
 ## 重要な実装ポイント
@@ -1217,6 +1224,7 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
   - 応答の `area`・`address` は、決まったエリアと 0 始まりのアドレス（ワードのエリアのビットは、ワード × 16 + ビット）
 - **メモリ**: アドレスは 0 始まり（画面の 1 始まりの表示とは違う）。`count` は 1〜65535。ワードの値は -32768〜65535（負の数は 2 の補数）。まとめての書き込み（`PUT .../words`・`PUT .../bits`）は、エリアの範囲に収まるかを先に確かめ、範囲外なら 1 つも書かない（`PLCService.WriteWords()` / `WriteBits()`）
   - ワードのエリアをビットで（アドレスはビットの番号 = ワード × 16 + ビット）、ビットのエリアをワードで（そのビットから 16 点で 1 ワード）も読み書きできる（`protocol.DataStore` の決まり）。範囲は、その単位で数える（`checkAreaRange()`。以前は、ワードのエリアにビットで書くと、大きさをワードの数のまま比べて、後ろの 15/16 に書けなかった）
+- **マッピングの並び**: `PUT /api/variables/{ref}/mappings` で `endianness`・`byteOrder` を省くと、マッピング先のプロトコルの既定（`/api/mapping-targets` の `defaultEndianness` / `defaultByteOrder`）にする。読むときは、いつも `big` か `little` を返す
 - **部分の更新**: `PUT /api/variables/{ref}`（名前・データ型）、`PUT /api/clients/{ref}`（名前・設定）、`PUT .../polling`（周期・失敗の回数）は、省いたものをいまの値のままにする。保存したコマンドの `PUT` は、`mode` を省くと名前だけを変える
 - **クライアントの送信**: タイムアウト・例外応答などの通信の結果も 200 で返し、結果の `status` に入れる（16 進が読めない・コマンドの項目が違うなど、送る前の誤りは 400）
 

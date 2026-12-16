@@ -85,12 +85,12 @@ type VariableSyncStatus struct {
 
 type syncEntry struct {
 	// マッピングと型（変わったら状態を作り直す）
-	area       string
-	address    uint32
-	endianness string
-	dataType   variable.DataType
-	layout     string // 型の並び（構造体のフィールドの順・型まで。構造体型を変えたら作り直すため）
-	count      int    // ワード数（ビットのエリアなら 1）
+	area     string
+	address  uint32
+	order    variable.Order
+	dataType variable.DataType
+	layout   string // 型の並び（構造体のフィールドの順・型まで。構造体型を変えたら作り直すため）
+	count    int    // ワード数（ビットのエリアなら 1）
 
 	changes   uint64      // この同期以外から変数が変わった回数
 	userValue interface{} // この同期以外から最後に書かれた値
@@ -147,9 +147,9 @@ func (d *DeviceSync) entryLocked(v *variable.Variable, m *variable.ProtocolMappi
 	}
 	layout := layoutOf(v.DataType, d.varStore.TypeResolver(), 0)
 	e := d.entries[v.ID]
-	if e == nil || e.area != m.MemoryArea || e.address != m.Address || e.endianness != m.Endianness || e.dataType != v.DataType || e.layout != layout || e.count != count {
+	if e == nil || e.area != m.MemoryArea || e.address != m.Address || e.order != m.Order() || e.dataType != v.DataType || e.layout != layout || e.count != count {
 		// マッピング・型（構造体型のフィールドの順や型も）が変わったら、機器から読み直すまで書かない
-		e = &syncEntry{area: m.MemoryArea, address: m.Address, endianness: m.Endianness, dataType: v.DataType, layout: layout, count: count}
+		e = &syncEntry{area: m.MemoryArea, address: m.Address, order: m.Order(), dataType: v.DataType, layout: layout, count: count}
 		switch {
 		case !ok:
 			e.state, e.readErr = SyncStateInvalid, "接続先にないエリアです: "+m.MemoryArea
@@ -170,7 +170,7 @@ func (d *DeviceSync) imageOf(v *variable.Variable, e *syncEntry) (DeviceImage, b
 	if d.areas[e.area].IsBit {
 		return DeviceImage{Bits: []bool{variable.ValueToBool(v.Value, v.DataType)}}, true
 	}
-	words, ok := encodeVariableWords(d.varStore, v, e.endianness)
+	words, ok := encodeVariableWords(d.varStore, v, e.order)
 	if !ok || len(words) != e.count {
 		return DeviceImage{}, false
 	}
@@ -320,7 +320,7 @@ func (d *DeviceSync) ApplyRead(block ReadBlock, words []uint16, bits []bool, at 
 		if block.IsBit {
 			value = img.Bits[0]
 		} else {
-			value, ok = decodeVariableWords(d.varStore, mv.v, img.Words, e.endianness)
+			value, ok = decodeVariableWords(d.varStore, mv.v, img.Words, e.order)
 		}
 		if !ok {
 			e.state, e.readErr = SyncStateInvalid, "読んだ内容を変数の値にできません"

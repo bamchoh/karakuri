@@ -39,6 +39,7 @@ import {
   getWordCount as getWordCountOf,
   FlatRow,
 } from "./variableTypes";
+import { usesString } from "../utils/mappingOrder";
 
 // 接続先にマッピングした変数の同期の状態を読み直す間隔
 const DEVICE_STATUS_REFRESH_MS = 500;
@@ -271,6 +272,8 @@ export function VariableView() {
   // データ型のワード数（読み込み済みのデータ型・構造体型から求める）
   const getWordCount = (dataType: string): number =>
     getWordCountOf(dataType, dataTypes, structTypes);
+  const usesStringType = (dataType: string): boolean =>
+    usesString(dataType, structTypes);
 
   // 変数をフラットな行に展開
   const flattenVariable = (v: application.VariableDTO): FlatRow[] => {
@@ -995,6 +998,7 @@ export function VariableView() {
         serverInstances={serverInstances}
         memoryAreasByProtocol={memoryAreasByProtocol}
         getWordCount={getWordCount}
+        usesString={usesStringType}
         loadServerInstancesAndAreas={loadServerInstancesAndAreas}
         onChanged={loadVariables}
       />
@@ -1005,6 +1009,7 @@ export function VariableView() {
         serverInstances={serverInstances}
         memoryAreasByProtocol={memoryAreasByProtocol}
         getWordCount={getWordCount}
+        usesString={usesStringType}
         loadServerInstancesAndAreas={loadServerInstancesAndAreas}
         onChanged={loadVariables}
       />

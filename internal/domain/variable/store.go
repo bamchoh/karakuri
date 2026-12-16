@@ -661,6 +661,9 @@ func (s *VariableStore) Snapshot() map[string]interface{} {
 					"address":      m.Address,
 					"endianness":   m.Endianness,
 				}
+				if m.ByteOrder != "" {
+					mappingData[i]["byteOrder"] = m.ByteOrder
+				}
 			}
 			varData["mappings"] = mappingData
 		}
@@ -800,12 +803,14 @@ func (s *VariableStore) Restore(data map[string]interface{}) error {
 				memoryArea, _ := mMap["memoryArea"].(string)
 				address, _ := mMap["address"].(float64)
 				endianness, _ := mMap["endianness"].(string)
+				byteOrder, _ := mMap["byteOrder"].(string)
 
 				mappings = append(mappings, ProtocolMapping{
 					ProtocolType: protocolType,
 					MemoryArea:   memoryArea,
 					Address:      uint32(address),
 					Endianness:   endianness,
+					ByteOrder:    byteOrder,
 				})
 			}
 			s.mappings[id] = mappings

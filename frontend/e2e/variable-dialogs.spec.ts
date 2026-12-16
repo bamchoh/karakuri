@@ -861,6 +861,7 @@ test.describe("マッピング設定ダイアログ（レジスタ型）", () =>
         memoryArea: "holdingRegisters",
         address: 4,
         endianness: "little",
+        byteOrder: "big",
       },
     ]);
 
@@ -1008,6 +1009,7 @@ test.describe("一括マッピング編集ダイアログ（レジスタ型）",
         memoryArea: "holdingRegisters",
         address: 2,
         endianness: "big",
+        byteOrder: "big",
       },
     ]);
     await expect(variableRow(page, "B").locator("td.var-mapping")).toHaveText(
