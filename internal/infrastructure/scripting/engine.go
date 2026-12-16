@@ -90,14 +90,29 @@ type runningScript struct {
 	script *script.Script
 	cancel context.CancelFunc
 	vm     *goja.Runtime
+	done   chan struct{} // 周期実行のゴルーチンが終わったら閉じる
 }
 
 // stop は周期実行を止め、実行中のコードも打ち切る。
 // 取り消しだけでは、実行中のコード（無限ループなど）は終わるまで動き続けるので、VM に割り込む
-// （Go の関数の呼び出しの中なら、そこから戻った時点で止まる）
+// （Go の関数の呼び出しの中なら、そこから戻った時点で止まる）。終わりを待つのは wait
 func (rs *runningScript) stop() {
 	rs.cancel()
 	rs.vm.Interrupt(errScriptStopped)
+}
+
+// stopWaitLimit は、止めたスクリプトの終わりを待つ時間の上限
+// （Go の関数の呼び出し、たとえば clients(...).send() の中にいると、そこから戻るまで止まらない）
+var stopWaitLimit = 5 * time.Second
+
+// wait は、止めたスクリプトのゴルーチンが終わるまで待つ（上限まで）。e.mu を持たずに呼ぶ
+// （ゴルーチンは、コンソールに出すときに e.mu を取る）。
+// 待たずに次の実行を始めると、前の実行の最後の書き込み（vars.N = 1 など）が、新しい実行のあとに届くことがある
+func (rs *runningScript) wait() {
+	select {
+	case <-rs.done:
+	case <-time.After(stopWaitLimit):
+	}
 }
 
 // errScriptStopped は、停止したときに実行中のコードへ割り込む理由
@@ -269,19 +284,25 @@ func (e *ScriptEngine) StartScript(s *script.Script) error {
 }
 
 func (e *ScriptEngine) startScript(s *script.Script) error {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-
 	// 周期が 0 以下だと、周期実行のタイマーを作れない（作ろうとするとゴルーチンの中で panic して、アプリが落ちる）
 	if s.Interval <= 0 {
 		return fmt.Errorf("周期は 1ms 以上にしてください（%v）", s.Interval)
 	}
 
-	// 既に実行中の場合は停止
-	if existing, ok := e.scripts[s.ID]; ok {
+	// 既に実行中の場合は停止し、終わるまで待つ（ロックの外で待つ。待つ間にまた開始されたら、それも止める）
+	e.mu.Lock()
+	for {
+		existing, ok := e.scripts[s.ID]
+		if !ok {
+			break
+		}
 		existing.stop()
 		delete(e.scripts, s.ID)
+		e.mu.Unlock()
+		existing.wait()
+		e.mu.Lock()
 	}
+	defer e.mu.Unlock()
 
 	vm := e.createVM(s.ID, s.Name)
 
@@ -298,6 +319,7 @@ func (e *ScriptEngine) startScript(s *script.Script) error {
 		script: s,
 		cancel: cancel,
 		vm:     vm,
+		done:   make(chan struct{}),
 	}
 	e.scripts[s.ID] = rs
 
@@ -305,6 +327,7 @@ func (e *ScriptEngine) startScript(s *script.Script) error {
 	// s は呼び出し側が書き換えることがある（スクリプトの保存）。ゴルーチンには、開始した時点の値を渡す
 	id, name, interval := s.ID, s.Name, s.Interval
 	go func() {
+		defer close(rs.done)
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
@@ -372,29 +395,33 @@ func errorText(err error) string {
 	return nativeFrame.ReplaceAllString(err.Error(), "")
 }
 
-// StopScript はスクリプトを停止する
+// StopScript はスクリプトを停止し、実行中のコードが終わるまで待つ（戻ったあとは、変数を書かない）
 func (e *ScriptEngine) StopScript(scriptID string) error {
 	e.mu.Lock()
-	defer e.mu.Unlock()
-
 	rs, ok := e.scripts[scriptID]
 	if !ok {
+		e.mu.Unlock()
 		return fmt.Errorf("script not found: %s", scriptID)
 	}
-
 	rs.stop()
 	delete(e.scripts, scriptID)
+	e.mu.Unlock()
+	rs.wait()
 	return nil
 }
 
-// StopAll は全てのスクリプトを停止する
+// StopAll は全てのスクリプトを停止し、終わるまで待つ
 func (e *ScriptEngine) StopAll() {
 	e.mu.Lock()
-	defer e.mu.Unlock()
-
+	stopped := make([]*runningScript, 0, len(e.scripts))
 	for id, rs := range e.scripts {
 		rs.stop()
 		delete(e.scripts, id)
+		stopped = append(stopped, rs)
+	}
+	e.mu.Unlock()
+	for _, rs := range stopped {
+		rs.wait()
 	}
 }
 

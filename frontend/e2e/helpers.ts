@@ -211,6 +211,8 @@ export async function createVariable(
   page: Page,
   name: string,
   dataType = "INT",
+  // 配列・構造体には、型に合う値を渡す（0 は断られる）。null / undefined は渡せない
+  // （Wails のバインディングは、引数が null だと応答を返さない）
   value: unknown = 0,
 ) {
   return api<{ id: string; name: string }>(

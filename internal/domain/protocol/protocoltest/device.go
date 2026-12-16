@@ -28,6 +28,21 @@ type Device struct {
 	Down atomic.Bool
 	// Writes は書き込みのリクエストを受けた回数
 	Writes atomic.Int32
+	// missing は、機器にないアドレス（エリア → アドレス）。含む範囲の読み書きは例外応答（mu で守る）
+	missing map[string]map[int]bool
+}
+
+// SetMissing は、area の addr を機器にないアドレスにする（含む範囲の読み書きを、例外応答で断る）
+func (d *Device) SetMissing(area string, addr int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.missing == nil {
+		d.missing = map[string]map[int]bool{}
+	}
+	if d.missing[area] == nil {
+		d.missing[area] = map[int]bool{}
+	}
+	d.missing[area][addr] = true
 }
 
 // NewDevice は空のフェイクの機器を作る
@@ -96,6 +111,11 @@ func (d *Device) handle(req []byte) protocol.CommandResult {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	for i := 0; i < count; i++ {
+		if d.missing[area.ID][addr+i] {
+			return protocol.CommandResult{Sent: req, Status: protocol.CommandException, Error: fmt.Sprintf("アドレス %d はありません", addr+i)}
+		}
+	}
 	switch req[0] {
 	case 'R':
 		values := make([]protocol.ResultValue, count)
