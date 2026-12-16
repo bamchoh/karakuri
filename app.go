@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -159,23 +160,43 @@ func (a *App) shutdown(ctx context.Context) {
 
 // GetHTTPAPIPort は現在のHTTP APIポート番号を返す
 func (a *App) GetHTTPAPIPort() int {
-	return a.httpAPIPort
+	port, _, _ := a.httpAPI.State()
+	return port
 }
 
-// SetHTTPAPIPort はHTTP APIポートを変更してサーバーを再起動する
+// HTTPAPIStatus は HTTP API のいまの状態（画面の下の帯に出す）
+type HTTPAPIStatus struct {
+	Port    int    `json:"port"`
+	Running bool   `json:"running"`
+	Error   string `json:"error"` // 待ち受けられなかった理由（待ち受けていれば空）
+}
+
+// GetHTTPAPIStatus は HTTP API のポートと、待ち受けているか・待ち受けられなかった理由を返す
+// （起動のときにポートが使われていたら、画面に「停止中」と出すため。#154 PCP4）
+func (a *App) GetHTTPAPIStatus() HTTPAPIStatus {
+	port, running, err := a.httpAPI.State()
+	st := HTTPAPIStatus{Port: port, Running: running}
+	if err != nil {
+		st.Error = err.Error()
+	}
+	return st
+}
+
+// SetHTTPAPIPort はHTTP APIポートを変更してサーバーを再起動する。
+// 新しいポートで待ち受けられなければ、いまのサーバーを動かしたままにし、設定ファイルも変えない
+// （以前は先に設定を保存して、いまのサーバーを止めたので、API が止まり、使えないポートが次の起動にも残った。#154 PCP4）
 func (a *App) SetHTTPAPIPort(port int) error {
 	if port < 1024 || port > 65535 {
 		return fmt.Errorf("ポート番号は1024〜65535の範囲で指定してください")
 	}
-	if err := saveHTTPAPIPort(port); err != nil {
-		return err
-	}
 	if err := a.httpAPI.Restart(port); err != nil {
-		err = fmt.Errorf("ポート %d でHTTP APIサーバーを起動できませんでした: %w", port, err)
-		a.plcService.AppLog().Errorf(logSourceHTTPAPI, "%v", err)
+		a.plcService.AppLog().Errorf(logSourceHTTPAPI, "ポートを %d に変更できませんでした: %v（%v）", port, err, errors.Unwrap(err))
 		return err
 	}
 	a.httpAPIPort = port
+	if err := saveHTTPAPIPort(port); err != nil {
+		a.plcService.AppLog().Warnf(logSourceHTTPAPI, "ポート %d を設定ファイルに保存できませんでした（次に起動したときは前のポート）: %v", port, err)
+	}
 	a.plcService.AppLog().Infof(logSourceHTTPAPI, "ポートを %d に変更しました: http://localhost:%d/api", port, port)
 	return nil
 }

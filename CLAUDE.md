@@ -616,7 +616,8 @@ JavaScript（goja）でPLC動作を記述。
   - `GetVariableDeviceStatuses()`: 接続先にマッピングした変数の同期の状態（`state`: `""`（まだ読めていない）/ `ok` / `comm_error` / `invalid` / `stopped`、`writePending`、`error`）
 - **HTTP API 設定**:
   - `GetHTTPAPIPort()`: 現在のHTTP APIポート番号を返す
-  - `SetHTTPAPIPort(port)`: ポートを変更してHTTP APIサーバーを再起動（1024〜65535、設定ファイルに永続化）
+  - `SetHTTPAPIPort(port)`: ポートを変更してHTTP APIサーバーを再起動（1024〜65535、設定ファイルに永続化）。新しいポートで待ち受けられなければ、いまのサーバーを動かしたままエラーを返し、設定ファイルも変えない
+  - `GetHTTPAPIStatus()`: ポート・待ち受けているか・待ち受けられなかった理由（起動のときにポートが使われていると、API は止まっている）
 
 ### 変数管理とデータ型システム
 
@@ -1161,7 +1162,8 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
 - `NewServer(svc *application.PLCService, port int)` で生成。`PLCService` を直接依存として持つ
 - `Start()` でバックグラウンドゴルーチンとして起動（ノンブロッキング）
 - `Shutdown(ctx)` でグレースフルシャットダウン
-- `Restart(port int)` で既存サーバーをシャットダウンして新ポートで再起動
+- `Restart(port int)` で新ポートで再起動する。**先に新しいポートを開けてから**、いまのサーバーを止める（開けなければ、いまのサーバーのまま。以前は先に止めて、使われているポートだと API が止まったままになった。#154 PCP4）。`State()` がポート・待ち受けているか・理由を返す
+- 待ち受ける前に、ループバック（127.0.0.1 と、使えれば ::1）で同じポートを開けるかを確かめ、開けなければエラーにする（`listen()`）。ほかのアプリがループバックだけで待ち受けていると、Windows では全部のアドレスでの待ち受けが成功してしまい、`http://localhost:ポート` への要求がほかのアプリに届いた（#154 PCP5）
 - Go 1.22+ の `net/http` ServeMux を使用（`GET /path/{id}` 形式のメソッド + パスパラメーター指定）
 - **エンドポイントは `routes()` の表に 1 行ずつ書き、`openapi.json` にも同じものを書く**（テストが突き合わせる）。ハンドラーは `PLCService` の関数を呼ぶだけにする（Wails のバインディングと同じ関数を使う）
 
@@ -1209,7 +1211,7 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
 
 #### UI表示
 
-画面の下の帯（ログの見出しの行）の右端に HTTP API URL (`http://localhost:{port}/api`) を常時表示（`HttpApiIndicator`）。✎ ボタンでポート編集モードに切り替え。保存時に `SetHTTPAPIPort()` を呼び出してサーバーを再起動。
+画面の下の帯（ログの見出しの行）の右端に HTTP API URL (`http://localhost:{port}/api`) を常時表示（`HttpApiIndicator`）。✎ ボタンでポート編集モードに切り替え。保存時に `SetHTTPAPIPort()` を呼び出してサーバーを再起動。変えられなければ、入力欄を開いたまま理由を出す。待ち受けていないときは、URL の代わりに「停止中（ポート N を使えません）」を赤で出す（理由はホバー。`GetHTTPAPIStatus()`）
 
 ## License
 
