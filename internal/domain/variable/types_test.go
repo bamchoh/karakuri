@@ -30,7 +30,7 @@ func TestDataType_WordCount(t *testing.T) {
 		{TypeDATE, 4},
 		{TypeDATE_AND_TIME, 4},
 		// STRING（後方互換）
-		{TypeSTRING, 1},
+		{TypeSTRING, 40}, // 長さなしは STRING[80] と同じ
 		// STRING[n]: ceil(n/2)
 		{NewStringType(1), 1},  // ceil(1/2)=1
 		{NewStringType(2), 1},  // ceil(2/2)=1

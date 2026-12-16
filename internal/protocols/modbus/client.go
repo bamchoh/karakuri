@@ -16,6 +16,7 @@ import (
 
 	"karakuri/internal/domain/protocol"
 	"karakuri/internal/domain/protocol/fields"
+	"karakuri/internal/protocols/netconn"
 )
 
 // Modbus TCP のクライアント。外部の機器（Modbus TCP サーバー）につないで、リクエストを送る。
@@ -330,6 +331,14 @@ type TCPClient struct {
 
 // Connected は接続中かどうかを返す
 func (c *TCPClient) Connected() bool {
+	// 送っていない間は、接続が生きているかをのぞく（相手が閉じていたら閉じて、つながっていないと答える。#154 U17）。
+	// 送信中は、その送信の結果を待つ
+	if c.mu.TryLock() {
+		if c.conn != nil && netconn.Stale(c.conn) {
+			c.closeLocked()
+		}
+		c.mu.Unlock()
+	}
 	return c.connected.Load()
 }
 
@@ -454,6 +463,11 @@ func (c *TCPClient) Send(ctx context.Context, pdu []byte) protocol.CommandResult
 		result.Elapsed = time.Since(start)
 		if protoID != 0 {
 			return fail(protocol.CommandError, fmt.Sprintf("応答のプロトコル ID が 0 ではありません（%d）", protoID))
+		}
+		// 応答の UnitID が送ったものと違えば、ほかの機器の応答（ゲートウェイの取り違えなど）なので、使わない（#154 CL7）
+		if header[6] != c.unitID {
+			c.closeLocked()
+			return fail(protocol.CommandError, fmt.Sprintf("応答の UnitID（%d）が、送った UnitID（%d）と違います", header[6], c.unitID))
 		}
 		status, values, msg := decodeResponse(pdu, body)
 		result.Status = status
@@ -600,6 +614,10 @@ func decodeResponse(req, resp []byte) (protocol.CommandStatus, []protocol.Result
 		}
 		addr := binary.BigEndian.Uint16(resp[1:3])
 		v := binary.BigEndian.Uint16(resp[3:5])
+		// 正常の応答は、リクエストのアドレスと値をそのまま返す。違えば、書けたとは言えない（#154 CL7）
+		if addr != start || v != uint16(qty) {
+			return protocol.CommandError, nil, fmt.Sprintf("応答のアドレス・値（%d, 0x%04X）が、リクエスト（%d, 0x%04X）と違います", addr, v, start, uint16(qty))
+		}
 		text := wordText(v)
 		if fc == fcWriteSingleCoil {
 			text = coilText(v)
@@ -612,6 +630,10 @@ func decodeResponse(req, resp []byte) (protocol.CommandStatus, []protocol.Result
 	case fcWriteMultipleCoils, fcWriteMultipleRegisters:
 		if len(resp) != 5 {
 			return protocol.CommandError, nil, "応答の長さが 5 バイトではありません"
+		}
+		// 正常の応答は、リクエストの開始アドレスと個数をそのまま返す（#154 CL7）
+		if a, n := binary.BigEndian.Uint16(resp[1:3]), int(binary.BigEndian.Uint16(resp[3:5])); a != start || n != qty {
+			return protocol.CommandError, nil, fmt.Sprintf("応答の開始アドレス・個数（%d, %d）が、リクエスト（%d, %d）と違います", a, n, start, qty)
 		}
 		return protocol.CommandOK, []protocol.ResultValue{
 			{Label: "アドレス", Value: strconv.Itoa(int(binary.BigEndian.Uint16(resp[1:3])))},

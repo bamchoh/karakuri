@@ -273,26 +273,35 @@ func (m *clientManager) unusedDefaultNameLocked() string {
 
 // UpdateClient は接続先の名前と設定を変える。設定を変えると接続を閉じる（次の送信でつなぎ直す）
 //
-// サブスクリプションは、クライアントのオブジェクトが持つ接続で動いているので、監視中なら止めてから変え、始め直す
+// サブスクリプションは、クライアントのオブジェクトが持つ接続で動いているので、監視中なら止めてから変え、始め直す。
+// ポーリングも同じ（ポーリングは 1 周の間、周の始めに読んだクライアントを使うので、止めずに変えると、
+// 閉じた古いクライアントで送り、古い接続先へつなぎ直して、その接続が残った。#154 CL5）
 func (s *PLCService) UpdateClient(id, name string, settings map[string]interface{}) error {
 	m := s.clients
 	m.mu.Lock()
-	var sub *poller
+	var sub, poll *poller
 	if inst, ok := m.clients[id]; ok {
 		sub = inst.stopSubscriberLocked()
+		poll = inst.stopPollerLocked()
 	}
 	m.mu.Unlock()
 	sub.wait()
+	poll.wait()
 
 	old, err := m.update(id, name, settings)
 	if old != nil {
 		// 送信中なら、終わるまで待ってから閉じる（ロックの外で待つ）
 		_ = old.Close()
 	}
-	if sub != nil {
+	if sub != nil || poll != nil {
 		m.mu.Lock()
 		if inst, ok := m.clients[id]; ok {
-			_ = m.startSubscriberLocked(inst)
+			if sub != nil {
+				_ = m.startSubscriberLocked(inst)
+			}
+			if poll != nil && inst.poller == nil {
+				m.startPollerLocked(inst)
+			}
 		}
 		m.mu.Unlock()
 	}

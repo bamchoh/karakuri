@@ -230,11 +230,11 @@ func isLinkFailure(st protocol.CommandStatus) bool {
 	return st == protocol.CommandTimeout || st == protocol.CommandError
 }
 
-// flushWrites は書き込み未反映の変数を機器に書く。タイムアウト・エラーになったら残りは次に回す。
-// 止めたら（ctx が取り消されたら）false
-func (m *clientManager) flushWrites(ctx context.Context, inst *clientInstance, client protocol.Client) bool {
+// flushWrites は書き込み未反映の変数を機器に書く。タイムアウト・エラーになったら残りは次に回し、
+// 理由を linkDown に返す（その周の残りの通信もしない）。止めたら（ctx が取り消されたら）ok = false
+func (m *clientManager) flushWrites(ctx context.Context, inst *clientInstance, client protocol.Client) (ok bool, linkDown string) {
 	if inst.sync == nil {
-		return true
+		return true, ""
 	}
 	mf := inst.factory.(protocol.MappableClientFactory)
 	for _, w := range inst.sync.PendingWrites() {
@@ -265,7 +265,7 @@ func (m *clientManager) flushWrites(ctx context.Context, inst *clientInstance, c
 			}
 			res := client.Send(ctx, req)
 			if ctx.Err() != nil {
-				return false
+				return false, ""
 			}
 			if res.Status != protocol.CommandOK {
 				failed = res.Error
@@ -275,74 +275,123 @@ func (m *clientManager) flushWrites(ctx context.Context, inst *clientInstance, c
 		if failed != "" {
 			inst.sync.WriteFailed(w, "書き込み: "+failed)
 			if link {
-				return true
+				return true, failed
 			}
 			continue
 		}
 		inst.sync.WriteDone(w)
 	}
-	return true
+	return true, ""
 }
 
-// syncReads はマッピングした範囲を読んで、変数に反映する。止めたら false
-func (m *clientManager) syncReads(ctx context.Context, inst *clientInstance, client protocol.Client, threshold int) bool {
+// syncReads はマッピングした範囲を読んで、変数に反映する。止めたら false。
+// linkDown が空でなければ（この周の前の通信がタイムアウト・エラーになった）、送らずに失敗として記録する
+// （1 周にタイムアウトを何度も待たないため。#154 CL8）
+//
+// まとめて読んだ範囲を機器が断ったら（例外応答）、その周のうちに変数ごとに読み直す。
+// 機器にないアドレスの変数が 1 つあるだけで、隣の変数まで読めなくならないように（#154 CL6）
+func (m *clientManager) syncReads(ctx context.Context, inst *clientInstance, client protocol.Client, threshold int, linkDown string) bool {
 	if inst.sync == nil {
 		return true
 	}
-	mf := inst.factory.(protocol.MappableClientFactory)
-	linkDown := ""
 	for _, b := range inst.sync.PlanReads() {
 		if linkDown != "" {
 			inst.sync.ReadFailed(b, linkDown, threshold)
 			continue
 		}
-		max := mf.MaxReadCount(b.Area)
-		if max <= 0 {
-			inst.sync.ReadFailed(b, "このエリアは読めません", threshold)
-			continue
+		r := m.readBlock(ctx, inst, client, b)
+		if ctx.Err() != nil {
+			return false
 		}
-		at := time.Now()
-		words := make([]uint16, 0, b.Count)
-		bits := make([]bool, 0, b.Count)
-		failed := ""
-		for off := 0; off < b.Count && failed == ""; off += max {
-			count := min(max, b.Count-off)
-			req, err := mf.BuildReadRequest(b.Area, b.Address+uint32(off), count)
-			if err != nil {
-				failed = err.Error()
-				break
+		switch {
+		case r.status == protocol.CommandOK:
+			inst.sync.ApplyRead(b, r.words, r.bits, r.at)
+		case r.status == protocol.CommandException:
+			pieces := inst.sync.SplitReadBlock(b)
+			if len(pieces) <= 1 {
+				inst.sync.ReadRefused(b, r.err)
+				continue
 			}
-			res := client.Send(ctx, req)
-			if ctx.Err() != nil {
-				return false
-			}
-			if res.Status != protocol.CommandOK {
-				failed = res.Error
-				if isLinkFailure(res.Status) {
-					linkDown = res.Error
+			for _, pb := range pieces {
+				if linkDown != "" {
+					inst.sync.ReadFailed(pb, linkDown, threshold)
+					continue
 				}
-				break
-			}
-			got := 0
-			for _, v := range res.Values {
+				pr := m.readBlock(ctx, inst, client, pb)
+				if ctx.Err() != nil {
+					return false
+				}
 				switch {
-				case b.IsBit && v.Bit != nil:
-					bits = append(bits, *v.Bit)
-					got++
-				case !b.IsBit && v.Word != nil:
-					words = append(words, *v.Word)
-					got++
+				case pr.status == protocol.CommandOK:
+					inst.sync.ApplyRead(pb, pr.words, pr.bits, pr.at)
+				case pr.status == protocol.CommandException:
+					inst.sync.ReadRefused(pb, pr.err)
+				default:
+					inst.sync.ReadFailed(pb, pr.err, threshold)
+					if isLinkFailure(pr.status) {
+						linkDown = pr.err
+					}
 				}
 			}
-			if got != count {
-				failed = fmt.Sprintf("応答の個数が %d ではありません（%d）", count, got)
+		default:
+			inst.sync.ReadFailed(b, r.err, threshold)
+			if isLinkFailure(r.status) {
+				linkDown = r.err
 			}
 		}
-		if failed != "" {
-			inst.sync.ReadFailed(b, failed, threshold)
-			continue
-		}
-		inst.sync.ApplyRead(b, words, bits, at)
 	}
 	return true
+}
+
+// blockRead は readBlock の結果
+type blockRead struct {
+	status protocol.CommandStatus // ok / exception（機器が断った）/ timeout・error（通信の失敗）/ それ以外の失敗は error
+	err    string
+	words  []uint16
+	bits   []bool
+	at     time.Time
+}
+
+// readBlock は 1 つの範囲を読む（1 回で読める個数より大きければ分けて読む）。止めたら ctx.Err() が nil でなくなる
+func (m *clientManager) readBlock(ctx context.Context, inst *clientInstance, client protocol.Client, b adapter.ReadBlock) blockRead {
+	mf := inst.factory.(protocol.MappableClientFactory)
+	max := mf.MaxReadCount(b.Area)
+	if max <= 0 {
+		return blockRead{status: protocol.CommandException, err: "このエリアは読めません"}
+	}
+	r := blockRead{at: time.Now(), words: make([]uint16, 0, b.Count), bits: make([]bool, 0, b.Count)}
+	for off := 0; off < b.Count; off += max {
+		count := min(max, b.Count-off)
+		req, err := mf.BuildReadRequest(b.Area, b.Address+uint32(off), count)
+		if err != nil {
+			return blockRead{status: protocol.CommandException, err: err.Error()}
+		}
+		res := client.Send(ctx, req)
+		if ctx.Err() != nil {
+			return blockRead{}
+		}
+		if res.Status != protocol.CommandOK {
+			st := res.Status
+			if st != protocol.CommandException && !isLinkFailure(st) {
+				st = protocol.CommandError
+			}
+			return blockRead{status: st, err: res.Error}
+		}
+		got := 0
+		for _, v := range res.Values {
+			switch {
+			case b.IsBit && v.Bit != nil:
+				r.bits = append(r.bits, *v.Bit)
+				got++
+			case !b.IsBit && v.Word != nil:
+				r.words = append(r.words, *v.Word)
+				got++
+			}
+		}
+		if got != count {
+			return blockRead{status: protocol.CommandError, err: fmt.Sprintf("応答の個数が %d ではありません（%d）", count, got)}
+		}
+	}
+	r.status = protocol.CommandOK
+	return r
 }

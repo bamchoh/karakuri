@@ -48,7 +48,9 @@ func (dt DataType) WordCount() int {
 	case TypeLREAL, TypeLINT, TypeULINT, TypeDATE, TypeDATE_AND_TIME:
 		return 4
 	case TypeSTRING:
-		return 1 // 後方互換: 長さ未指定のSTRING
+		// 長さを指定しない STRING は、IEC 61131-3 の既定の長さ（80 バイト）の STRING[80] と同じに扱う
+		// （以前は 1 ワードと数えるのに、レジスタには長さ付きで何ワードも書いて、隣の変数を上書きした。#154 HC14）
+		return (DefaultStringLength + 1) / 2
 	default:
 		// STRING[n] の場合
 		if dt.IsStringType() {
@@ -73,8 +75,8 @@ func (dt DataType) IsStringType() bool {
 		return false
 	}
 	inner := s[7 : len(s)-1]
-	_, err := strconv.Atoi(inner)
-	return err == nil
+	n, err := strconv.Atoi(inner)
+	return err == nil && n > 0 && n <= MaxStringLength
 }
 
 // ParseStringType は STRING[n] から最大バイト長 n を取得する
@@ -85,8 +87,8 @@ func ParseStringType(dt DataType) (maxLen int, err error) {
 	}
 	inner := s[7 : len(s)-1]
 	maxLen, err = strconv.Atoi(inner)
-	if err != nil || maxLen <= 0 {
-		return 0, fmt.Errorf("invalid string length: %s", inner)
+	if err != nil || maxLen <= 0 || maxLen > MaxStringLength {
+		return 0, fmt.Errorf("STRING の長さ %s は 1〜%d にしてください", inner, MaxStringLength)
 	}
 	return maxLen, nil
 }
@@ -303,6 +305,49 @@ func NewArrayType(elementType DataType, size int) DataType {
 		return DataType(fmt.Sprintf("ARRAY[0..%d, %s] OF %s", size-1, innerDims, innerElem))
 	}
 	return DataType(fmt.Sprintf("ARRAY[0..%d] OF %s", size-1, elementType))
+}
+
+// DefaultStringLength は長さを指定しない STRING の長さ（バイト）。IEC 61131-3 の既定と同じ
+const DefaultStringLength = 80
+
+// MaxStringLength は STRING[n] の n の上限（バイト）
+const MaxStringLength = 65535
+
+// MaxVariableWords は 1 つの変数（と構造体型）が占められるワード数の上限。
+// 上限がないと、ARRAY[0..999999999] OF LREAL のような型 1 つでメモリを使い切る（#154 HC16）
+const MaxVariableWords = 1 << 20
+
+// CheckWordCount は型が占めるワード数が上限（MaxVariableWords）に収まるかを確かめる。
+// 値を作る前に呼ぶ（大きすぎる型の既定値を作ろうとすると、それだけでメモリを使い切るため）
+func CheckWordCount(dt DataType, resolver TypeResolver) error {
+	_, err := boundedWordCount(dt, resolver)
+	return err
+}
+
+// boundedWordCount は、途中で上限を超えたらエラーにしながらワード数を数える（掛け算であふれないように）
+func boundedWordCount(dt DataType, resolver TypeResolver) (int, error) {
+	if dt.IsArrayType() {
+		elemType, size, err := ParseArrayType(dt)
+		if err != nil {
+			return 0, err
+		}
+		if size > MaxVariableWords {
+			return 0, fmt.Errorf("型 %s は大きすぎます（%d ワードまで）", dt, MaxVariableWords)
+		}
+		ewc, err := boundedWordCount(elemType, resolver)
+		if err != nil {
+			return 0, err
+		}
+		if ewc > 0 && size > MaxVariableWords/ewc {
+			return 0, fmt.Errorf("型 %s は大きすぎます（%d ワードまで）", dt, MaxVariableWords)
+		}
+		return ewc * size, nil
+	}
+	wc := dt.WordCountWithResolver(resolver)
+	if wc > MaxVariableWords {
+		return 0, fmt.Errorf("型 %s は大きすぎます（%d ワードまで）", dt, MaxVariableWords)
+	}
+	return wc, nil
 }
 
 // TypeResolver は複合型のワード数を解決するためのインターフェース

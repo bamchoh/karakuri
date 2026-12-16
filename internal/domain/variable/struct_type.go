@@ -83,7 +83,14 @@ func NewStructTypeDef(name string, fields []StructField, resolver TypeResolver) 
 			DataType: f.DataType,
 			Offset:   offset,
 		}
-		offset += f.DataType.WordCountWithResolver(resolver)
+		wc, err := boundedWordCount(f.DataType, resolver)
+		if err != nil {
+			return nil, fmt.Errorf("field %s: %w", f.Name, err)
+		}
+		offset += wc
+		if offset > MaxVariableWords {
+			return nil, fmt.Errorf("構造体型 %s は大きすぎます（%d ワードまで）", name, MaxVariableWords)
+		}
 	}
 
 	return &StructTypeDef{

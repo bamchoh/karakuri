@@ -143,7 +143,9 @@ func (sm *ASCIISerialManager) ReadFrame() ([]byte, error) {
 		readTimeout := sm.readTimeout
 		sm.mu.Unlock()
 
-		// タイムアウトチェック
+		// タイムアウトチェック。フレームの途中では、文字と文字の間の時間で見る
+		// （Modbus over Serial Line 2.5.2.1: 文字の間が 1 秒。以前はフレーム全体を 1 秒で受け取れないと捨てたので、
+		// 遅い回線の長いフレームに応答しなかった。#154 PS3）
 		if time.Since(startTime) > readTimeout {
 			if len(frame) > 0 {
 				return nil, ErrTimeout
@@ -182,8 +184,17 @@ func (sm *ASCIISerialManager) ReadFrame() ([]byte, error) {
 			continue
 		}
 
+		// フレームの途中で ':' が来たら、前のフレームは途中で切れたものとして捨て、ここから受け直す
+		// （以前は切れたフレームにつなげて読み、続けて届いた正しい再送にも応答しなかった。#154 PS2）
+		if b == ASCIIFrameStart {
+			frame = append(frame[:0], b)
+			startTime = time.Now()
+			continue
+		}
+
 		// フレーム内
 		frame = append(frame, b)
+		startTime = time.Now() // 文字が届いたら、次の文字までの時間を数え直す
 
 		// CR LFで終了チェック
 		if len(frame) >= 2 && frame[len(frame)-2] == ASCIIFrameCR && frame[len(frame)-1] == ASCIIFrameLF {
