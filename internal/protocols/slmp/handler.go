@@ -272,7 +272,7 @@ func (h *handler) randomWriteWords(p []byte, long bool) (uint16, []byte) {
 	wordCount, dwordCount := int(p[0]), int(p[1])
 	n := deviceLength(long)
 	switch {
-	case wordCount+dwordCount < 1 || wordCount+dwordCount > maxRandomWrite:
+	case !randomWriteFits(wordCount, dwordCount):
 		return endPoints, nil
 	case len(p) != 2+wordCount*(n+2)+dwordCount*(n+4):
 		return endLength, nil

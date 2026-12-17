@@ -146,7 +146,7 @@
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string" }, "dataType": { "type": "string" } } } } } },
         "responses": { "200": { "description": "変えた変数", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Variable" } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } }
       },
-      "delete": { "tags": ["変数"], "summary": "変数を削除する", "responses": { "204": { "description": "削除した" }, "404": { "$ref": "#/components/responses/Error" } } }
+      "delete": { "tags": ["変数"], "summary": "変数を削除する", "responses": { "204": { "description": "削除した" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } }
     },
     "/api/variables/{ref}/value": {
       "parameters": [{ "$ref": "#/components/parameters/variableRef" }, { "$ref": "#/components/parameters/fieldPath" }],
@@ -159,7 +159,7 @@
     },
     "/api/variables/{ref}/mappings": {
       "parameters": [{ "$ref": "#/components/parameters/variableRef" }],
-      "get": { "tags": ["変数"], "summary": "マッピングの一覧", "responses": { "200": { "description": "マッピング", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ProtocolMapping" } } } } }, "404": { "$ref": "#/components/responses/Error" } } },
+      "get": { "tags": ["変数"], "summary": "マッピングの一覧", "responses": { "200": { "description": "マッピング", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ProtocolMapping" } } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } },
       "put": {
         "tags": ["変数"], "summary": "マッピングをまるごと置き換える（空の配列ならすべて外す。範囲の検査はしない）",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ProtocolMapping" } } } } },
@@ -178,7 +178,7 @@
       "get": {
         "tags": ["変数"], "summary": "値をまとめて読む",
         "parameters": [{ "name": "names", "in": "query", "description": "カンマ区切りの名前。フィールド・要素まで書ける（Motor1.speed, Values[1]）。省けばすべての変数", "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "名前 → 値", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": {} }, "example": { "Counter": 5, "Motor1.speed": 100 } } } }, "404": { "$ref": "#/components/responses/Error" } }
+        "responses": { "200": { "description": "名前 → 値", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": {} }, "example": { "Counter": 5, "Motor1.speed": 100 } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } }
       },
       "put": {
         "tags": ["変数"], "summary": "値をまとめて書く（変数がなければ 1 つも書かない。名前順に書き、書けないものがあればそこで止まる）",
@@ -231,11 +231,11 @@
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string" }, "settings": { "type": "object", "additionalProperties": {} } } } } } },
         "responses": { "200": { "description": "変えた接続先", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Client" } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } }
       },
-      "delete": { "tags": ["クライアント"], "summary": "接続先を削除する（この接続先へのマッピングも外れる）", "responses": { "204": { "description": "削除した" }, "404": { "$ref": "#/components/responses/Error" } } }
+      "delete": { "tags": ["クライアント"], "summary": "接続先を削除する（この接続先へのマッピングも外れる）", "responses": { "204": { "description": "削除した" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } }
     },
     "/api/clients/{ref}/disconnect": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }],
-      "post": { "tags": ["クライアント"], "summary": "接続を閉じる", "responses": { "204": { "description": "閉じた" }, "404": { "$ref": "#/components/responses/Error" } } }
+      "post": { "tags": ["クライアント"], "summary": "接続を閉じる", "responses": { "204": { "description": "閉じた" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } }
     },
     "/api/clients/{ref}/build": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }],
@@ -263,7 +263,7 @@
     },
     "/api/clients/{ref}/commands": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }],
-      "get": { "tags": ["クライアント"], "summary": "保存したコマンドの一覧", "responses": { "200": { "description": "保存したコマンド", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SavedCommand" } } } } }, "404": { "$ref": "#/components/responses/Error" } } },
+      "get": { "tags": ["クライアント"], "summary": "保存したコマンドの一覧", "responses": { "200": { "description": "保存したコマンド", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/SavedCommand" } } } } }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } },
       "post": {
         "tags": ["クライアント"], "summary": "コマンドを保存する",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SavedCommandInput" } } } },
@@ -277,7 +277,7 @@
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SavedCommandInput" } } } },
         "responses": { "204": { "description": "変えた" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } }
       },
-      "delete": { "tags": ["クライアント"], "summary": "保存したコマンドを削除する", "responses": { "204": { "description": "削除した" }, "404": { "$ref": "#/components/responses/Error" } } }
+      "delete": { "tags": ["クライアント"], "summary": "保存したコマンドを削除する", "responses": { "204": { "description": "削除した" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } }
     },
     "/api/clients/{ref}/commands/{cmd}/send": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }, { "$ref": "#/components/parameters/commandRef" }],
@@ -285,7 +285,7 @@
     },
     "/api/clients/{ref}/polling": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }],
-      "get": { "tags": ["クライアント"], "summary": "ポーリングの状態（周期・読み取り項目と最後の結果）", "responses": { "200": { "description": "ポーリングの状態" }, "404": { "$ref": "#/components/responses/Error" } } },
+      "get": { "tags": ["クライアント"], "summary": "ポーリングの状態（周期・読み取り項目と最後の結果）", "responses": { "200": { "description": "ポーリングの状態" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } },
       "put": {
         "tags": ["クライアント"], "summary": "周期と、通信エラーにするまでの失敗の回数を変える（省いたものはそのまま）",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "intervalMs": { "type": "integer", "minimum": 50, "maximum": 3600000 }, "failThreshold": { "type": "integer", "minimum": 1, "maximum": 100 } } } } } },
@@ -298,7 +298,7 @@
     },
     "/api/clients/{ref}/polling/stop": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }],
-      "post": { "tags": ["クライアント"], "summary": "ポーリングを止める", "responses": { "204": { "description": "止めた" }, "404": { "$ref": "#/components/responses/Error" } } }
+      "post": { "tags": ["クライアント"], "summary": "ポーリングを止める", "responses": { "204": { "description": "止めた" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } }
     },
     "/api/clients/{ref}/polling/items": {
       "parameters": [{ "$ref": "#/components/parameters/clientRef" }],
@@ -405,7 +405,7 @@
         "expired": { "type": "boolean" }, "file": { "type": "string" } } },
       "ServerInstance": { "type": "object", "properties": { "protocolType": { "type": "string" }, "displayName": { "type": "string" }, "variant": { "type": "string" }, "status": { "type": "string" }, "supportsNodePublishing": { "type": "boolean" }, "supportsCertificates": { "type": "boolean", "description": "証明書のストアを持つ（/api/certificates/server/{protocolType}）" } } },
       "ServerConfig": { "type": "object", "properties": { "protocolType": { "type": "string" }, "variant": { "type": "string" }, "settings": { "type": "object", "additionalProperties": {} } } },
-      "MemoryArea": { "type": "object", "properties": { "id": { "type": "string" }, "displayName": { "type": "string" }, "isBit": { "type": "boolean" }, "size": { "type": "integer" }, "readOnly": { "type": "boolean" }, "oneOrigin": { "type": "boolean", "description": "画面のアドレスは 1 始まり（API は 0 始まり）" }, "bitsOf": { "type": "string" }, "hexAddress": { "type": "boolean" } } },
+      "MemoryArea": { "type": "object", "properties": { "id": { "type": "string" }, "displayName": { "type": "string" }, "isBit": { "type": "boolean" }, "size": { "type": "integer" }, "readOnly": { "type": "boolean" }, "shortName": { "type": "string", "description": "マッピングの列などに出す短い名前（空ならエリアの ID）" }, "oneOrigin": { "type": "boolean", "description": "画面のアドレスは 1 始まり（API は 0 始まり）" }, "bitsOf": { "type": "string" }, "hexAddress": { "type": "boolean" } } },
       "Variable": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "dataType": { "type": "string" }, "value": { "description": "値（LINT / ULINT は文字列）" }, "mappings": { "type": "array", "items": { "$ref": "#/components/schemas/ProtocolMapping" } }, "nodePublishings": { "type": "array", "items": { "type": "object", "properties": { "protocolType": { "type": "string" }, "enabled": { "type": "boolean" }, "accessMode": { "type": "string" } } } } } },
       "ProtocolMapping": { "type": "object", "required": ["protocolType", "memoryArea", "address"], "properties": { "protocolType": { "type": "string", "description": "サーバーのプロトコルタイプか client:<接続先の ID>" }, "memoryArea": { "type": "string" }, "address": { "type": "integer", "description": "0 始まり" }, "endianness": { "type": "string", "enum": ["big", "little"], "description": "2 ワード以上の数値のワードの並び（big: 上位ワードが先）。省くと、マッピング先のプロトコルの既定（mapping-targets の defaultEndianness。FINS・SLMP などは little）" }, "byteOrder": { "type": "string", "enum": ["big", "little"], "description": "STRING の 1 ワードの中の文字の並び（little: 先の文字が下位バイト）。省くと、マッピング先のプロトコルの既定（defaultByteOrder。SLMP・MC プロトコルは little）" } } },
       "StructType": { "type": "object", "required": ["name", "fields"], "properties": { "name": { "type": "string" }, "fields": { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" }, "dataType": { "type": "string" }, "offset": { "type": "integer" } } } }, "wordCount": { "type": "integer" } } },

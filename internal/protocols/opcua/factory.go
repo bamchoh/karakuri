@@ -8,8 +8,6 @@ import (
 	"karakuri/internal/domain/protocol"
 )
 
-const VERSION = "1.0.0"
-
 // ProtocolOPCUA は OPC UA のプロトコルタイプ
 const ProtocolOPCUA protocol.ProtocolType = "opcua"
 
@@ -23,6 +21,9 @@ type Factory struct {
 
 	// PKIDir は、サーバーの証明書のストアのフォルダ（アプリは設定フォルダの pki を入れる。空なら exe と同じフォルダの pki）
 	PKIDir string
+	// SoftwareVersion は、BuildInfo.SoftwareVersion に入れるアプリのバージョン（空なら "dev"。
+	// アプリは protocols.Factories() で appversion.Number() を入れる。以前は 1.0.0 のままだった。#154 PCP12）
+	SoftwareVersion string
 }
 
 // InjectVariableStore は VariableStoreInjector の実装
@@ -142,6 +143,9 @@ func (f *Factory) CreateServer(config protocol.ProtocolConfig, _ protocol.DataSt
 	f.mu.RUnlock()
 	srv := NewServer(cfg, accessor)
 	srv.pki = f.pkiRoot()
+	if f.SoftwareVersion != "" {
+		srv.version = f.SoftwareVersion
+	}
 	return srv, nil
 }
 

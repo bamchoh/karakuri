@@ -491,6 +491,49 @@ func (s *VariableStore) UpdateValueDeferred(id string, value interface{}, origin
 	return s.prepareNotify(v, origin), nil
 }
 
+// UpdateDecodedValueDeferred は UpdateValueDeferred と同じだが、value を型に合わせて変換しない。
+// value は、いまの変数の型で DecodeWords が返した値に限る（DecodeWords の値は変換済みの形。
+// TestDecodeWords_AlreadyConverted）。大きい配列では、変換し直すだけで数 ms かかった（#154 PCP7）
+//
+// dataType は、value を読んだときの型。そのあとで変数の型が変わっていたら、変換して確かめる
+func (s *VariableStore) UpdateDecodedValueDeferred(id string, dataType DataType, value interface{}, origin ChangeListener) (func(), error) {
+	s.mu.Lock()
+	v, exists := s.variables[id]
+	if !exists {
+		s.mu.Unlock()
+		return nil, fmt.Errorf("変数 %s がありません", id)
+	}
+	if v.DataType != dataType {
+		s.mu.Unlock()
+		return s.UpdateValueDeferred(id, value, origin)
+	}
+	defer s.mu.Unlock()
+	v.Value = value
+	return s.prepareNotify(v, origin), nil
+}
+
+// UpdateDecodedElementsDeferred は、配列の変数の first 番目（0 始まり）からの要素を elems で置き換える
+// （ほかの要素は、いまの値のまま）。elems は、要素の型で DecodeWords が返した値に限る。
+// レジスタの一部が書かれたとき、大きい配列の全体を読み直さないために使う（#154 PCP7）。
+// 変数の型が dataType でない・要素の範囲が合わないときはエラー（呼ぶ側は、全体を読み直す）
+func (s *VariableStore) UpdateDecodedElementsDeferred(id string, dataType DataType, first int, elems []interface{}, origin ChangeListener) (func(), error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, exists := s.variables[id]
+	if !exists {
+		return nil, fmt.Errorf("変数 %s がありません", id)
+	}
+	arr, ok := v.Value.([]interface{})
+	if v.DataType != dataType || !ok || first < 0 || first+len(elems) > len(arr) {
+		return nil, fmt.Errorf("変数 %s の要素を置き換えられません", v.Name)
+	}
+	next := make([]interface{}, len(arr))
+	copy(next, arr)
+	copy(next[first:], elems)
+	v.Value = next
+	return s.prepareNotify(v, origin), nil
+}
+
 // UpdateValueByName は名前で変数の値を更新する
 func (s *VariableStore) UpdateValueByName(name string, value interface{}) error {
 	s.mu.RLock()

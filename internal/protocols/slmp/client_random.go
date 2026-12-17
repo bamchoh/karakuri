@@ -60,7 +60,7 @@ func randomCommands() []protocol.CommandDefinition {
 				Default: []interface{}{map[string]interface{}{"device": "D", "address": "0", "unit": unitWordValue}}},
 		}},
 		{ID: commandRandomWrite, DisplayName: commandTitle(cmdRandomWrite), Fields: []protocol.ConfigField{
-			{Name: "items", Label: "書き込むデバイス", Description: fmt.Sprintf("1 行に 1 つのデバイスと値。ワード・ダブルワードは合わせて %d 点まで、ビット（0 / 1）は %d 点まで。ビットと、ワード・ダブルワードは、同じコマンドで書けません。値は 10 進（負の数も可）、0x で始めると 16 進。", maxRandomWrite, maxRandomBits),
+			{Name: "items", Label: "書き込むデバイス", Description: fmt.Sprintf("1 行に 1 つのデバイスと値。ワード・ダブルワードは「ワード × 12 + ダブルワード × 14 ≦ %d」まで（ワードだけなら %d 点）、ビット（0 / 1）は %d 点まで。ビットと、ワード・ダブルワードは、同じコマンドで書けません。値は 10 進（負の数も可）、0x で始めると 16 進。", maxRandomCost, maxRandomWrite, maxRandomBits),
 				Type: "rows", Required: true, Max: fields.IntPtr(maxRandomWrite), Columns: randomDeviceColumns(writeUnits, true),
 				Default: []interface{}{map[string]interface{}{"device": "D", "address": "0", "unit": unitWordValue, "value": "0"}}},
 		}},
@@ -212,10 +212,10 @@ func buildRandomWrite(params map[string]interface{}) ([]byte, error) {
 		return req, nil
 	}
 
-	if len(rows) > maxRandomWrite {
-		return nil, fmt.Errorf("ワード・ダブルワードは %d 点までにしてください（%d 点あります）", maxRandomWrite, len(rows))
-	}
 	words, dwords := splitByUnit(rows)
+	if !randomWriteFits(len(words), len(dwords)) {
+		return nil, fmt.Errorf("ワード × 12 + ダブルワード × 14 が %d 以下になるようにしてください（ワード %d 点・ダブルワード %d 点で %d）", maxRandomCost, len(words), len(dwords), len(words)*12+len(dwords)*14)
+	}
 	req := appendCommand(nil, cmdRandomWrite, 0)
 	req = append(req, byte(len(words)), byte(len(dwords)))
 	for i, r := range append(words, dwords...) {

@@ -72,16 +72,15 @@ func toMemoryAreaDTOs(areas []protocol.MemoryArea) []MemoryAreaDTO {
 	result := make([]MemoryAreaDTO, len(areas))
 	for i, area := range areas {
 		result[i] = MemoryAreaDTO{
-			ID:             area.ID,
-			DisplayName:    area.DisplayName,
-			IsBit:          area.IsBit,
-			Size:           int(area.Size),
-			ReadOnly:       area.ReadOnly,
-			ByteAddressing: area.ByteAddressing,
-			OneOrigin:      area.OneOrigin,
-			ShortName:      area.ShortName,
-			BitsOf:         area.BitsOf,
-			HexAddress:     area.HexAddress,
+			ID:          area.ID,
+			DisplayName: area.DisplayName,
+			IsBit:       area.IsBit,
+			Size:        int(area.Size),
+			ReadOnly:    area.ReadOnly,
+			OneOrigin:   area.OneOrigin,
+			ShortName:   area.ShortName,
+			BitsOf:      area.BitsOf,
+			HexAddress:  area.HexAddress,
 		}
 	}
 	return result

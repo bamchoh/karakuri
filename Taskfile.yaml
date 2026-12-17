@@ -13,9 +13,19 @@ tasks:
 
   test:
     desc: 全テストを実行する（Go のテストと、画面の単体テスト）
+    deps: [frontend-dist]
     cmds:
       - go test ./...
       - task: test-frontend
+
+  frontend-dist:
+    desc: 画面をビルドして frontend/dist を作る（すでにあれば何もしない）。main.go が埋め込むので、ないと go test ./... が失敗する
+    dir: frontend
+    cmds:
+      - npm ci
+      - npm run build
+    status:
+      - test -f dist/index.html
 
   test-frontend:
     desc: 画面の単体テスト（Vitest）を実行する。開発サーバーは要らない

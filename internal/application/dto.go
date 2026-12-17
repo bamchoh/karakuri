@@ -83,16 +83,15 @@ type ConfigVariantDTO struct {
 
 // MemoryAreaDTO はメモリエリア情報のDTO
 type MemoryAreaDTO struct {
-	ID             string `json:"id"`
-	DisplayName    string `json:"displayName"`
-	IsBit          bool   `json:"isBit"`
-	Size           int    `json:"size"`
-	ReadOnly       bool   `json:"readOnly"`
-	ByteAddressing bool   `json:"byteAddressing"`
-	OneOrigin      bool   `json:"oneOrigin"`
-	ShortName      string `json:"shortName"`
-	BitsOf         string `json:"bitsOf,omitempty"`     // 同じメモリを指すワードのエリアの ID（アドレスは「ワード.ビット」で表示する）
-	HexAddress     bool   `json:"hexAddress,omitempty"` // アドレスを 16 進で表示・入力する
+	ID          string `json:"id"`
+	DisplayName string `json:"displayName"`
+	IsBit       bool   `json:"isBit"`
+	Size        int    `json:"size"`
+	ReadOnly    bool   `json:"readOnly"`
+	OneOrigin   bool   `json:"oneOrigin"`
+	ShortName   string `json:"shortName"`
+	BitsOf      string `json:"bitsOf,omitempty"`     // 同じメモリを指すワードのエリアの ID（アドレスは「ワード.ビット」で表示する）
+	HexAddress  bool   `json:"hexAddress,omitempty"` // アドレスを 16 進で表示・入力する
 }
 
 // === UnitID設定DTO ===
@@ -235,6 +234,13 @@ type NodePublishingDTO struct {
 	ProtocolType string `json:"protocolType"`
 	Enabled      bool   `json:"enabled"`
 	AccessMode   string `json:"accessMode"` // "read" | "write" | "readwrite"
+}
+
+// NodePublishingUpdateDTO は、まとめて保存する公開設定の 1 つ（UpdateVariableNodePublishings）
+type NodePublishingUpdateDTO struct {
+	VariableID string `json:"variableId"`
+	Enabled    bool   `json:"enabled"`
+	AccessMode string `json:"accessMode"`
 }
 
 // NodeAddressDTO は公開変数のノードアドレス（OPC UA なら NodeID）

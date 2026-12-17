@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"karakuri/internal/appversion"
 	"karakuri/internal/domain/protocol"
 	"karakuri/internal/infrastructure/appconfig"
 	"karakuri/internal/protocols/fins"
@@ -24,7 +25,7 @@ func Factories() []protocol.ServerFactory {
 		&modbus.TCPFactory{},
 		&modbus.RTUFactory{},
 		&modbus.ASCIIFactory{},
-		&opcua.Factory{PKIDir: pkiDir("pki")},
+		&opcua.Factory{PKIDir: pkiDir("pki"), SoftwareVersion: appversion.Number()},
 		&fins.Factory{},
 		&fins.HostLinkFactory{},
 		&slmp.Factory{},

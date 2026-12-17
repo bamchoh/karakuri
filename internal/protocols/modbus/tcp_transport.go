@@ -145,16 +145,7 @@ func (t *TCPTransport) serve(r io.Reader, w io.Writer) {
 
 // respond は UnitID + PDU のリクエストを処理し、UnitID + PDU の応答を返す（応答しないなら nil）
 func (t *TCPTransport) respond(body []byte) []byte {
-	req, err := rtu.ParseRequestBody(body)
-	if err != nil {
-		// データが短すぎる。UnitID と機能コードはあるので、例外応答を返せる
-		req = &rtu.Request{UnitID: body[0], FunctionCode: body[1]}
-		if !t.processor.IsUnitIDEnabled(req.UnitID) {
-			return nil
-		}
-		return rtu.BuildExceptionResponse(req.UnitID, req.FunctionCode, rtu.ExceptionIllegalDataValue)[:3]
-	}
-	return t.processor.ProcessBody(req)
+	return t.processor.RespondBody(body)
 }
 
 // Stop は待ち受けをやめ、開いている接続をすべて閉じる（処理中のリクエストが終わるまで待つ）

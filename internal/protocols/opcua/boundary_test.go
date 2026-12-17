@@ -212,6 +212,13 @@ func TestBoundary_WritesThroughHostStore(t *testing.T) {
 			t.Errorf("M に %s を書けた", s)
 		}
 	}
+	// 収まらない値は BadOutOfRange、整数でない値は BadTypeMismatch（以前はどちらも BadTypeMismatch。#154 PS7）
+	if err := write("M", `{"speed": 70000, "total": 0, "count": 0}`); err == nil || !strings.Contains(err.Error(), "BadOutOfRange") {
+		t.Errorf("M に speed 70000: %v, want BadOutOfRange", err)
+	}
+	if err := write("M", `{"speed": 1.5, "total": 0, "count": 0}`); err == nil || !strings.Contains(err.Error(), "BadTypeMismatch") {
+		t.Errorf("M に speed 1.5: %v, want BadTypeMismatch", err)
+	}
 	if err := write("Ms", []string{`{"speed": 1, "total": 0, "count": 0}`, `{"speed": -32769, "total": 0, "count": 0}`}); err == nil {
 		t.Error("構造体の配列の要素に、収まらない値を書けた")
 	}

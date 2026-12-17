@@ -32,7 +32,7 @@ task dev
 # プロダクションビルド（build/bin に exe を 1 つ作る）
 task build
 
-# 全テスト実行（Go のテストと、画面の単体テスト）
+# 全テスト実行（Go のテストと、画面の単体テスト）。frontend/dist がなければ、先に画面をビルドする
 task test
 
 # 画面の単体テスト（Vitest）だけ。開発サーバーは要らない
@@ -59,6 +59,8 @@ go build ./...
 
 タスクランナーは [go-task](https://taskfile.dev/) を使用。`Taskfile.yaml` に定義。
 
+- `main.go` は `frontend/dist` を埋め込む（`//go:embed all:frontend/dist`）。`frontend/dist` は git に入っていないので、取得したばかりのリポジトリでは `go test ./...` がコンパイルで失敗する。`task test` は、`frontend/dist/index.html` がなければ先に `task frontend-dist`（`npm ci` と `npm run build`）を流す（#154 MD10）
+
 ### CI（GitHub Actions）
 
 `.github/workflows/ci.yml` が、Pull Request と main への push のたびに実行する。
@@ -79,7 +81,7 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -88,7 +90,7 @@ go build ./...
 
 `.github/workflows/release.yml` が、`v` で始まるタグの push で Windows 用の exe をビルドし、GitHub のリリースを**下書き**で作る（`Karakuri_<バージョン>.zip` に `Karakuri.exe` と `LICENSE`）。
 
-1. `frontend/src/App.tsx` の `APP_VERSION` を新しいバージョンにして、main にマージする
+1. `frontend/src/App.tsx` の `APP_VERSION` と `internal/appversion/appversion.go` の `Version` を新しいバージョンにして、main にマージする（2 つが違うと、`internal/appversion` のテストが落ちる。Go の側のバージョンは OPC UA の BuildInfo.SoftwareVersion に使う）
    - 画面が変わっていたら、README のスクリーンショット（`docs/screenshot.png`）も撮り直す。バージョンを上げてから `readme-screenshot.spec.ts` を実行する（手順は `frontend/e2e/README.md`）
 2. main でタグを打って push する: `git tag v0.0.39 && git push origin v0.0.39`
 3. Actions の実行が終わったら、GitHub のリリースの画面で下書きの内容と zip を確かめて、公開する
@@ -100,7 +102,7 @@ go build ./...
 
 `frontend/e2e/` に、ブラウザで画面を操作して確認するテストがある。`task dev` が立てる開発用サーバー（`http://localhost:34115`）に接続するため、Go 側の API とプロトコルの実装を含めた動作を確認できる。手順と注意は `frontend/e2e/README.md` を参照。
 
-- 画面ごとのテスト: 画面の外枠（タイトル・左の帯・HTTP API の表示）`app-shell.spec.ts`、下の帯のモニタリング `watch-panel.spec.ts`、通信画面の右側の配置 `pane-layout.spec.ts`、アプリ全体のログ `app-log.spec.ts`、アドレスの範囲 `register-range.spec.ts`、FINS（「ワード.ビット」のアドレス・項目の表示条件）`fins.spec.ts`、SLMP（16 進のアドレス）`slmp.spec.ts`、通信画面（サーバー）`server-panel.spec.ts`、変数画面 `variable-dialogs.spec.ts` / `node-publishing.spec.ts`、サーバーの「レジスタ」「モニタリング」のタブ `register-panel.spec.ts` / `monitoring.spec.ts`、スクリプト画面 `script-panel.spec.ts`、通信画面（クライアント）`client-panel.spec.ts` / `client-polling.spec.ts` / `client-mapping.spec.ts` / `client-saved-commands.spec.ts` / `client-opcua.spec.ts` / `client-serial.spec.ts`、OPC UA の暗号化・ユーザー認証・証明書のタブ `opcua-security.spec.ts`（Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）。実機の確認は、テストを流す側で `KARAKURI_SERIAL_PAIR` を設定したときだけ）
+- 画面ごとのテスト: アプリが開いて Go 側の API とつながるか `smoke.spec.ts`、画面の外枠（タイトル・左の帯・HTTP API の表示）`app-shell.spec.ts`、下の帯のモニタリング `watch-panel.spec.ts`、通信画面の右側の配置 `pane-layout.spec.ts`、アプリ全体のログ `app-log.spec.ts`、アドレスの範囲 `register-range.spec.ts`、FINS（「ワード.ビット」のアドレス・項目の表示条件）`fins.spec.ts`、SLMP（16 進のアドレス）`slmp.spec.ts`、通信画面（サーバー）`server-panel.spec.ts`、変数画面 `variable-dialogs.spec.ts` / `node-publishing.spec.ts`、サーバーの「レジスタ」「モニタリング」のタブ `register-panel.spec.ts` / `monitoring.spec.ts`、UnitID の応答設定（起動・起動し直し・プロジェクトの保存と読み込みをまたいで残る）`unit-id-settings.spec.ts`、スクリプト画面 `script-panel.spec.ts`、通信画面（クライアント）`client-panel.spec.ts` / `client-polling.spec.ts` / `client-mapping.spec.ts` / `client-saved-commands.spec.ts` / `client-opcua.spec.ts` / `client-serial.spec.ts`、OPC UA の暗号化・ユーザー認証・証明書のタブ `opcua-security.spec.ts`（Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）。実機の確認は、テストを流す側で `KARAKURI_SERIAL_PAIR` を設定したときだけ）
 - 画面を変更したら、該当するテストを実行する（なければ追加する）。`shot()` で撮ったスクリーンショット（`frontend/e2e/.screenshots/`）で見た目も確認する
 - データの準備は `api(page, "メソッド名", ...)` で Go 側の API を直接呼び、確認したい操作だけを画面で行う
   - `api()` の引数に `null` / `undefined` を渡さない（Wails のバインディングは、引数が null だと応答を返さず、テストが 30 秒で止まる）。配列・構造体の変数を作るときは、型に合う値（`[0, 0, 0]`・`{}`）を渡す
@@ -292,6 +294,11 @@ internal/
   - **書かれた範囲の変数は、エリアごとの索引（`overlapping()`）から引く**。索引は、マッピングを占める範囲の始まりの順に並べてあり、書かれた範囲の近くだけを調べる（エリアの全部は見ない）。索引は、変数ストアの `LayoutVersion()`（マッピング・変数の追加と削除・型・構造体型を変えるたびに増える。値の変更では変わらない）が変わったときだけ `MappingIndex()` から作り直す。以前は、書いたアドレスごと・変わった変数ごとに全部のマッピングを探していて、変数の数の 2 乗で遅くなった（100 個の書き込みで 2.1ms → 0.29ms）
     - 変数ストアに、マッピングや型を変える関数を足すときは、`layoutVersion` を増やす（増やさないと、古い索引のまま同期する。`variable_datastore_index_test.go`）
     - 調べた数と索引を作った回数は `stats` で数える。変数 1000 個で 1 ワード書いても調べるのが数個で済むこと・値を書いただけでは索引を作り直さないことを、時間ではなく回数で確かめる（`variable_datastore_scaling_test.go`。ふだんのテストと CI で流れる）
+  - **大きい配列の変数は、変わった要素だけを行き来させる**（#154 PCP7。以前は、構造体 10000 個の配列（60000 ワード）で、要素 1 つ・レジスタ 1 ワードを書くたびに全体を変換し直して 8ms かかった。いまは 0.1ms と 0.04ms）
+    - レジスタ → 変数: 書かれた範囲に重なる要素だけを読み直す（`syncArrayElementsFromInner()`）。ほかの要素は、変数ストアのロックの中で、いまの値のまま残す（`VariableStore.UpdateDecodedElementsDeferred()`）。`DecodeWords()` の値は変換済みの形なので、変数に入れるときに変換し直さない（`UpdateDecodedValueDeferred()`。`TestDecodeWords_AlreadyConverted`）
+    - 変数 → レジスタ: 前に書いた配列を覚えておき（`array_write_cache.go`）、同じもの（同じマップ・スライス・等しいスカラー）を指す要素はエンコードしない。値を書き換えずに差し替える決まりがあるので、要素 1 つを書き換えても、ほかの要素は前と同じものを指す。覚えは `LayoutVersion()` が変わったときと、レジスタから読み直したときに捨てる。全体を書くときも、いまのレジスタと同じワードは書かない
+    - `UpdateFieldValue()` は、パスの先の値だけを型に合わせる（値全体を変換し直さない）
+    - テストは `large_array_test.go`（書いた・読んだワードの数と、操作を混ぜてもレジスタと変数が食い違わないこと）
   - **同じメモリを指すエリア**（`MemoryArea.BitsOf`）: 片方に書かれたら（レジスタへの書き込みでも、変数の変更でも）、もう片方にマッピングした変数を、メモリの値で更新する（`syncSharedAreas()`。範囲は「ワード × 16 + ビット」の番号で比べる）
 - **plcNodes** (`internal/protocols/opcua/nodes.go`): 公開変数を uastack の `AddressSpace` に実ノードとして登録する
   - `rebuild()`: `GetEnabledNodePublishings("opcua")` からノード構成を計画し、差分（追加・削除・型変更）だけノードを作り直す
@@ -539,6 +546,7 @@ frontend/src/
   - **ノード公開型プロトコル**（OPC UA など、`SupportsNodePublishing=true`）: 公開チェック / アクセスモード / NodeID をテーブル表示
   - アドレス重複検出: `findBulkRowConflicts()` で同じメモリエリア内のアドレス範囲重複を検出し、該当行をオレンジハイライト・入力欄のボーダーをオレンジに・⚠アイコン表示。重複件数バナーをダイアログ下部（スクロール外・ボタン上）に固定表示
   - 保存時に他プロトコルのマッピングを保持（`variable.mappings.filter(m => m.protocolType !== bulkProtocol)`）
+  - **保存するのは、開いたとき（プロトコルを選んだとき）から変わった行だけ**（`utils/bulkRows.ts` の `changedBulkRows()`）。ノード公開型は `UpdateVariableNodePublishings()` で 1 回にまとめる（サーバーがノードを作り直すのも 1 回）。以前は全部の行を 1 つずつ保存し、OPC UA の起動中は、そのたびに公開変数の全部を計画し直して、3000 個で 6.3 秒かかった（いまは 0.1 秒。#154 PCP6）
 - **OPC UA 公開設定表示**: `formatNodePublishings()` で有効な NodePublishing を `opcua(RO)` / `opcua(WO)` / `opcua(R/W)` 形式にフォーマットして変数一覧の「マッピング」列に追加表示
 - **構造体型管理**: 構造体型の登録・編集・削除機能
   - 編集時は既存の定義を読み込んでフォームに展開（`parseDataTypeToForm()`）。型名は変更できない
@@ -611,6 +619,7 @@ JavaScript（goja）でPLC動作を記述。
   - `GetStructTypes()`, `RegisterStructType()`, `UpdateStructType()`（フィールドを置き換える。使っている変数は残る）, `DeleteStructType()`: 構造体型管理
   - `GetVariableMappings()`, `UpdateVariableMappings()`: 変数のプロトコルマッピング設定
   - `UpdateVariableNodePublishing(variableID, protocolType, dto)`: ノード公開設定（公開するか・アクセスモード）
+  - `UpdateVariableNodePublishings(protocolType, updates)`: いくつもの変数の公開設定をまとめて保存する（公開できない変数が 1 つでもあれば、何も保存しない。サーバーへの知らせは 1 回）
 - **スクリプト**:
   - `GetScripts()`, `GetScript()`, `CreateScript()`, `UpdateScript()`, `DeleteScript()`: スクリプトCRUD操作
   - `StartScript()`, `StopScript()`, `RunScriptOnce(code)`: スクリプト実行制御（`RunScriptOnce` は、渡したコードを保存せずに 1 回だけ実行する）
@@ -758,7 +767,8 @@ JavaScript（goja）でPLC動作を記述。
 - **SLMP**（`internal/protocols/slmp/slmp_test.go`）: 要求のフレームのバイト列と応答（マニュアルの例を含む）、自分のサーバーへの接続（TCP / UDP × 3E / 4E）、全デバイスの最後の番号の読み書き、フェイクの相手（遅れた応答・壊れた応答・タイムアウト）
 - **Modbus**（`internal/protocols/modbus/`）: `tcp_transport_test.go` は実際に TCP でつないで確認する。`rtu/rtu_test.go` は仕様書の既知のフレームで CRC / LRC を確認し、同じリクエストを RTU と ASCII の両方で処理して結果が一致することを確認する
   - **TCP / RTU / ASCII のサーバーは、リクエストの個数を仕様どおりに確かめる**（`rtu/processor.go` の `checkRequest()`）: 個数が 0・上限（FC01 / 02 は 2000、FC03 / 04 は 125、FC15 は 1968、FC16 は 123）を超える・バイト数が個数と合わないものは例外 03、開始アドレス + 個数が 65536 を超えるものは例外 02。オフにした UnitID は、これより先に確かめる（応答しない）。テストは `rtu_test.go` の `TestProcess_QuantityLimits`
-    - TCP だけのこと（`TestTCP_InvalidRequestsGetExceptions` / `TestTCP_ClosesOnBadLength`）: データが短すぎるリクエストは例外 03。MBAP の長さが 2 未満か 254 を超えるフレームは、区切りを信用できないので接続を閉じる。プロトコル ID が 0 でないフレームは読み捨てる。1 つの接続のリクエストは、届いた順に 1 つずつ処理する
+    - データが短すぎるリクエスト（RTU / ASCII は、CRC / LRC が合っているもの）は、TCP / RTU / ASCII のどれも例外 03（`Processor.RespondBody()`。以前は RTU / ASCII だけ、読めないフレームとして黙って捨てた。#154 PS6。テストは `rtu/short_request_test.go`）。ブロードキャスト・オフにした UnitID には応答しない
+    - TCP だけのこと（`TestTCP_InvalidRequestsGetExceptions` / `TestTCP_ClosesOnBadLength`）: MBAP の長さが 2 未満か 254 を超えるフレームは、区切りを信用できないので接続を閉じる。プロトコル ID が 0 でないフレームは読み捨てる。1 つの接続のリクエストは、届いた順に 1 つずつ処理する
   - `rtu_adapter_test.go` は、RTU / ASCII のサーバーと同じ組み立て（`rtu.Processor` → `RTUDataStoreAdapter` → `ModbusDataStore`）に、全部のファンクションコードと例外を通す（`rtu` のテストはフェイクの受け手を使うため）
   - `rtu/serial_test.go` は、COM ポートなしでシリアルの送受信を確かめる。サーバーはポートを `PortOpener`（`rtu/port.go`。中身は `internal/protocols/serialport` の別名）で開くので、テストではメモリ上のフェイクのポート（`fakePort`。実際のポートと同じく、タイムアウトしたら `Read` が `(0, nil)`、閉じたら error）を渡す（`newRTUServer` / `newASCIIServer`）。フレームの区切り・壊れたフレーム・Stop → Start を確認する
   - RTU のフレームの区切り（`SerialManager.ReadFrame()`）: ファンクションコードからリクエストの長さがわかるとき（FC01〜06・0F・10）は、その長さが届いて CRC が合った時点で 1 つのフレームにする（後ろに続けて届いたバイトは次に回す）。わからないときは、バイトが届かなくなった時点まで。無音の時間（3.5 文字時間）だけで厳密に区切らないのは、USB シリアル変換器が受信したバイトをまとめて渡し、フレームの途中に間が空くことがあるため
@@ -776,6 +786,7 @@ JavaScript（goja）でPLC動作を記述。
 - **ベンチマーク**（`internal/protocols/bench_test.go`）: 主な経路（Modbus TCP の読み書き・変数の書き込み・OPC UA の読み取り）を、変数 100 個をマッピングした状態で測る。ふだんの `go test` では流れない。`go test -run '^$' -bench . -benchmem ./internal/protocols`
   - CI は、ベンチマークを 1 回ずつ流して、壊れていないかだけを見る（`-benchtime=1x`）。速さは比べない（GitHub の実行環境は、速さが 1〜2 割ぶれる）。遅くなる作りは、回数で確かめるテストで見つける
   - 2026-11-17 の開発 PC（i7-11800H）: 保持レジスタ 125 個の読み取り 20µs、100 個の書き込み 0.29ms（変数 100 個と FINS の DM に反映）、変数 1 つの書き込み 3µs、OPC UA の読み取り 45µs
+  - 大きいもの（`bench_large_test.go`）: 構造体 10000 個の配列の要素 1 つ・レジスタ 1 ワードの書き込み、OPC UA の起動中の公開の保存（1 つずつ・まとめて）
   - 変数の数に比例して増えること（2 乗で増えないこと）は、`internal/infrastructure/adapter` の `BenchmarkVariableBackedDataStore_WriteWords`（変数 100 個と 1000 個で、1 変数あたりの時間を比べる）で見る
 - **ファズテスト**（各プロトコルの `fuzz_test.go`）: 外から届くバイト列を読む処理に、でたらめな入力を与えて、panic しないこと（panic するとアプリ全体が落ちる）と、出力の形が正しいこと（応答がフレームとして読める・RTU の応答は 256 バイト以内など）を確かめる
   - 対象: サーバーがリクエストを処理する入口（FINS / SLMP の `handler.handle()`、Host Link / MC プロトコル（シリアル）の `receive()`、Modbus の `rtu.ParseRequest` → `Process`・TCP のサーバーの `serve()`・TCP のフレームの読み取り）と、クライアントが応答を解釈する処理（`decodeResponse()` など。リクエストも、利用者が 16 進で入れたものがそのまま来るので、両方をでたらめにする）、MC プロトコルの ASCII の変換、OPC UA のリクエスト本体の読み取り
@@ -785,7 +796,7 @@ JavaScript（goja）でPLC動作を記述。
   - FINS（UDP / TCP）・SLMP（TCP / UDP × 3E / 4E を混ぜる）・Modbus TCP（他社製の simonvetter/modbus のクライアント。UnitID の応答設定を同時に切り替え続ける）・OPC UA（実際の変数ストア。同じ構造体の別のフィールドへの同時の書き込み・ホストの側の変数の更新も同時に走らせる）
   - FINS と SLMP は、読み書きの最中に Stop しても固まらず、また Start できることも確かめる（`TestStopDuringTraffic`）
 - **アドレスの書き方と、単位をまたいだ読み書き**: 書き方は各プロトコルの `address_test.go`（と `FuzzParseAddress`）。HTTP API を通して、全部のレジスタ型のプロトコルで、ワードの中のビットの書き込み・ビットのデバイスへのワードの書き込みが変数に反映すること、最後のビットまで書けることを `internal/protocols/memory_address_test.go` で確かめる。範囲と同期の決まりは `internal/infrastructure/httpapi/handlers_memory_test.go`（フェイク）
-- **他社製のクライアント**（各プロトコルの `interop_*_test.go`）: Karakuri のサーバーとクライアントは同じコードでフレームを作るので、同じ読み違えをしていても自分同士の試験では見つからない。別の作者のライブラリからつないで確かめる: OPC UA は gopcua/opcua、FINS は l1va/gofins、SLMP は future-architect/go-mcprotocol、Modbus TCP は simonvetter/modbus
+- **他社製のクライアント**（各プロトコルの `interop_*_test.go`）: Karakuri のサーバーとクライアントは同じコードでフレームを作るので、同じ読み違えをしていても自分同士の試験では見つからない。別の作者のライブラリからつないで確かめる: OPC UA は gopcua/opcua、FINS は l1va/gofins、SLMP は future-architect/go-mcprotocol、Modbus TCP は simonvetter/modbus（Modbus だけは `interop_*` のファイルがなく、`modbus/tcp_transport_test.go`・`modbus/concurrency_test.go`・`internal/protocols/integration_test.go` がこのライブラリのクライアントでつなぐ）
   - 逆向き（Karakuri のクライアントから、他社製のサーバーへ）: Modbus TCP は simonvetter/modbus の `NewServer`（`modbus/interop_simonvetter_server_test.go`。FC01〜06・15・16 の読み書き・例外応答・UnitID）、OPC UA は gopcua の `server`（`opcua/interop_gopcua_server_test.go`。複数のノードの Read・Write・Browse・ないノード）。以前は、自分のサーバーと自作のフェイクとしか試していなかった（#154 MD9）
     - FINS（gofins の `NewPLCSimulator`）は使わない: DM のアドレスをバイトの位置として扱い（実機とずれる）、通信のエラーで `log.Fatal` する。SLMP（go-mcprotocol）にはサーバーがない
   - テストだけで使う（`go.mod` の require に入るが、exe には入らない。`go list -deps .` で確かめられる）
@@ -950,7 +961,7 @@ JavaScript（goja）でPLC動作を記述。
 - 書き込みは uastack が DataType / ValueRank を検査する（INT ノードには Int16 で書く必要がある）
 - 構造体ノードへの書き込みは JSON 文字列を `map[string]interface{}` に変換してホストへ送る
   - JSON の数値は、整数なら int64（収まらなければ uint64）、それ以外は float64 にする（`parseJSON()`。構造体の LINT / ULINT のフィールドを、64 ビットの全範囲で書けるように）。JSON のあとに余分な文字があればエラー
-  - 構造体のノードは String なので、uastack の型の検査を通らない。型に収まらない値（`{"speed": 70000}`）は、変数ストアの `ConvertValue()` が断る（クライアントには Bad のステータス）
+  - 構造体のノードは String なので、uastack の型の検査を通らない。型に収まらない値（`{"speed": 70000}`）は、変数ストアの `ConvertValue()` が断る。クライアントには、収まらない値なら BadOutOfRange、型の違う値（小数・文字など）なら BadTypeMismatch を返す（変数ストアの `variable.ErrOutOfRange` を、accessor が `protocol.ErrValueOutOfRange` にして渡す。プロトコルは `domain/variable` を import しない。以前はどちらも BadTypeMismatch だった。#154 PS7）
   - 型の端の値の行き来と、型に収まらない値の書き込みは `boundary_test.go`
 - アクセスモード: `read` → CurrentRead、`write` → CurrentWrite、`readwrite` → 両方
 
@@ -979,6 +990,7 @@ JavaScript（goja）でPLC動作を記述。
 | ユーザー認証 | `allowAnonymous` | 匿名のログイン | `yes` | `server.Config.UserTokens` |
 | | `users` | ユーザー（行を足せる表: `userName` / `password`） | なし | `AuthenticateUser`（1 人でもいれば UserName のトークンを出す） |
 
+- BuildInfo.SoftwareVersion は、アプリのバージョン（`appversion.Number()`。`protocols.Factories()` が `opcua.Factory.SoftwareVersion` に入れる。空なら `dev`。以前は 1.0.0 のままだった。#154 PCP12）
 - アプリケーション情報のキー名は旧 C# 版 [opcua-plugin](https://github.com/bamchoh/opcua-plugin) と同じ（`manufacture_name` の綴りも同じ）
 - `MapToConfig()` はマップにないキーを既定値にする（項目追加前に保存された設定も読める）。文字列は前後の空白を除く
 - 検証: アプリケーション情報はすべて必須。ネームスペースに `http://opcfoundation.org/UA/`（名前空間 0）は使えない
@@ -1098,7 +1110,7 @@ JavaScript（goja）でPLC動作を記述。
 
 - **運び方**: FINS/UDP（FINS フレームをそのまま送る）と FINS/TCP（16 バイトのヘッダーを付け、つないだ直後にノードアドレスを決めるやりとりをする）。サーバーは同じポート（既定 9600）で両方を待ち受ける（設定で片方だけにもできる）
 - **エリアの大きさ**: 実機の大きさ（機種で違う）ではなく、FINS のリクエストで指せる最大にしている。CIO・WR・HR・AR・DM・EM の各バンクは 65536 ワード（アドレスが 2 バイト。ビットは `65535.15` まで）、タイマ・カウンタはそれぞれ 32768（同じ種別を半分ずつ使うため）
-  - **メモリは、書かれたときに確保する**（遅延確保。`internal/domain/protocol/sparse` の `sparse.Words`）: エリアを 1024 ワードのページに分け、0 以外の値が書かれたページだけを確保する。確保していないページは 0 として読める。読み出しと 0 の書き込みでは確保しない（全部を最初に確保すると、ワードのエリア 30 個で約 3.5 MB になる）
+  - **メモリは、書かれたときに確保する**（遅延確保。`internal/domain/protocol/sparse` の `sparse.Words`）: エリアを 1024 ワードのページに分け、0 以外の値が書かれたページだけを確保する。確保していないページは 0 として読める。読み出しと 0 の書き込みでは確保しない（全部を最初に確保すると、ワードのエリア 30 個で約 3.5 MB になる）。ページのワードがすべて 0 に戻ったら、ページを手放す（以前は手放さず、SLMP の全デバイスに書いて消すと約 390MB のまま残った。#154 PCP8）
 - **エリア**（`area.go`。CS / CJ の種別コード）: CIO・WR・HR・AR・DM・T（タイマ）・C（カウンタ）・EM0〜EM18（EM のバンク。番号は 16 進で、25 個）
   - CIO・WR・HR・AR・DM・EM の各バンクは、ビットのエリア（`CIO_BIT`・`DM_BIT`・`EM0_BIT` など、`BitsOf` 付き）も持つ。画面では、ワードのエリアの「1bit」として出る
   - T・C は、ワードが現在値、ビットの種別がアップフラグ（`T_FLAG` / `C_FLAG`。現在値とは別のメモリで、アドレスは番号。「ワード.ビット」ではない）。FINS ではタイマとカウンタが同じ種別（0x89 / 0x09）で、アドレスが 0x8000 以上ならカウンタ
@@ -1108,6 +1120,7 @@ JavaScript（goja）でPLC動作を記述。
   - 宛先のノードアドレスは確かめない（どのノード宛てでも応答する）。ICF で応答不要のリクエストには応答しない
 - **クライアント**: リクエストは「コマンドコード 2 バイト + パラメーター」。FINS ヘッダー（宛先・送信元・SID）と FINS/TCP のヘッダーはクライアントが付ける。ノードアドレスは 0 なら自動（UDP は IP アドレスの最後の数字、TCP はやりとりで決まった値）
   - 終了コードが 0 以外なら `exception`（接続は閉じない）。SID が違う応答（遅れて届いたもの）は読み捨てる
+  - 終了コードのフラグ（中継のエラー 0x8000・CPU ユニットの重故障 0x0080・軽故障 0x0040）は、結果の判定には使わず、結果の最後に「中継」「CPU の状態」の行として出す（`endFlagValues()`。行は Bit / Word を持たないので、変数の同期には入らない。異常終了なら理由にも添える。以前は捨てていた。#154 CL9）
 - **未実装**: タイマ・カウンタの動作（現在値とアップフラグは、書かれた値を持つだけ。時間で進まない）、EM のカレントバンクの切り替え、運転モードの切り替え、ネットワークをまたぐ中継
 - **他社製のクライアントでの確認**: l1va/gofins（作者が実機の NJ501 で試したもの。FINS/UDP）から、ワード・ビット・最後のアドレス・終わりを超える読み出し・時計を確かめる（`interop_gofins_test.go`）
   - gofins の `WriteString` / `WriteBytes` は、個数（ワード）とデータ（バイト）が合わないフレームを送る（gofins の不具合）。Karakuri は終了コード 1003 で断る。gofins は CIO を扱わない
@@ -1153,7 +1166,7 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
   - 要求先の指定（ネットワーク番号・局番など）と監視タイマは確かめない（どこ宛てでも応答する）
 - **クライアント**: リクエストは「コマンド 2 バイト + サブコマンド 2 バイト + データ」。その前の部分（サブヘッダー・シリアル番号・要求先の指定・データ長・監視タイマ）はクライアントが付ける
   - 組み立てられるコマンドは、一括読み出し・一括書き込み（ビットデバイスはビット単位、ワードデバイスはワード単位）・ランダム読み出し・ランダム書き込み・形名の読み出し・折り返しテスト。16 進で入れれば、ほかも送れる
-  - ランダム読み出し（0403）・ランダム書き込み（1402）（`client_random.go`）: デバイスは、行を足せる表（`"rows"`）で 1 行に 1 つ入れる。単位はワード・ダブルワード（2 ワード。下位が先の番号）・ビット（1402 だけ）。要求ではワードのデバイスを先に並べる（入れた順と違っても、送る順と結果の順はこの順）。1402 は、すべてビットならビット単位（0001）、そうでなければワード単位（0000）で、ビットとワード・ダブルワードは混ぜられない。0403 はポーリングに使える。ダブルワードの値は `Word` を持たない文字（`70000 (0x00011170)`、負になる値は符号付きも並べる）なので、表示形式の選択は効かない。MC プロトコル（シリアル）の形式 4 でも ASCII に直して送れる
+  - ランダム読み出し（0403）・ランダム書き込み（1402）（`client_random.go`）: デバイスは、行を足せる表（`"rows"`）で 1 行に 1 つ入れる。単位はワード・ダブルワード（2 ワード。下位が先の番号）・ビット（1402 だけ）。要求ではワードのデバイスを先に並べる（入れた順と違っても、送る順と結果の順はこの順）。1402 は、すべてビットならビット単位（0001）、そうでなければワード単位（0000）で、ビットとワード・ダブルワードは混ぜられない。ワード単位の点数は「ワード × 12 + ダブルワード × 14 ≦ 1920」（`randomWriteFits()`。サーバーも同じ式で確かめ、超えれば 0xC051。以前は合計 160 点だけを見ていた。#154 PS5）。0403 はポーリングに使える。ダブルワードの値は `Word` を持たない文字（`70000 (0x00011170)`、負になる値は符号付きも並べる）なので、表示形式の選択は効かない。MC プロトコル（シリアル）の形式 4 でも ASCII に直して送れる
   - 終了コードが 0 以外なら `exception`（接続は閉じない）。4E フレームは、シリアル番号が違う応答（遅れて届いたもの）を読み捨てる。3E フレームにはシリアル番号がないので、タイムアウトしたら接続を閉じて見分ける（UDP も、つなぎ直すと自分のポートが変わる）
 - **未実装**: ASCII コードのフレーム、1E フレーム、複数ブロックの一括読み書き（0406 / 1406）、モニタの登録、リモート RUN / STOP、タイマ・カウンタの動作（値を持つだけ）、MELSEC iQ-R で増えたデバイス（長いタイマなど）
 - **他社製のクライアントでの確認**: future-architect/go-mcprotocol（3E フレーム・バイナリ・TCP）から、折り返しテスト・ワードの読み書き・16 進のデバイス・ビット単位の読み出し・最後の番号・終わりを超える読み出しを確かめる（`interop_mcprotocol_test.go`）

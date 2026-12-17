@@ -26,6 +26,7 @@ type Server struct {
 	accessor protocol.VariableStoreAccessor
 	logger   *log.Logger
 	pki      string // 証明書のストアのフォルダ
+	version  string // BuildInfo.SoftwareVersion
 
 	srv    *server.Server
 	nodes  *plcNodes
@@ -40,9 +41,10 @@ func NewServer(config *Config, accessor protocol.VariableStoreAccessor) *Server 
 		config:   config,
 		accessor: accessor,
 		// 標準のログの出力先に出す（アプリは log.SetOutput でこれを取り込み、画面のログの欄に出す）
-		logger: log.New(log.Writer(), "[opcua] ", log.LstdFlags),
-		status: protocol.StatusStopped,
-		pki:    pkiDir(),
+		logger:  log.New(log.Writer(), "[opcua] ", log.LstdFlags),
+		status:  protocol.StatusStopped,
+		pki:     pkiDir(),
+		version: "dev",
 	}
 }
 
@@ -72,7 +74,7 @@ func (s *Server) Start(_ context.Context) error {
 		ProductURI:       s.config.ProductURI,
 		ManufacturerName: s.config.ManufacturerName,
 		ProductName:      s.config.ApplicationName,
-		SoftwareVersion:  VERSION,
+		SoftwareVersion:  s.version,
 		ListenAddr:       s.config.listenAddr(),
 		EndpointURL:      s.config.endpointURL(),
 		PKIDir:           s.pki,

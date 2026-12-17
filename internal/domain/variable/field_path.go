@@ -124,10 +124,13 @@ func updateAtPath(root interface{}, path []fieldPathSegment, newVal interface{})
 // 内部インデックス（0ベース）のパスに変換する。
 // 例: "ARRAY[2..9] OF INT" の場合、index=3 → index=1 (3-2=1)
 // ロック済みの状態で呼ぶこと（structTypes を参照するため）
-func (s *VariableStore) resolveExternalPathToInternal(dataType DataType, path []fieldPathSegment) []fieldPathSegment {
-	resolved := make([]fieldPathSegment, len(path))
+//
+// パスの先の型（leaf）も返す。型をたどれなかったら（パスが型に合わないなど）known は false
+func (s *VariableStore) resolveExternalPathToInternal(dataType DataType, path []fieldPathSegment) (resolved []fieldPathSegment, leaf DataType, known bool) {
+	resolved = make([]fieldPathSegment, len(path))
 	copy(resolved, path)
 	current := dataType
+	known = true
 	for i, seg := range path {
 		if seg.isIndex {
 			lower, isArray := ParseArrayLower(current)
@@ -138,22 +141,29 @@ func (s *VariableStore) resolveExternalPathToInternal(dataType DataType, path []
 			elemType, _, err := ParseArrayType(current)
 			if err == nil {
 				current = elemType
+			} else {
+				known = false
 			}
 		} else {
 			// 構造体フィールドの型を追跡
+			found := false
 			if current.IsStructType() {
 				if st, ok := s.structTypes[string(current)]; ok {
 					for _, f := range st.Fields {
 						if f.Name == seg.field {
 							current = f.DataType
+							found = true
 							break
 						}
 					}
 				}
 			}
+			if !found {
+				known = false
+			}
 		}
 	}
-	return resolved
+	return resolved, current, known
 }
 
 // getAtPath はパスに沿って値を辿り、末端の値を返す（内部インデックスを使用）
@@ -203,7 +213,7 @@ func (s *VariableStore) ReadFieldValue(name, fieldPath string) (interface{}, err
 		return nil, fmt.Errorf("フィールドのパスが空です")
 	}
 
-	internalPath := s.resolveExternalPathToInternal(v.DataType, path)
+	internalPath, _, _ := s.resolveExternalPathToInternal(v.DataType, path)
 
 	val, ok := getAtPath(v.Value, internalPath)
 	if !ok {
@@ -244,7 +254,22 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 	}
 
 	// 外部インデックス（表示ベース）を内部インデックス（0ベース）に変換
-	internalPath := s.resolveExternalPathToInternal(v.DataType, path)
+	internalPath, leafType, known := s.resolveExternalPathToInternal(v.DataType, path)
+
+	// パスの先の型がわかれば、書く値だけを変換する（ほかの部分は変換済み）。
+	// 値全体を変換し直すと、大きい配列では要素 1 つを書くのに数 ms かかった（#154 PCP7）
+	if _, exists := getAtPath(v.Value, internalPath); !exists {
+		s.mu.Unlock()
+		return fmt.Errorf("変数 %[2]s にパス %[1]q がありません", fieldPath, id)
+	}
+	if known {
+		leaf, err := ConvertValueWithResolver(value, leafType, s.unlocked())
+		if err != nil {
+			s.mu.Unlock()
+			return fmt.Errorf("書き換えた値を変換できません: %w", err)
+		}
+		value = leaf
+	}
 
 	updated, ok := updateAtPath(v.Value, internalPath, value)
 	if !ok {
@@ -252,10 +277,14 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 		return fmt.Errorf("変数 %[2]s にパス %[1]q がありません", fieldPath, id)
 	}
 
-	converted, err := ConvertValueWithResolver(updated, v.DataType, s.unlocked())
-	if err != nil {
-		s.mu.Unlock()
-		return fmt.Errorf("書き換えた値を変換できません: %w", err)
+	converted := updated
+	if !known {
+		var err error
+		converted, err = ConvertValueWithResolver(updated, v.DataType, s.unlocked())
+		if err != nil {
+			s.mu.Unlock()
+			return fmt.Errorf("書き換えた値を変換できません: %w", err)
+		}
 	}
 
 	v.Value = converted
@@ -264,35 +293,4 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 	notify()
 
 	return nil
-}
-
-// ReadArrayElement は配列変数の要素を外部インデックス（表示ベース）で読む。
-// 例: ARRAY[1..10] の場合、externalIndex=1 が最初の要素
-func (s *VariableStore) ReadArrayElement(name string, externalIndex int) (interface{}, error) {
-	s.mu.RLock()
-	v, exists := s.byName[name]
-	s.mu.RUnlock()
-	if !exists {
-		return nil, fmt.Errorf("変数 %s がありません", name)
-	}
-	arr, ok := v.Value.([]interface{})
-	if !ok {
-		return nil, fmt.Errorf("変数 %s は配列ではありません", name)
-	}
-	lower, _ := ParseArrayLower(v.DataType)
-	internalIdx := externalIndex - lower
-	if internalIdx < 0 || internalIdx >= len(arr) {
-		return nil, fmt.Errorf("添字 %d は配列 %s の範囲外です", externalIndex, name)
-	}
-	return arr[internalIdx], nil
-}
-
-// WriteArrayElement は配列変数の要素を外部インデックス（表示ベース）で書く。
-// 例: ARRAY[1..10] の場合、externalIndex=1 が最初の要素
-func (s *VariableStore) WriteArrayElement(name string, externalIndex int, value interface{}) error {
-	v, err := s.GetVariableByName(name)
-	if err != nil {
-		return err
-	}
-	return s.UpdateFieldValue(v.ID, fmt.Sprintf("[%d]", externalIndex), value)
 }

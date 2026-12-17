@@ -123,19 +123,23 @@ func (s *ASCIIServer) processNextRequest() {
 		return
 	}
 
-	// リクエストを解析
-	req, err := ParseASCIIRequest(frame)
+	// フレームを確かめる（LRC が合わない・短いフレームは、読めないフレームとして数える）
+	body, err := ParseASCIIFrame(frame)
+	if err == nil && len(body) < 2 {
+		err = ErrFrameTooShort
+	}
 	if err != nil {
 		s.badFrames.bad(err)
 		return
 	}
 	s.badFrames.good()
 
-	// リクエストを処理（UnitID が無効な場合は応答しない）
-	response := s.processor.ProcessASCII(req)
-	if response == nil || req.UnitID == BroadcastUnitID {
+	// リクエストを処理（UnitID が無効な場合は応答しない。データが短ければ例外 03）
+	response := s.processor.RespondBody(body)
+	if response == nil || body[0] == BroadcastUnitID {
 		return // ブロードキャストは、処理するが応答しない
 	}
+	response = BuildASCIIFrame(response)
 
 	// レスポンスを送信
 	if err := s.serial.Write(response); err != nil {
