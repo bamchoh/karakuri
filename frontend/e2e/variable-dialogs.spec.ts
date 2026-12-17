@@ -138,6 +138,20 @@ test.describe("変数追加ダイアログ", () => {
     await dialog.getByRole("button", { name: "キャンセル" }).click();
   });
 
+  test("フィールドのパスと区別できない名前（. [ ]）は追加せず、理由を出す（#154 HC22）", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "変数を追加" }).click();
+    const dialog = dialogByTitle(page, "変数を追加");
+    await field(dialog, "変数名:").fill("Motor.speed");
+    await dialog.getByRole("button", { name: "追加" }).click();
+    await expect(dialog.locator(".error-message")).toContainText(
+      "に . [ ] は使えません",
+    );
+    expect(await api(page, "GetVariables")).toEqual([]);
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+  });
+
   test("STRING はバイト長つきの型になる", async ({ page }) => {
     await page.getByRole("button", { name: "変数を追加" }).click();
     const dialog = dialogByTitle(page, "変数を追加");

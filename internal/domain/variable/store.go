@@ -286,6 +286,10 @@ func (s *VariableStore) UpdateMetadata(id string, newName string, newDataType Da
 
 	// 名前変更の場合は重複チェック
 	if newName != v.Name {
+		if err := CheckName(newName); err != nil {
+			s.mu.Unlock()
+			return nil, err
+		}
 		if _, nameExists := s.byName[newName]; nameExists {
 			s.mu.Unlock()
 			return nil, fmt.Errorf("変数 %s はすでにあります", newName)
@@ -331,6 +335,9 @@ func (s *VariableStore) CreateVariable(name string, dataType DataType, initialVa
 	s.layoutVersion++
 	defer s.mu.Unlock()
 
+	if err := CheckName(name); err != nil {
+		return nil, err
+	}
 	if _, exists := s.byName[name]; exists {
 		return nil, fmt.Errorf("変数 %s はすでにあります", name)
 	}
