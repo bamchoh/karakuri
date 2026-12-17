@@ -6,6 +6,7 @@
 package protocols
 
 import (
+	"karakuri/internal/appversion"
 	"karakuri/internal/domain/protocol"
 	"karakuri/internal/protocols/fins"
 	"karakuri/internal/protocols/modbus"
@@ -19,7 +20,7 @@ func Factories() []protocol.ServerFactory {
 		&modbus.TCPFactory{},
 		&modbus.RTUFactory{},
 		&modbus.ASCIIFactory{},
-		&opcua.Factory{},
+		&opcua.Factory{SoftwareVersion: appversion.Number()},
 		&fins.Factory{},
 		&fins.HostLinkFactory{},
 		&slmp.Factory{},

@@ -41,9 +41,16 @@ const (
 	maxWordPoints   = 960  // ワード単位
 	maxBitPoints    = 7168 // ビット単位
 	maxRandomPoints = 192  // ランダム読み出し（ワードとダブルワードの合計）
-	maxRandomWrite  = 160  // ランダム書き込み（ワード × 12 + ダブルワード × 14 ≦ 1920）
+	maxRandomWrite  = 160  // ランダム書き込み（ワード単位）の行の数の上限（ワードだけのとき。点数は randomWriteFits() で確かめる）
+	maxRandomCost   = 1920 // ランダム書き込み（ワード単位）: ワード × 12 + ダブルワード × 14 ≦ 1920
 	maxRandomBits   = 188  // ランダム書き込み（ビット単位）
 )
+
+// randomWriteFits は、ランダム書き込み（ワード単位）の点数が、ワード × 12 + ダブルワード × 14 ≦ 1920 に収まるか。
+// 合計の点数だけを見ると、ダブルワードの多い要求を受け付けてしまう（#154 PS5）
+func randomWriteFits(words, dwords int) bool {
+	return words+dwords >= 1 && words*12+dwords*14 <= maxRandomCost
+}
 
 // コマンド
 const (
