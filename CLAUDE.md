@@ -81,7 +81,7 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -292,6 +292,11 @@ internal/
   - **書かれた範囲の変数は、エリアごとの索引（`overlapping()`）から引く**。索引は、マッピングを占める範囲の始まりの順に並べてあり、書かれた範囲の近くだけを調べる（エリアの全部は見ない）。索引は、変数ストアの `LayoutVersion()`（マッピング・変数の追加と削除・型・構造体型を変えるたびに増える。値の変更では変わらない）が変わったときだけ `MappingIndex()` から作り直す。以前は、書いたアドレスごと・変わった変数ごとに全部のマッピングを探していて、変数の数の 2 乗で遅くなった（100 個の書き込みで 2.1ms → 0.29ms）
     - 変数ストアに、マッピングや型を変える関数を足すときは、`layoutVersion` を増やす（増やさないと、古い索引のまま同期する。`variable_datastore_index_test.go`）
     - 調べた数と索引を作った回数は `stats` で数える。変数 1000 個で 1 ワード書いても調べるのが数個で済むこと・値を書いただけでは索引を作り直さないことを、時間ではなく回数で確かめる（`variable_datastore_scaling_test.go`。ふだんのテストと CI で流れる）
+  - **大きい配列の変数は、変わった要素だけを行き来させる**（#154 PCP7。以前は、構造体 10000 個の配列（60000 ワード）で、要素 1 つ・レジスタ 1 ワードを書くたびに全体を変換し直して 8ms かかった。いまは 0.1ms と 0.04ms）
+    - レジスタ → 変数: 書かれた範囲に重なる要素だけを読み直す（`syncArrayElementsFromInner()`）。ほかの要素は、変数ストアのロックの中で、いまの値のまま残す（`VariableStore.UpdateDecodedElementsDeferred()`）。`DecodeWords()` の値は変換済みの形なので、変数に入れるときに変換し直さない（`UpdateDecodedValueDeferred()`。`TestDecodeWords_AlreadyConverted`）
+    - 変数 → レジスタ: 前に書いた配列を覚えておき（`array_write_cache.go`）、同じもの（同じマップ・スライス・等しいスカラー）を指す要素はエンコードしない。値を書き換えずに差し替える決まりがあるので、要素 1 つを書き換えても、ほかの要素は前と同じものを指す。覚えは `LayoutVersion()` が変わったときと、レジスタから読み直したときに捨てる。全体を書くときも、いまのレジスタと同じワードは書かない
+    - `UpdateFieldValue()` は、パスの先の値だけを型に合わせる（値全体を変換し直さない）
+    - テストは `large_array_test.go`（書いた・読んだワードの数と、操作を混ぜてもレジスタと変数が食い違わないこと）
   - **同じメモリを指すエリア**（`MemoryArea.BitsOf`）: 片方に書かれたら（レジスタへの書き込みでも、変数の変更でも）、もう片方にマッピングした変数を、メモリの値で更新する（`syncSharedAreas()`。範囲は「ワード × 16 + ビット」の番号で比べる）
 - **plcNodes** (`internal/protocols/opcua/nodes.go`): 公開変数を uastack の `AddressSpace` に実ノードとして登録する
   - `rebuild()`: `GetEnabledNodePublishings("opcua")` からノード構成を計画し、差分（追加・削除・型変更）だけノードを作り直す
@@ -539,6 +544,7 @@ frontend/src/
   - **ノード公開型プロトコル**（OPC UA など、`SupportsNodePublishing=true`）: 公開チェック / アクセスモード / NodeID をテーブル表示
   - アドレス重複検出: `findBulkRowConflicts()` で同じメモリエリア内のアドレス範囲重複を検出し、該当行をオレンジハイライト・入力欄のボーダーをオレンジに・⚠アイコン表示。重複件数バナーをダイアログ下部（スクロール外・ボタン上）に固定表示
   - 保存時に他プロトコルのマッピングを保持（`variable.mappings.filter(m => m.protocolType !== bulkProtocol)`）
+  - **保存するのは、開いたとき（プロトコルを選んだとき）から変わった行だけ**（`utils/bulkRows.ts` の `changedBulkRows()`）。ノード公開型は `UpdateVariableNodePublishings()` で 1 回にまとめる（サーバーがノードを作り直すのも 1 回）。以前は全部の行を 1 つずつ保存し、OPC UA の起動中は、そのたびに公開変数の全部を計画し直して、3000 個で 6.3 秒かかった（いまは 0.1 秒。#154 PCP6）
 - **OPC UA 公開設定表示**: `formatNodePublishings()` で有効な NodePublishing を `opcua(RO)` / `opcua(WO)` / `opcua(R/W)` 形式にフォーマットして変数一覧の「マッピング」列に追加表示
 - **構造体型管理**: 構造体型の登録・編集・削除機能
   - 編集時は既存の定義を読み込んでフォームに展開（`parseDataTypeToForm()`）。型名は変更できない
@@ -611,6 +617,7 @@ JavaScript（goja）でPLC動作を記述。
   - `GetStructTypes()`, `RegisterStructType()`, `UpdateStructType()`（フィールドを置き換える。使っている変数は残る）, `DeleteStructType()`: 構造体型管理
   - `GetVariableMappings()`, `UpdateVariableMappings()`: 変数のプロトコルマッピング設定
   - `UpdateVariableNodePublishing(variableID, protocolType, dto)`: ノード公開設定（公開するか・アクセスモード）
+  - `UpdateVariableNodePublishings(protocolType, updates)`: いくつもの変数の公開設定をまとめて保存する（公開できない変数が 1 つでもあれば、何も保存しない。サーバーへの知らせは 1 回）
 - **スクリプト**:
   - `GetScripts()`, `GetScript()`, `CreateScript()`, `UpdateScript()`, `DeleteScript()`: スクリプトCRUD操作
   - `StartScript()`, `StopScript()`, `RunScriptOnce(code)`: スクリプト実行制御（`RunScriptOnce` は、渡したコードを保存せずに 1 回だけ実行する）
@@ -770,6 +777,7 @@ JavaScript（goja）でPLC動作を記述。
 - **ベンチマーク**（`internal/protocols/bench_test.go`）: 主な経路（Modbus TCP の読み書き・変数の書き込み・OPC UA の読み取り）を、変数 100 個をマッピングした状態で測る。ふだんの `go test` では流れない。`go test -run '^$' -bench . -benchmem ./internal/protocols`
   - CI は、ベンチマークを 1 回ずつ流して、壊れていないかだけを見る（`-benchtime=1x`）。速さは比べない（GitHub の実行環境は、速さが 1〜2 割ぶれる）。遅くなる作りは、回数で確かめるテストで見つける
   - 2026-11-17 の開発 PC（i7-11800H）: 保持レジスタ 125 個の読み取り 20µs、100 個の書き込み 0.29ms（変数 100 個と FINS の DM に反映）、変数 1 つの書き込み 3µs、OPC UA の読み取り 45µs
+  - 大きいもの（`bench_large_test.go`）: 構造体 10000 個の配列の要素 1 つ・レジスタ 1 ワードの書き込み、OPC UA の起動中の公開の保存（1 つずつ・まとめて）
   - 変数の数に比例して増えること（2 乗で増えないこと）は、`internal/infrastructure/adapter` の `BenchmarkVariableBackedDataStore_WriteWords`（変数 100 個と 1000 個で、1 変数あたりの時間を比べる）で見る
 - **ファズテスト**（各プロトコルの `fuzz_test.go`）: 外から届くバイト列を読む処理に、でたらめな入力を与えて、panic しないこと（panic するとアプリ全体が落ちる）と、出力の形が正しいこと（応答がフレームとして読める・RTU の応答は 256 バイト以内など）を確かめる
   - 対象: サーバーがリクエストを処理する入口（FINS / SLMP の `handler.handle()`、Host Link / MC プロトコル（シリアル）の `receive()`、Modbus の `rtu.ParseRequest` → `Process`・TCP のサーバーの `serve()`・TCP のフレームの読み取り）と、クライアントが応答を解釈する処理（`decodeResponse()` など。リクエストも、利用者が 16 進で入れたものがそのまま来るので、両方をでたらめにする）、MC プロトコルの ASCII の変換、OPC UA のリクエスト本体の読み取り
@@ -1091,7 +1099,7 @@ JavaScript（goja）でPLC動作を記述。
 
 - **運び方**: FINS/UDP（FINS フレームをそのまま送る）と FINS/TCP（16 バイトのヘッダーを付け、つないだ直後にノードアドレスを決めるやりとりをする）。サーバーは同じポート（既定 9600）で両方を待ち受ける（設定で片方だけにもできる）
 - **エリアの大きさ**: 実機の大きさ（機種で違う）ではなく、FINS のリクエストで指せる最大にしている。CIO・WR・HR・AR・DM・EM の各バンクは 65536 ワード（アドレスが 2 バイト。ビットは `65535.15` まで）、タイマ・カウンタはそれぞれ 32768（同じ種別を半分ずつ使うため）
-  - **メモリは、書かれたときに確保する**（遅延確保。`internal/domain/protocol/sparse` の `sparse.Words`）: エリアを 1024 ワードのページに分け、0 以外の値が書かれたページだけを確保する。確保していないページは 0 として読める。読み出しと 0 の書き込みでは確保しない（全部を最初に確保すると、ワードのエリア 30 個で約 3.5 MB になる）
+  - **メモリは、書かれたときに確保する**（遅延確保。`internal/domain/protocol/sparse` の `sparse.Words`）: エリアを 1024 ワードのページに分け、0 以外の値が書かれたページだけを確保する。確保していないページは 0 として読める。読み出しと 0 の書き込みでは確保しない（全部を最初に確保すると、ワードのエリア 30 個で約 3.5 MB になる）。ページのワードがすべて 0 に戻ったら、ページを手放す（以前は手放さず、SLMP の全デバイスに書いて消すと約 390MB のまま残った。#154 PCP8）
 - **エリア**（`area.go`。CS / CJ の種別コード）: CIO・WR・HR・AR・DM・T（タイマ）・C（カウンタ）・EM0〜EM18（EM のバンク。番号は 16 進で、25 個）
   - CIO・WR・HR・AR・DM・EM の各バンクは、ビットのエリア（`CIO_BIT`・`DM_BIT`・`EM0_BIT` など、`BitsOf` 付き）も持つ。画面では、ワードのエリアの「1bit」として出る
   - T・C は、ワードが現在値、ビットの種別がアップフラグ（`T_FLAG` / `C_FLAG`。現在値とは別のメモリで、アドレスは番号。「ワード.ビット」ではない）。FINS ではタイマとカウンタが同じ種別（0x89 / 0x09）で、アドレスが 0x8000 以上ならカウンタ

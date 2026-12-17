@@ -79,3 +79,38 @@ func TestWords_Bits(t *testing.T) {
 		t.Error("前のビットが変わった")
 	}
 }
+
+// ページのワードがすべて 0 に戻ったら、ページを手放す（#154 PCP8）
+func TestWords_FreesPageWhenAllZero(t *testing.T) {
+	w := NewWords(PageWords * 4)
+	w.Set(5, 1)
+	w.Set(6, 2)
+	w.Set(PageWords*2, 3)
+	if got := w.Allocated(); got != PageWords*2 {
+		t.Fatalf("確保 %d", got)
+	}
+	w.Set(5, 0)
+	if got := w.Allocated(); got != PageWords*2 {
+		t.Errorf("まだ 0 でないワードがあるのに手放した: %d", got)
+	}
+	w.Set(6, 0)
+	if got := w.Allocated(); got != PageWords {
+		t.Errorf("0 に戻したページを手放さない: %d", got)
+	}
+	if w.Get(6) != 0 || w.Get(PageWords*2) != 3 {
+		t.Error("値が違う")
+	}
+	// 同じ値の上書き・0 の上書きで数を数え違えない
+	w.Set(PageWords*2, 3)
+	w.Set(PageWords*2+1, 0)
+	w.Set(PageWords*2, 0)
+	if got := w.Allocated(); got != 0 {
+		t.Errorf("確保 %d, want 0", got)
+	}
+	// ビットでも
+	w.SetBit(100, true)
+	w.SetBit(100, false)
+	if got := w.Allocated(); got != 0 {
+		t.Errorf("ビットを消しても手放さない: %d", got)
+	}
+}

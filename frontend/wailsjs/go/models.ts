@@ -973,6 +973,22 @@ export namespace application {
 	        this.accessMode = source["accessMode"];
 	    }
 	}
+	export class NodePublishingUpdateDTO {
+	    variableId: string;
+	    enabled: boolean;
+	    accessMode: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new NodePublishingUpdateDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.variableId = source["variableId"];
+	        this.enabled = source["enabled"];
+	        this.accessMode = source["accessMode"];
+	    }
+	}
 	
 	export class ProtocolInfoDTO {
 	    type: string;

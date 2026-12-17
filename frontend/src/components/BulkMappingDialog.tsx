@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { FocusTrap } from "./FocusTrap";
 import {
   UpdateVariableMappings,
-  UpdateVariableNodePublishing,
+  UpdateVariableNodePublishings,
 } from "../../wailsjs/go/main/App";
 import { application } from "../../wailsjs/go/models";
 import {
@@ -24,6 +24,7 @@ import {
 import { useEscapeKey } from "./useEscapeKey";
 import { useNodeAddresses } from "./useNodeAddresses";
 import { BulkEditRow } from "./variableTypes";
+import { changedBulkRows } from "../utils/bulkRows";
 import {
   BYTE_ORDER_LABELS,
   defaultOrderOf,
@@ -70,6 +71,12 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
     const [isOpen, setIsOpen] = useState(false);
     const [bulkProtocol, setBulkProtocol] = useState<string>("");
     const [bulkRows, setBulkRows] = useState<BulkEditRow[]>([]);
+    // 開いたとき（プロトコルを選んだとき）の行。保存するのは、ここから変わった行だけ
+    const [initialRows, setInitialRows] = useState<BulkEditRow[]>([]);
+    const resetRows = (rows: BulkEditRow[]) => {
+      setBulkRows(rows);
+      setInitialRows(rows);
+    };
     const [bulkIsSaving, setBulkIsSaving] = useState(false);
     const { nodeAddresses, loadNodeAddresses } = useNodeAddresses();
 
@@ -165,7 +172,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
       const first = instances[0];
       const firstProtocol = first?.protocolType ?? "";
       setBulkProtocol(firstProtocol);
-      setBulkRows(buildBulkRows(variables, firstProtocol));
+      resetRows(buildBulkRows(variables, firstProtocol));
       if (first?.supportsNodePublishing) {
         loadNodeAddresses(
           firstProtocol,
@@ -183,7 +190,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
     // 一括編集ダイアログ内のプロトコル変更
     const handleBulkProtocolChange = (newProtocol: string) => {
       setBulkProtocol(newProtocol);
-      setBulkRows(buildBulkRows(variables, newProtocol));
+      resetRows(buildBulkRows(variables, newProtocol));
       if (isNodePublishingProtocol(newProtocol)) {
         loadNodeAddresses(
           newProtocol,
@@ -320,38 +327,47 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
       setBulkIsSaving(true);
       try {
         const isNP = isNodePublishingProtocol(bulkProtocol);
-        for (const row of bulkRows) {
+        const changed = changedBulkRows(bulkRows, initialRows);
+        if (isNP) {
+          // まとめて 1 回で保存する（サーバーがノードを作り直すのも 1 回）
+          await UpdateVariableNodePublishings(
+            bulkProtocol,
+            changed
+              .filter((row) => variables.some((v) => v.id === row.variableId))
+              .map(
+                (row) =>
+                  ({
+                    variableId: row.variableId,
+                    enabled: row.nodeEnabled,
+                    accessMode: row.accessMode,
+                  }) as application.NodePublishingUpdateDTO,
+              ),
+          );
+        }
+        for (const row of isNP ? [] : changed) {
           const variable = variables.find((v) => v.id === row.variableId);
           if (!variable) continue;
-          if (isNP) {
-            await UpdateVariableNodePublishing(row.variableId, bulkProtocol, {
-              protocolType: bulkProtocol,
-              enabled: row.nodeEnabled,
-              accessMode: row.accessMode,
-            } as application.NodePublishingDTO);
+          const otherMappings = (variable.mappings || []).filter(
+            (m) => m.protocolType !== bulkProtocol,
+          );
+          if (row.addressStr.trim() === "") {
+            await UpdateVariableMappings(row.variableId, otherMappings);
           } else {
-            const otherMappings = (variable.mappings || []).filter(
-              (m) => m.protocolType !== bulkProtocol,
+            const addr0based = parseAddress(
+              areaOf(bulkProtocol, row.memoryArea),
+              row.addressStr,
             );
-            if (row.addressStr.trim() === "") {
-              await UpdateVariableMappings(row.variableId, otherMappings);
-            } else {
-              const addr0based = parseAddress(
-                areaOf(bulkProtocol, row.memoryArea),
-                row.addressStr,
-              );
-              if (addr0based === null) continue;
-              await UpdateVariableMappings(row.variableId, [
-                ...otherMappings,
-                {
-                  protocolType: bulkProtocol,
-                  memoryArea: row.memoryArea,
-                  address: addr0based,
-                  endianness: row.endianness,
-                  byteOrder: row.byteOrder,
-                } as application.ProtocolMappingDTO,
-              ]);
-            }
+            if (addr0based === null) continue;
+            await UpdateVariableMappings(row.variableId, [
+              ...otherMappings,
+              {
+                protocolType: bulkProtocol,
+                memoryArea: row.memoryArea,
+                address: addr0based,
+                endianness: row.endianness,
+                byteOrder: row.byteOrder,
+              } as application.ProtocolMappingDTO,
+            ]);
           }
         }
         await onChanged();

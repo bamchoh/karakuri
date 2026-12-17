@@ -53,6 +53,8 @@ type VariableBackedDataStore struct {
 	indexValid   bool
 	index        map[string]*areaIndex // エリア → そのエリアのマッピング
 
+	written arrayWriteCache // 配列の変数に最後に書いた値（変わった要素だけを書くため。syncMu で守る）
+
 	stats syncStats // 索引を作った回数・調べたマッピングの数（遅くなる作りに戻っていないかを、テストが数える）
 }
 
@@ -247,7 +249,7 @@ func (a *VariableBackedDataStore) syncSharedAreas(area string, start, end uint64
 	for _, other := range a.sharedAreas(area) {
 		a.overlapping(other, start, end, func(mv *variable.MappedVariable) {
 			if mv.VariableID != except {
-				a.syncVariableFromInner(mv, notes)
+				a.syncVariableFromInner(mv, start, end, notes)
 			}
 		})
 	}
@@ -261,18 +263,45 @@ func (a *VariableBackedDataStore) writeVariableToInner(v *variable.Variable, m *
 		return
 	}
 
-	words, ok := encodeVariableWords(a.varStore, v, m.Order())
-	if !ok {
-		return
-	}
 	// ビットのエリアの 1 ワードは 16 点なので、ワード i は 16 × i 点目から（以前は i 点目に書いて、ワードどうしが重なった。#154 HC7）
 	step := uint32(1)
 	if a.isBitArea[m.MemoryArea] {
 		step = 16
 	}
+	version := a.varStore.LayoutVersion()
+	if v.DataType.IsArrayType() && a.writeArrayChanges(v, m, step) {
+		return
+	}
+	words, ok := encodeVariableWords(a.varStore, v, m.Order())
+	if !ok {
+		return
+	}
+	if arr, isArr := v.Value.([]interface{}); isArr && v.DataType.IsArrayType() {
+		defer a.written.remember(version, v, m, arr)
+	}
+	// いまのレジスタと同じワードは書かない（大きい配列の要素 1 つを書き換えたとき、全部のワードを 1 つずつ書くと
+	// 数 ms かかった。#154 PCP7）。読めなければ、全部を書く
+	current := a.readInnerWords(m.MemoryArea, m.Address, len(words), step)
 	for i, w := range words {
+		if current != nil && current[i] == w {
+			continue
+		}
 		a.inner.WriteWord(m.MemoryArea, m.Address+uint32(i)*step, w)
 	}
+}
+
+// readInnerWords は、area の address から count ワードを読む（ビットのエリアは step = 16）。読めなければ nil
+func (a *VariableBackedDataStore) readInnerWords(area string, address uint32, count int, step uint32) []uint16 {
+	words := make([]uint16, 0, count)
+	for len(words) < count {
+		n := min(count-len(words), 0xFFFF)
+		part, err := a.inner.ReadWords(area, address+uint32(len(words))*step, uint16(n))
+		if err != nil || len(part) != n {
+			return nil
+		}
+		words = append(words, part...)
+	}
+	return words
 }
 
 // syncAllVariablesToDataStore は全変数を内部DataStoreに同期する
@@ -308,17 +337,9 @@ func (a *VariableBackedDataStore) readVariableFromInner(v *variable.Variable, m 
 	}
 	// 1 回で読めるのは 65535 ワードまで。大きい変数は分けて読む
 	// （以前は個数を uint16 に切り詰めて、65536 ワードを超える配列の後ろが 0 になった。#154 HC15）
-	words := make([]uint16, 0, wordCount)
-	for len(words) < wordCount {
-		n := wordCount - len(words)
-		if n > 0xFFFF {
-			n = 0xFFFF
-		}
-		part, err := a.inner.ReadWords(m.MemoryArea, m.Address+uint32(len(words))*step, uint16(n))
-		if err != nil {
-			return nil, false
-		}
-		words = append(words, part...)
+	words := a.readInnerWords(m.MemoryArea, m.Address, wordCount, step)
+	if words == nil {
+		return nil, false
 	}
 	return decodeVariableWords(a.varStore, v, words, m.Order())
 }
@@ -334,24 +355,89 @@ func (a *VariableBackedDataStore) syncRangeToVariables(area string, start, end u
 	a.overlapping(area, start, end, func(mv *variable.MappedVariable) {
 		if !updated[mv.VariableID] {
 			updated[mv.VariableID] = true
-			a.syncVariableFromInner(mv, notes)
+			a.syncVariableFromInner(mv, start, end, notes)
 		}
 	})
 }
 
 // syncVariableFromInner は、マッピング先のレジスタを読んで、変数を更新する（レジスタへは書き戻さない）。
 // syncMu を持って呼ぶ。通知は notes に足す（syncMu を外してから送る）
-func (a *VariableBackedDataStore) syncVariableFromInner(mv *variable.MappedVariable, notes *notifications) {
+//
+// [start, end) は書かれた範囲（ビットの番号）。配列の変数は、その範囲に重なる要素だけを読み直す
+func (a *VariableBackedDataStore) syncVariableFromInner(mv *variable.MappedVariable, start, end uint64, notes *notifications) {
 	v, err := a.varStore.GetVariable(mv.VariableID)
 	if err != nil {
 		return
 	}
 	m := mv.Mapping
+	a.written.forget(v.ID)
+	if a.syncArrayElementsFromInner(v, &m, start, end, notes) {
+		return
+	}
 	if value, ok := a.readVariableFromInner(v, &m); ok {
-		if notify, err := a.varStore.UpdateValueDeferred(v.ID, value, a); err == nil {
+		if notify, err := a.varStore.UpdateDecodedValueDeferred(v.ID, v.DataType, value, a); err == nil {
 			*notes = append(*notes, notify)
 		}
 	}
+}
+
+// syncArrayElementsFromInner は、配列の変数のうち、ビットの範囲 [start, end) に重なる要素だけを、レジスタから読み直す。
+// 大きい配列（構造体 10000 個など）では、1 ワード書くたびに全体を読み直すと数 ms かかった（#154 PCP7）。
+// 配列でない・要素だけを読み直せないときは false（呼ぶ側が全体を読み直す）
+func (a *VariableBackedDataStore) syncArrayElementsFromInner(v *variable.Variable, m *variable.ProtocolMapping, start, end uint64, notes *notifications) bool {
+	if !v.DataType.IsArrayType() {
+		return false
+	}
+	resolver := a.varStore.TypeResolver()
+	elemType, size, err := variable.ParseArrayType(v.DataType)
+	if err != nil || elemType.IsBitType() {
+		return false
+	}
+	elemWords := elemType.WordCountWithResolver(resolver)
+	if elemWords <= 0 || elemWords*size != v.DataType.WordCountWithResolver(resolver) {
+		return false
+	}
+	mStart, mEnd := a.mappingBitRange(v, m)
+	if start < mStart {
+		start = mStart
+	}
+	if end > mEnd {
+		end = mEnd
+	}
+	if start >= end {
+		return false
+	}
+	elemBits := uint64(elemWords) * 16
+	first := int((start - mStart) / elemBits)
+	last := int((end - 1 - mStart) / elemBits)
+	count := last - first + 1
+	if count*2 > size {
+		return false // 半分より多ければ、全体を読み直す（手間は変わらない）
+	}
+
+	step := uint32(1)
+	if a.isBitArea[m.MemoryArea] {
+		step = 16
+	}
+	order := m.Order()
+	elems := make([]interface{}, 0, count)
+	for i := first; i <= last; i++ {
+		words := a.readInnerWords(m.MemoryArea, m.Address+uint32(i*elemWords)*step, elemWords, step)
+		if words == nil {
+			return false
+		}
+		value, err := variable.DecodeWords(words, elemType, order, resolver)
+		if err != nil {
+			return false
+		}
+		elems = append(elems, value)
+	}
+	notify, err := a.varStore.UpdateDecodedElementsDeferred(v.ID, v.DataType, first, elems, a)
+	if err != nil {
+		return false
+	}
+	*notes = append(*notes, notify)
+	return true
 }
 
 // afterWrite は、area のビットの範囲 [start, end) に書かれたあとの反映をする。syncMu を持って呼ぶ
