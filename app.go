@@ -74,7 +74,7 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 
 	// アプリケーション状態イベントエミッターを設定
-	appEmitter := application.NewWailsAppStateEmitter(ctx)
+	appEmitter := newWailsEmitter(ctx)
 	a.plcService.SetAppStateEmitter(appEmitter)
 
 	// コンソールログプッシュ通知を設定
@@ -223,7 +223,9 @@ func loadHTTPAPIPort() int {
 	var cfg struct {
 		Port int `json:"port"`
 	}
-	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Port == 0 {
+	// 範囲外のポート（手で書き換えたファイルなど）では待ち受けられないので、既定のポートにする
+	// （以前はそのまま使い、起動のたびに HTTP API が止まった。#154 MD17）
+	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Port < 1024 || cfg.Port > 65535 {
 		return defaultHTTPAPIPort
 	}
 	return cfg.Port

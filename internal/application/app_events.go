@@ -1,80 +1,20 @@
 package application
 
 import (
-	"context"
 	"sync"
 	"time"
 
 	"karakuri/internal/domain/variable"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// AppStateEmitter はアプリケーション状態変化イベントを発行するインターフェース
+// AppStateEmitter はアプリケーション状態変化イベントを発行するインターフェース。
+// 画面へ送る実装（Wails のイベント）は main パッケージの events.go にある。application は Wails を import しない
+// （テストでは、知らせを記録するフェイクを渡して確かめる。#154 MD17）
 type AppStateEmitter interface {
 	EmitServerChanged(instances []ServerInstanceDTO, protocols []ProtocolInfoDTO)
 	EmitVariablesChanged(variables []*VariableDTO)
 	EmitScriptsChanged(scripts []*ScriptDTO)
 	EmitConsoleLogAdded(entry ConsoleLogDTO)
-}
-
-// WailsAppStateEmitter はWailsランタイムを使用したAppStateEmitter実装
-type WailsAppStateEmitter struct {
-	ctx context.Context
-}
-
-// NewWailsAppStateEmitter は新しいWailsAppStateEmitterを作成する
-func NewWailsAppStateEmitter(ctx context.Context) *WailsAppStateEmitter {
-	return &WailsAppStateEmitter{ctx: ctx}
-}
-
-// EmitServerChanged はサーバー状態変化イベントを発行する
-func (e *WailsAppStateEmitter) EmitServerChanged(instances []ServerInstanceDTO, protocols []ProtocolInfoDTO) {
-	if e.ctx == nil {
-		return
-	}
-	runtime.EventsEmit(e.ctx, "plc:server-changed", instances)
-	runtime.EventsEmit(e.ctx, "plc:protocols-changed", protocols)
-}
-
-// EmitVariablesChanged は変数一覧変化イベントを発行する
-func (e *WailsAppStateEmitter) EmitVariablesChanged(variables []*VariableDTO) {
-	if e.ctx == nil {
-		return
-	}
-	runtime.EventsEmit(e.ctx, "plc:variables-changed", variables)
-}
-
-// EmitScriptsChanged はスクリプト一覧変化イベントを発行する
-func (e *WailsAppStateEmitter) EmitScriptsChanged(scripts []*ScriptDTO) {
-	if e.ctx == nil {
-		return
-	}
-	runtime.EventsEmit(e.ctx, "plc:scripts-changed", scripts)
-}
-
-// EmitConsoleLogAdded はコンソールログ追加イベントを発行する
-func (e *WailsAppStateEmitter) EmitConsoleLogAdded(entry ConsoleLogDTO) {
-	if e.ctx == nil {
-		return
-	}
-	runtime.EventsEmit(e.ctx, "plc:console-log-added", entry)
-}
-
-// EmitAppLogAdded はアプリ全体のログの追加イベントを発行する
-func (e *WailsAppStateEmitter) EmitAppLogAdded(entry AppLogDTO) {
-	if e.ctx == nil {
-		return
-	}
-	runtime.EventsEmit(e.ctx, "plc:app-log-added", entry)
-}
-
-// EmitAppLogCleared はアプリ全体のログを消したイベントを発行する
-func (e *WailsAppStateEmitter) EmitAppLogCleared() {
-	if e.ctx == nil {
-		return
-	}
-	runtime.EventsEmit(e.ctx, "plc:app-log-cleared")
 }
 
 // variableChangeListener は VariableStore の変更を受け取りスロットルしてイベント発行するリスナー。

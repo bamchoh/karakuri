@@ -133,20 +133,56 @@ func (s *PLCService) GetVariableMappings(id string) ([]ProtocolMappingDTO, error
 
 // UpdateVariableNodePublishing は変数のプロトコル公開設定を更新する
 func (s *PLCService) UpdateVariableNodePublishing(variableID, protocolType string, dto *NodePublishingDTO) error {
+	if err := s.checkPublishingProtocol(protocolType); err != nil {
+		return err
+	}
+	mode, err := accessModeOf(dto.AccessMode)
+	if err != nil {
+		return err
+	}
+	v, err := s.variableStore.GetVariable(variableID)
+	if err != nil {
+		return err
+	}
 	if dto.Enabled {
-		if v, err := s.variableStore.GetVariable(variableID); err == nil {
-			if err := s.checkNodePublishable(protocolType, variableID, v.Name); err != nil {
-				return err
-			}
+		if err := s.checkNodePublishable(protocolType, variableID, v.Name); err != nil {
+			return err
 		}
 	}
 	s.variableStore.SetNodePublishing(variableID, protocolType, &variable.NodePublishing{
 		Enabled:    dto.Enabled,
-		AccessMode: dto.AccessMode,
+		AccessMode: mode,
 	})
 
 	s.notifyNodePublishingUpdated(protocolType)
 	s.notifyVariablesChanged()
+	return nil
+}
+
+// accessModeOf は、公開のアクセスモードを確かめる（空なら readwrite）。
+// 以前は確かめずに保存し、知らないモード（"all" など）は、OPC UA では読み書きとして公開された（#154 MD17）
+func accessModeOf(mode string) (string, error) {
+	switch mode {
+	case "":
+		return "readwrite", nil
+	case "read", "write", "readwrite":
+		return mode, nil
+	}
+	return "", fmt.Errorf("アクセスモード %q は使えません（read / write / readwrite）", mode)
+}
+
+// checkPublishingProtocol は、ノードを公開するプロトコルかを確かめる
+// （以前は、Modbus などのノードを公開しないプロトコルにも、黙って公開設定を保存した。#154 MD17）
+func (s *PLCService) checkPublishingProtocol(protocolType string) error {
+	s.mu.RLock()
+	f, ok := s.factories[protocol.ProtocolType(protocolType)]
+	s.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("プロトコル %s がありません", protocolType)
+	}
+	if !f.GetProtocolCapabilities().SupportsNodePublishing {
+		return fmt.Errorf("%s はノードを公開しません", f.DisplayName())
+	}
 	return nil
 }
 
@@ -155,10 +191,17 @@ func (s *PLCService) UpdateVariableNodePublishing(variableID, protocolType strin
 // （1 つずつ保存すると、そのたびにサーバーが公開変数の全部を計画し直すので、変数の数の 2 乗の時間がかかった。
 // 3000 個で 6.3 秒。#154 PCP6）
 func (s *PLCService) UpdateVariableNodePublishings(protocolType string, updates []NodePublishingUpdateDTO) error {
-	for _, u := range updates {
+	if err := s.checkPublishingProtocol(protocolType); err != nil {
+		return err
+	}
+	modes := make([]string, len(updates))
+	for i, u := range updates {
 		v, err := s.variableStore.GetVariable(u.VariableID)
 		if err != nil {
 			return err
+		}
+		if modes[i], err = accessModeOf(u.AccessMode); err != nil {
+			return fmt.Errorf("%s: %w", v.Name, err)
 		}
 		if u.Enabled {
 			if err := s.checkNodePublishable(protocolType, u.VariableID, v.Name); err != nil {
@@ -166,10 +209,10 @@ func (s *PLCService) UpdateVariableNodePublishings(protocolType string, updates 
 			}
 		}
 	}
-	for _, u := range updates {
+	for i, u := range updates {
 		s.variableStore.SetNodePublishing(u.VariableID, protocolType, &variable.NodePublishing{
 			Enabled:    u.Enabled,
-			AccessMode: u.AccessMode,
+			AccessMode: modes[i],
 		})
 	}
 	if len(updates) == 0 {

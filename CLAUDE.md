@@ -156,6 +156,7 @@ Wails v2をベースに、フロントエンドはVite + React + TypeScript、�
 
 ```
 app.go / main.go      # Wails のエントリー。起動時に protocols.Factories() を PLCService に登録する
+events.go             # 画面への知らせを Wails のイベントで送る（AppStateEmitter の実装。Wails を import するのは main パッケージだけ）
 internal/
 ├── domain/           # ドメイン層
 │   ├── protocol/     # プロトコル共通インターフェース（ServerFactory, DataStore, ConfigField等）
@@ -176,7 +177,7 @@ internal/
 │   ├── plc_service_monitoring_rows.go   # 構造体・配列・いくつもの値を、1 つずつの行にする
 │   ├── plc_service_variables.go  # 変数・マッピング・ノード公開設定・構造体型
 │   ├── plc_service_applog.go     # アプリ全体のログ（取得・消去・画面への通知）
-│   ├── app_events.go             # Wails イベントの送信（WailsAppStateEmitter）と変数変更の間引き
+│   ├── app_events.go             # 画面への知らせの口（AppStateEmitter）・知らせの順（latestSender）・変数変更の間引き
 │   └── dto.go                    # DTO定義（ProtocolSchemaDTO, MonitoringItemDTO等）
 ├── protocols/        # プロトコルの実装（プロトコル固有のコードはすべてここ）
 │   ├── protocols.go      # Factories(): 組み込むプロトコルの一覧、ClientFactories(): 組み込むクライアントの一覧
@@ -250,7 +251,9 @@ internal/
     └── scripting/    # JSエンジン（goja使用）
 ```
 
-**依存の向き**: `internal/protocols/<名前>/` は `internal/domain/protocol` だけに依存する。`internal/application` と `internal/infrastructure` は `internal/protocols` を import しない（プロトコルを知っているのは `app.go` と `internal/protocols/protocols.go` だけ）。
+**依存の向き**: `internal/protocols/<名前>/` は `internal/domain/protocol` だけに依存する。`internal/application` と `internal/infrastructure` は `internal/protocols` を import しない（プロトコルを知っているのは `app.go` と `internal/protocols/protocols.go` だけ）。Wails を import するのは main パッケージ（`app.go`・`main.go`・`events.go`）だけ
+
+- この決まりは `internal/archtest/deps_test.go` が確かめる（ほかに、domain はほかの層を import しない・プロトコルの実装は domain/protocol と共通の部品（`serialport`・`netconn`）と自分の中だけ）。以前は文書に書くだけで、application が Wails を import していて、画面への知らせをテストできなかった（#154 MD17）
 
 ### 主要コンポーネント
 
@@ -329,6 +332,7 @@ internal/
   - ストアはファクトリーごとに 1 つ（クライアントは、そのプロトコルの全部の接続先で共通）
   - テストのフェイクは `protocoltest.CertificateStore`（ファクトリーに埋め込む）
 - **UnitIDConfigurable** (`internal/domain/protocol/server.go`): UnitID ごとの応答有効・無効を設定できる ProtocolServer 用インターフェース（`GetDisabledUnitIDs` / `SetUnitIdEnabled` / `SetDisabledUnitIDs`）
+  - ホストは、`ProtocolCapabilities` の `UnitIDMin`〜`UnitIDMax` の外の UnitID を断る（`checkUnitID()`。一括設定は 1 つでも範囲外なら何も変えない。プロジェクトの読み込みでは、範囲外を読み飛ばして警告）。以前は uint8 に黙って変えて、300 は 44 になった（#154 MD17。`unit_id_settings_test.go`）
   - `ProtocolCapabilities.SupportsUnitID: true` のプロトコルで利用される。ホストはこの型で判定する（個別のローカル定義は持たない）
   - 応答しない UnitID の一覧は、サーバーのオブジェクト（Modbus は `ModbusServer` の `DataStoreHandler`）が持つ。サーバーは削除するまで同じものを使うので、起動前から設定でき、起動し直しても残る
   - オフにした UnitID には、TCP / RTU / ASCII のどれも応答しない（例外応答も返さない）
@@ -619,7 +623,7 @@ JavaScript（goja）でPLC動作を記述。
   - `GetDataTypes()`: サポートされているデータ型一覧を取得
   - `GetStructTypes()`, `RegisterStructType()`, `UpdateStructType()`（フィールドを置き換える。使っている変数は残る）, `DeleteStructType()`: 構造体型管理
   - `GetVariableMappings()`, `UpdateVariableMappings()`: 変数のプロトコルマッピング設定
-  - `UpdateVariableNodePublishing(variableID, protocolType, dto)`: ノード公開設定（公開するか・アクセスモード）
+  - `UpdateVariableNodePublishing(variableID, protocolType, dto)`: ノード公開設定（公開するか・アクセスモード）。アクセスモードは `read` / `write` / `readwrite`（空なら `readwrite`）だけ、プロトコルはノードを公開するもの（`SupportsNodePublishing`）だけ。ほかは断る（以前は黙って保存した。#154 MD17）
   - `UpdateVariableNodePublishings(protocolType, updates)`: いくつもの変数の公開設定をまとめて保存する（公開できない変数が 1 つでもあれば、何も保存しない。サーバーへの知らせは 1 回）
 - **スクリプト**:
   - `GetScripts()`, `GetScript()`, `CreateScript()`, `UpdateScript()`, `DeleteScript()`: スクリプトCRUD操作
@@ -1240,7 +1244,8 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
 
 - デフォルトポート: `8765`（`app.go` の `defaultHTTPAPIPort` 定数）
 - 設定ファイル: `%APPDATA%\Karakuri\httpapi_config.json`（`{"port": 8765}` 形式）
-- `loadHTTPAPIPort()` / `saveHTTPAPIPort(port)` ヘルパー関数（`app.go` 内）
+- `loadHTTPAPIPort()` / `saveHTTPAPIPort(port)` ヘルパー関数（`app.go` 内）。ファイルのポートが 1024〜65535 の外なら既定のポート
+- `app.go` のテストは `app_test.go`（main パッケージ。`TestMain` で設定フォルダを一時フォルダにする）: 組み込みのプロトコルの登録・ポートの読み書きと変更・保存していない変更の判定
 - `App.httpAPIPort` フィールドで現在のポートを保持
 
 #### 決まり

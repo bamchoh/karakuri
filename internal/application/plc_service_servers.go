@@ -297,6 +297,15 @@ func (s *PLCService) GetUnitIDSettings(protocolType string) *UnitIDSettingsDTO {
 	}
 }
 
+// checkUnitID は、UnitID がプロトコルの範囲（ProtocolCapabilities の UnitIDMin〜UnitIDMax）にあるかを確かめる。
+// 以前は確かめずに uint8 にしていて、300 は 44、-1 は 255 として設定された（#154 MD17）
+func checkUnitID(caps protocol.ProtocolCapabilities, id int) error {
+	if id < caps.UnitIDMin || id > caps.UnitIDMax || id < 0 || id > 255 {
+		return fmt.Errorf("UnitID %d は範囲外です（%d〜%d）", id, caps.UnitIDMin, caps.UnitIDMax)
+	}
+	return nil
+}
+
 // SetUnitIDEnabled は指定したUnitIdの応答を有効/無効にする
 func (s *PLCService) SetUnitIDEnabled(protocolType string, unitId int, enabled bool) error {
 	s.mu.Lock()
@@ -308,6 +317,9 @@ func (s *PLCService) SetUnitIDEnabled(protocolType string, unitId int, enabled b
 	}
 
 	if us, ok := inst.server.(protocol.UnitIDConfigurable); ok {
+		if err := checkUnitID(inst.factory.GetProtocolCapabilities(), unitId); err != nil {
+			return err
+		}
 		us.SetUnitIdEnabled(uint8(unitId), enabled)
 		return nil
 	}
@@ -347,8 +359,12 @@ func (s *PLCService) SetDisabledUnitIDs(protocolType string, ids []int) error {
 	}
 
 	if us, ok := inst.server.(protocol.UnitIDConfigurable); ok {
+		caps := inst.factory.GetProtocolCapabilities()
 		uint8Ids := make([]uint8, len(ids))
 		for i, id := range ids {
+			if err := checkUnitID(caps, id); err != nil {
+				return err // 1 つでも範囲外なら、何も変えない
+			}
 			uint8Ids[i] = uint8(id)
 		}
 		us.SetDisabledUnitIDs(uint8Ids)

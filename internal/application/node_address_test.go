@@ -15,6 +15,10 @@ func (f *nodeFactory) CreateServer(config protocol.ProtocolConfig, _ protocol.Da
 	return &nodeServer{protocoltest.NewServer(config)}, nil
 }
 
+func (f *nodeFactory) GetProtocolCapabilities() protocol.ProtocolCapabilities {
+	return protocol.ProtocolCapabilities{SupportsNodePublishing: true}
+}
+
 type nodeServer struct{ *protocoltest.Server }
 
 func (s *nodeServer) NodeAddresses(vars []protocol.NodeVariable) map[string]protocol.NodeAddress {
