@@ -456,7 +456,7 @@ frontend/src/
 - **個別操作**: 一覧の再生・停止ボタンで起動と停止、設定の右上のごみ箱で削除（起動中は削除できない）
 - **設定（`ServerConfigPane`）**: `GetProtocolSchema(protocolType)` のスキーマから `DynamicField` でフォームを作る。項目はカテゴリごとにまとめる。起動中は変更できない
   - **項目の表示条件**: `ConfigField.Condition`（DTO では `showWhen`）がある項目は、指定した項目の値が一致するときだけ出す。`DynamicField.tsx` の `visibleFields(fields, values)` で絞る（サーバーの設定・接続先の設定・コマンド・ポーリング・サブスクリプションの項目で共通）
-  - UnitID をサポートするプロトコルでは「UnitID 応答設定」を出す。切り替えは保存ボタンを押さなくてもすぐ反映する
+  - UnitID をサポートするプロトコルでは「UnitID 応答設定」を出す。切り替えは保存ボタンを押さなくてもすぐ反映する（画面にもそう書く）。「すべてオン」「すべてオフ」でまとめて切り替えられ、応答する数を出す（`SetDisabledUnitIDs()`。#154 U19）
   - 親からは ref の `save()` / `revert()` で、保存していない変更を保存・破棄できる
 - **保存していない変更の確認**: 設定を変更したまま、別のサーバー・クライアントへの切り替え・選択中のサーバーの起動・接続先の追加・別の画面への移動（`App.tsx`）をしようとすると `UnsavedChangesDialog` を出す。`ServerPanel` の `requestAction()` が「変更があれば確認してから実行する」をまとめている。Esc は「キャンセル」（#154 U6）サーバーとクライアントの右側は、どちらも ref の `save()` / `revert()` と `onDirtyChange` を持つ
 - **画面のテスト**: `frontend/e2e/server-panel.spec.ts`（クライアントは `client-panel.spec.ts` など。e2e の `openClient(page, 名前)` で通信画面を開いて接続先を選ぶ）

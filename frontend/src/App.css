@@ -3629,3 +3629,17 @@ input.address-invalid:focus,
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
+
+/* UnitID の応答設定: まとめて切り替えるボタンと、応答する数 */
+.unit-id-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.unit-id-count {
+  margin-left: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
