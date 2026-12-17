@@ -57,7 +57,7 @@ var _ protocol.RequestHelpProvider = (*ClientFactory)(nil)
 
 // ClientFactory は OPC UA クライアントのファクトリー
 type ClientFactory struct {
-	// PKIDir は、クライアントの証明書のストアのフォルダ（空なら exe と同じフォルダの pki-client。テストで差し替える）。全部の接続先で共通
+	// PKIDir は、クライアントの証明書のストアのフォルダ（アプリは設定フォルダの pki-client を入れる。空なら exe と同じフォルダの pki-client）。全部の接続先で共通
 	PKIDir string
 }
 
@@ -84,7 +84,7 @@ func (f *ClientFactory) ConnectionFields() []protocol.ConfigField {
 	}
 	return []protocol.ConfigField{
 		{Name: "endpointUrl", Label: "エンドポイント URL", Description: "接続先のサーバーの URL（opc.tcp://ホスト:ポート）。標準ポートは 4840 です。", Type: "text", Required: true, Default: defaultClientEndpoint},
-		{Name: "securityPolicy", Label: "セキュリティポリシー", Description: "None 以外では、クライアントの証明書を exe と同じフォルダの pki-client に作ります（サーバーの側で信頼する設定が要ることがあります）。", Type: "select", Required: true, Default: policyNone, Options: policies},
+		{Name: "securityPolicy", Label: "セキュリティポリシー", Description: "None 以外では、クライアントの証明書を設定フォルダの pki-client に作ります（サーバーの側で信頼する設定が要ることがあります）。", Type: "select", Required: true, Default: policyNone, Options: policies},
 		{Name: "trustServers", Label: "サーバーの証明書", Description: "暗号化してつなぐときに、サーバーの証明書をどう扱うか。「信頼したものだけ」では、知らない証明書の相手にはつながず、証明書のタブの一覧に出します（そこで信頼すると、つながるようになります）。セキュリティポリシーが None のときは使いません。", Type: "select", Required: true, Default: trustAll, Options: []protocol.FieldOption{
 			{Value: trustAll, Label: "すべて受け入れる"},
 			{Value: trustTrusted, Label: "信頼したものだけ"},

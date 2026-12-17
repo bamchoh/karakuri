@@ -237,7 +237,9 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 						ByteOrder:    m.ByteOrder,
 					}
 				}
-				_ = s.variableStore.SetMappings(v.ID, mappings)
+				if err := s.variableStore.SetMappings(v.ID, mappings); err != nil {
+					s.appLog.Warnf(logSourceProject, "変数 %s のマッピングを読み込めないので、読み飛ばしました（%v）", dto.Name, err)
+				}
 			}
 			for _, np := range dto.NodePublishings {
 				s.variableStore.SetNodePublishing(v.ID, np.ProtocolType, &variable.NodePublishing{
