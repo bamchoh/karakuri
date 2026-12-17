@@ -243,7 +243,7 @@ func (s *PLCService) scheduleMonitoringSave() {
 	s.monitoringSaveGroup.Add(1)
 	go func() {
 		defer s.monitoringSaveGroup.Done()
-		_ = s.writeMonitoringConfig(seq, items)
+		_ = s.writeMonitoringConfig(seq, items) // 失敗は writeMonitoringConfig がログに出す
 	}()
 }
 
@@ -269,6 +269,24 @@ func (s *PLCService) writeMonitoringConfig(seq uint64, items []*MonitoringItemDT
 		return nil
 	}
 
+	err := s.writeMonitoringFile(items)
+	// 失敗は、起き始めたときと、戻ったときだけログに出す（項目を変えるたびに保存するため。#154 MD8）
+	switch {
+	case err != nil && !s.monitoringSaveFails:
+		s.appLog.Errorf(logSourceSettings, "モニタリングの項目を保存できませんでした（次に起動したときに、変更が残りません）: %v", err)
+	case err == nil && s.monitoringSaveFails:
+		s.appLog.Infof(logSourceSettings, "モニタリングの項目を保存できるようになりました")
+	}
+	s.monitoringSaveFails = err != nil
+	if err != nil {
+		return err
+	}
+	s.monitoringSavedSeq = seq
+	return nil
+}
+
+// writeMonitoringFile は項目をファイルに書く。一時ファイルに書いてから置き換える（途中で落ちても、ファイルが壊れない）
+func (s *PLCService) writeMonitoringFile(items []*MonitoringItemDTO) error {
 	configPath, err := getMonitoringConfigPath()
 	if err != nil {
 		return err
@@ -277,11 +295,7 @@ func (s *PLCService) writeMonitoringConfig(seq uint64, items []*MonitoringItemDT
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(configPath, data, 0644); err != nil {
-		return err
-	}
-	s.monitoringSavedSeq = seq
-	return nil
+	return appconfig.WriteFile(configPath, data)
 }
 
 // LoadMonitoringConfig はモニタリング設定をファイルから読み込む
@@ -301,7 +315,13 @@ func (s *PLCService) LoadMonitoringConfig() error {
 
 	var config MonitoringConfigDTO
 	if err := json.Unmarshal(data, &config); err != nil {
-		return err
+		// 壊れたファイルは、次の保存で空の項目に上書きされないよう、別の名前で残す（以前は黙って上書きした。#154 MD8）
+		moved, mvErr := appconfig.SetAside(configPath)
+		if mvErr != nil {
+			return fmt.Errorf("%s を読めません（%v）。別の名前で残すこともできませんでした: %v", configPath, err, mvErr)
+		}
+		s.appLog.Warnf(logSourceSettings, "モニタリングの項目のファイルを読めないので、項目なしで始めました（%v）。読めなかったファイルは %s に残しました", err, moved)
+		return nil
 	}
 
 	s.mu.Lock()

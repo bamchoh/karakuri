@@ -125,6 +125,8 @@ safari14 以上が BigInt リテラル（`n` サフィックス）をサポー�
 
 環境変数 `KARAKURI_WEBVIEW2_PATH` に WebView2 の Fixed Version ランタイムのフォルダ（`msedgewebview2.exe` があるフォルダ）を指定すると、インストール済みの Evergreen ランタイムの代わりにそれを使う（`main.go` の `windows.Options.WebviewBrowserPath`）。未設定なら従来どおり。
 
+- 指定したフォルダに `msedgewebview2.exe` がなければ、インストール済みのランタイムを使い、アプリ全体のログに警告を出す（`webview2Runtime()`。以前は、そのまま渡して、何も表示せずに起動しなかった。#154 PCP9）
+
 ```powershell
 # task dev / Karakuri.exe をこのランタイムで起動する
 $env:KARAKURI_WEBVIEW2_PATH = 'D:\tools\WebView2-156'
@@ -730,8 +732,14 @@ JavaScript（goja）でPLC動作を記述。
 - 設定フォルダは `appconfig.Dir()` / `appconfig.Path(name)`（`internal/infrastructure/appconfig`）で決める。フォルダ名を直接書かない
   - 設定フォルダがまだなく旧名のフォルダ（`%APPDATA%\PLCSimulator`）がある場合は、初回だけ直下のファイルをコピーして引き継ぐ（旧フォルダは残す）
   - 環境変数 `KARAKURI_CONFIG_DIR` で保存先を差し替えられる。`internal/application` のテストは `TestMain` で一時フォルダに差し替え、実際の設定を書き換えない
+  - **同じ設定フォルダを使う Karakuri は 1 つだけ起動する**（`main.go` の `acquireInstanceLock()`。設定フォルダのパスから名前を作った、Windows の名前付きミューテックス）。2 つ目は、メッセージボックスを出して起動しない。2 つが同じファイルに書き合うと、片方の変更が黙って消えた（#154 PCP11）。設定フォルダが違えば（画面のテスト用の開発サーバーなど）、いくつでも起動できる
+    - Wails の `SingleInstanceLock` は使わない（効くのがウィンドウを作るときで、それより前の `NewApp()` で設定ファイルを読み書きするため）
+  - **設定ファイルは `appconfig.WriteFile()` で書く**（同じフォルダの一時ファイルに書いてから置き換える。書いている途中で落ちても壊れない）
+  - 設定フォルダの中のフォルダは `appconfig.SubDir(name, 以前の場所)`（初めて使うときに、以前の場所から中身を引き継ぐ）
 - **モニタリング設定**: `%APPDATA%\Karakuri\monitoring_config.json`
   - 登録したモニタリング項目（プロトコルタイプ、メモリエリア、アドレス、ビット幅、エンディアン、表示形式）
+  - 読めないファイルは、`monitoring_config.json.broken-<日時>` に移して残し、項目なしで始める（アプリ全体のログに警告）。保存の失敗は、起き始めたときと戻ったときだけログに出す（出どころ「設定ファイル」）。以前は、どちらも黙って捨て、壊れたファイルを空の項目で上書きした（#154 MD8。`monitoring_file_errors_test.go`）
+- **OPC UA の証明書のストア**: `%APPDATA%\Karakuri\pki`（サーバー）・`pki-client`（クライアント）
 - **HTTP API 設定**: `%APPDATA%\Karakuri\httpapi_config.json`
   - `{"port": 8765}` 形式で保存。UI または `SetHTTPAPIPort()` で変更すると自動更新
 
@@ -985,7 +993,8 @@ JavaScript（goja）でPLC動作を記述。
 
 - **bamchoh/uastack v0.1.2**（サーバーは `github.com/bamchoh/uastack/server`、クライアントは `github.com/bamchoh/uastack/client`）
 - v0.1.2 より前は、自動のつなぎ直し（`AutoReconnect`）でセッションを作り直すと keep-alive とデータ競合になる（`go test -race` が落ちる）。サブスクリプションが `AutoReconnect` を使うので、v0.1.2 以上にする
-- 証明書のストア（`PKIDir`）は、サーバーはアプリの exe と同じフォルダの `pki`、クライアントは `pki-client`（`Factory.PKIDir` / `ClientFactory.PKIDir` で差し替えられる。テストは一時フォルダにする）
+- 証明書のストア（`PKIDir`）は、サーバーは設定フォルダの `pki`、クライアントは `pki-client`（`protocols.Factories()` / `ClientFactories()` が `Factory.PKIDir` / `ClientFactory.PKIDir` に入れる。空なら exe と同じフォルダ。テストは一時フォルダにする）
+  - 以前は exe と同じフォルダで、版を上げる（別のフォルダの exe にする）と信頼の一覧を引き継がず、`KARAKURI_CONFIG_DIR` にも従わなかった。初めて使うときに、exe と同じフォルダの `pki` / `pki-client` から引き継ぐ（#154 PCP10）
   - 自分の証明書は、サーバーは暗号化したエンドポイントで起動したとき、クライアントは None 以外でつないだときに uastack が作る（`own/certs`）
   - 「すべて受け入れる」では、知らない相手の証明書を `trusted/certs` に足してつなぐ。「信頼したものだけ」では `rejected/certs` に置いて断る。uastack はつなぐたびに `trusted` を読み直すので、証明書のタブで移せば、起動し直さなくても効く（`certs.go`）
 - `Start()` で `net.Listen` してから `server.Serve(ln)` をゴルーチンで実行（ポート使用中を Start のエラーで返すため）
@@ -1030,7 +1039,7 @@ JavaScript（goja）でPLC動作を記述。
   - 結果の種類: サーバーがサービスやノードごとの結果を Bad のステータスにしたもの（`BadNodeIdUnknown`・`BadTypeMismatch` など）は `exception`（接続は閉じない）。タイムアウト・通信エラーでは接続を閉じ、次の送信でセッションを作り直す。セッションが無効になったステータス（`BadSessionIdInvalid` など）でも閉じる
   - 読み取った値は型付きなので `ResultValue.Value` の文字列だけで返す（`Bit` / `Word` は入れない。ポーリングの表示形式の選択は出ない）。スカラーは「Value（Int16）」の 1 行、配列は型の行と要素ごとの行（1000 行まで）
   - 接続先の設定: エンドポイント URL・セキュリティポリシー（None / Basic256Sha256 / Aes128_Sha256_RsaOaep / Aes256_Sha256_RsaPss / ECC_nistP256 / ECC_nistP384）・セキュリティモード・ユーザー名とパスワード（空なら匿名）・タイムアウト。パスワードはプロジェクトにそのまま保存する
-  - None 以外のポリシーでは、クライアントの証明書を exe と同じフォルダの `pki-client` に作る（サーバーの `pki` とは分ける）。サーバーの証明書は、接続先の設定「サーバーの証明書」（`trustServers`）が `all`（既定）なら確かめずに受け入れ、`trusted` なら信頼した証明書だけにつなぐ（知らない証明書は、証明書のタブの「拒否した証明書」に出る）
+  - None 以外のポリシーでは、クライアントの証明書を設定フォルダの `pki-client` に作る（サーバーの `pki` とは分ける）。サーバーの証明書は、接続先の設定「サーバーの証明書」（`trustServers`）が `all`（既定）なら確かめずに受け入れ、`trusted` なら信頼した証明書だけにつなぐ（知らない証明書は、証明書のタブの「拒否した証明書」に出る）
   - **ノードの参照**（`client_browse.go`）: NodeId の欄の「参照」ボタンで、アドレス空間をツリーでたどって選べる。`Browse(parent)` は親ノードの子（階層の参照の先。親が空なら Objects フォルダの子）を返す。コマンドと同じセッションを使う
     - 1 回の呼び出しで送るのは、子の Browse（続きも読む）、子ごとに子があるかを調べる Browse（1 件だけ頼む。100 ノードずつ）、変数の DataType と ValueRank の Read（100 ノードずつ）。1 つの親について 2000 個まで
     - 選べるのは変数のノード（`Selectable`）。Browse コマンドの欄だけは、どのノードも選べる（`BrowseAll`）

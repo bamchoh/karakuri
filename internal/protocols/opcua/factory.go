@@ -21,7 +21,7 @@ type Factory struct {
 	mu       sync.RWMutex
 	accessor protocol.VariableStoreAccessor // CreateAndStart 時に注入される
 
-	// PKIDir は、サーバーの証明書のストアのフォルダ（空なら exe と同じフォルダの pki。テストで差し替える）
+	// PKIDir は、サーバーの証明書のストアのフォルダ（アプリは設定フォルダの pki を入れる。空なら exe と同じフォルダの pki）
 	PKIDir string
 }
 

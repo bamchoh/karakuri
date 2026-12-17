@@ -236,7 +236,7 @@ func saveHTTPAPIPort(port int) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0644)
+	return appconfig.WriteFile(path, data)
 }
 
 // === サーバーインスタンス管理 ===

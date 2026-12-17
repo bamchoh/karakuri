@@ -12,6 +12,7 @@ require (
 	github.com/simonvetter/modbus v1.6.4
 	github.com/wailsapp/wails/v2 v2.17.0
 	go.bug.st/serial v1.6.4
+	golang.org/x/sys v0.46.0
 )
 
 require (
@@ -45,7 +46,6 @@ require (
 	github.com/wailsapp/go-webview2 v1.0.22 // indirect
 	golang.org/x/crypto v0.53.0 // indirect
 	golang.org/x/net v0.56.0 // indirect
-	golang.org/x/sys v0.46.0 // indirect
 	golang.org/x/text v0.39.0 // indirect
 )
 

@@ -149,9 +149,13 @@ func TestFactories(t *testing.T) {
 		t.Errorf("クライアントのプロトコル = %v, want %v", clientTypes, want)
 	}
 
-	// Factories は呼ぶたびに別のファクトリーを返す（PLCService 同士で状態を共有しない）
+	// Factories は呼ぶたびに別のファクトリーを返す（PLCService 同士で状態を共有しない）。
+	// 中身のない（大きさ 0 の）ファクトリーは、共有する状態がなく、Go ではポインタが同じになりうるので比べない
 	a, b := protocols.Factories(), protocols.Factories()
 	for i := range a {
+		if reflect.TypeOf(a[i]).Elem().Size() == 0 {
+			continue
+		}
 		if a[i] == b[i] {
 			t.Errorf("%s: 同じファクトリーが返った", a[i].ProtocolType())
 		}
