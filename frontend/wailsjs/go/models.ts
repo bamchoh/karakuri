@@ -340,6 +340,26 @@ export namespace application {
 	        this.subscribing = source["subscribing"];
 	    }
 	}
+	export class ClientLimitsDTO {
+	    minIntervalMs: number;
+	    maxIntervalMs: number;
+	    maxItems: number;
+	    minFailThreshold?: number;
+	    maxFailThreshold?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ClientLimitsDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.minIntervalMs = source["minIntervalMs"];
+	        this.maxIntervalMs = source["maxIntervalMs"];
+	        this.maxItems = source["maxItems"];
+	        this.minFailThreshold = source["minFailThreshold"];
+	        this.maxFailThreshold = source["maxFailThreshold"];
+	    }
+	}
 	export class ClientMappingSummaryDTO {
 	    variables: number;
 	    ok: number;
@@ -424,6 +444,7 @@ export namespace application {
 	    items: ClientPollItemDTO[];
 	    failThreshold: number;
 	    mapping?: ClientMappingSummaryDTO;
+	    limits: ClientLimitsDTO;
 	
 	    static createFrom(source: any = {}) {
 	        return new ClientPollingDTO(source);
@@ -438,6 +459,7 @@ export namespace application {
 	        this.items = this.convertValues(source["items"], ClientPollItemDTO);
 	        this.failThreshold = source["failThreshold"];
 	        this.mapping = this.convertValues(source["mapping"], ClientMappingSummaryDTO);
+	        this.limits = this.convertValues(source["limits"], ClientLimitsDTO);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -601,6 +623,7 @@ export namespace application {
 	    state: string;
 	    error?: string;
 	    items: ClientSubscriptionItemDTO[];
+	    limits: ClientLimitsDTO;
 	
 	    static createFrom(source: any = {}) {
 	        return new ClientSubscriptionDTO(source);
@@ -613,6 +636,7 @@ export namespace application {
 	        this.state = source["state"];
 	        this.error = source["error"];
 	        this.items = this.convertValues(source["items"], ClientSubscriptionItemDTO);
+	        this.limits = this.convertValues(source["limits"], ClientLimitsDTO);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1271,6 +1295,8 @@ export namespace main {
 	    port: number;
 	    running: boolean;
 	    error: string;
+	    minPort: number;
+	    maxPort: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new HTTPAPIStatus(source);
@@ -1281,6 +1307,8 @@ export namespace main {
 	        this.port = source["port"];
 	        this.running = source["running"];
 	        this.error = source["error"];
+	        this.minPort = source["minPort"];
+	        this.maxPort = source["maxPort"];
 	    }
 	}
 

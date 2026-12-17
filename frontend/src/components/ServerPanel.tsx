@@ -487,7 +487,7 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
             )}
 
             <div className="server-panel-header client-group-header">
-              <span title="Karakuri から外部の機器へつなぐ側（Modbus ではマスター）">
+              <span title="Karakuri から外部の機器へつなぐ側（マスター）">
                 クライアント
               </span>
               <div className="panel-header-actions">

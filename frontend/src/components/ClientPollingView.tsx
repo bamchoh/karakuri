@@ -203,7 +203,8 @@ export function ClientPollingView({
           周期（ms）
           <input
             type="number"
-            min={50}
+            min={polling?.limits.minIntervalMs}
+            max={polling?.limits.maxIntervalMs}
             value={intervalInput}
             onChange={(e) => {
               setEditingInterval(true);
@@ -285,8 +286,8 @@ export function ClientPollingView({
               続けて
               <input
                 type="number"
-                min={1}
-                max={100}
+                min={polling?.limits.minFailThreshold}
+                max={polling?.limits.maxFailThreshold}
                 value={thresholdInput}
                 onChange={(e) => {
                   setEditingThreshold(true);
@@ -373,7 +374,8 @@ export function ClientPollingView({
       </div>
 
       <div className="vscode-setting-category">
-        読み取り項目（{items.length}）
+        読み取り項目（{items.length}
+        {polling ? ` / ${polling.limits.maxItems}` : ""}）
       </div>
       {items.length === 0 ? (
         <div className="client-note client-polling-empty">

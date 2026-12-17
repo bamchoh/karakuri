@@ -4,7 +4,9 @@ import { errorText } from "../utils/messages";
 
 // HTTP API の URL の表示と、ポートの変更。画面の下の帯（ログの見出しの行）の右端に出す
 export function HttpApiIndicator() {
-  const [port, setPort] = useState<number>(8765);
+  // ポートと、指定できる範囲は、ホストから読む（既定値・範囲を画面に書かない。#154 MD15）。読むまでは何も出さない
+  const [port, setPort] = useState<number | null>(null);
+  const [range, setRange] = useState({ min: 0, max: 0 });
   // 待ち受けられなかった理由（待ち受けていれば null）。起動のときにポートが使われていると、API は止まっている
   const [stopped, setStopped] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -14,6 +16,7 @@ export function HttpApiIndicator() {
   const loadStatus = () =>
     GetHTTPAPIStatus().then((st) => {
       setPort(st.port);
+      setRange({ min: st.minPort, max: st.maxPort });
       setStopped(st.running ? null : st.error || "起動していません");
     });
 
@@ -29,8 +32,8 @@ export function HttpApiIndicator() {
 
   const save = async () => {
     const value = parseInt(input, 10);
-    if (isNaN(value) || value < 1024 || value > 65535) {
-      setError("1024〜65535 の範囲で入力してください");
+    if (isNaN(value) || value < range.min || value > range.max) {
+      setError(`${range.min}〜${range.max} の範囲で入力してください`);
       return;
     }
     try {
@@ -60,8 +63,8 @@ export function HttpApiIndicator() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            min={1024}
-            max={65535}
+            min={range.min}
+            max={range.max}
             className="httpapi-port-input"
             aria-label="HTTP API のポート"
             autoFocus
@@ -81,6 +84,8 @@ export function HttpApiIndicator() {
       </div>
     );
   }
+
+  if (port === null) return null;
 
   return (
     <div

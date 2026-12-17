@@ -98,6 +98,18 @@ type ClientPollingDTO struct {
 	FailThreshold int `json:"failThreshold"`
 	// マッピングした変数の数と、状態ごとの数（マッピングできないプロトコルなら nil）
 	Mapping *ClientMappingSummaryDTO `json:"mapping,omitempty"`
+	// 周期・項目の数・失敗の回数の上限（画面は、これで入力を確かめる。上限を画面とホストの 2 か所に書かない。#154 MD15）
+	Limits ClientLimitsDTO `json:"limits"`
+}
+
+// ClientLimitsDTO は、ポーリング・サブスクリプションで指定できる値の範囲
+type ClientLimitsDTO struct {
+	MinIntervalMs int `json:"minIntervalMs"`
+	MaxIntervalMs int `json:"maxIntervalMs"`
+	MaxItems      int `json:"maxItems"`
+	// 読み取りが続けて何回失敗したら「通信エラー」にするか（ポーリングだけ）
+	MinFailThreshold int `json:"minFailThreshold,omitempty"`
+	MaxFailThreshold int `json:"maxFailThreshold,omitempty"`
 }
 
 // ClientMappingSummaryDTO は接続先にマッピングした変数の状態のまとめ
@@ -186,6 +198,8 @@ type ClientSubscriptionDTO struct {
 	State string                      `json:"state"`
 	Error string                      `json:"error,omitempty"`
 	Items []ClientSubscriptionItemDTO `json:"items"`
+	// 間隔・監視項目の数の上限（#154 MD15）
+	Limits ClientLimitsDTO `json:"limits"`
 }
 
 // ClientSubscriptionItemDTO はサブスクリプションの監視項目

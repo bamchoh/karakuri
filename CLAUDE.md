@@ -82,6 +82,7 @@ go build ./...
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
 - 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー。書く前に出す、型に入れられる値 `valueInputHint()`）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）、`theme.test.ts`（`App.css` の文字の色が変数を使い、どの面の上でもコントラストが 4.5:1 以上。#154 U21）
+- **上限・既定値・プロトコルの名前を画面に書かない**（#154 MD15）: ポーリングとサブスクリプションの周期・項目の数・失敗の回数の範囲は `ClientPollingDTO.limits` / `ClientSubscriptionDTO.limits`、HTTP API のポートの範囲は `GetHTTPAPIStatus()` の `minPort` / `maxPort` から読む。画面のコード（コメントを除く）にプロトコルの名前があれば `protocolNeutral.test.ts` が落ちる
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -650,7 +651,7 @@ JavaScript（goja）でPLC動作を記述。
 - **HTTP API 設定**:
   - `GetHTTPAPIPort()`: 現在のHTTP APIポート番号を返す
   - `SetHTTPAPIPort(port)`: ポートを変更してHTTP APIサーバーを再起動（1024〜65535、設定ファイルに永続化）。新しいポートで待ち受けられなければ、いまのサーバーを動かしたままエラーを返し、設定ファイルも変えない
-  - `GetHTTPAPIStatus()`: ポート・待ち受けているか・待ち受けられなかった理由（起動のときにポートが使われていると、API は止まっている）
+  - `GetHTTPAPIStatus()`: ポート・待ち受けているか・待ち受けられなかった理由（起動のときにポートが使われていると、API は止まっている）・指定できるポートの範囲（`minPort` / `maxPort`）
 
 ### 変数管理とデータ型システム
 
