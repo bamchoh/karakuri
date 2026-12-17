@@ -14,6 +14,7 @@ import {
   addClientFromDialog,
   selectClientTab,
   dialogByTitle,
+  waitDialogReady,
 } from "./helpers";
 
 // クライアント画面の動きを確認する。
@@ -106,7 +107,7 @@ test("接続先を画面から追加して、設定を保存できる", async ({
   // 名前を入れて Enter で追加できる
   await page.getByTitle("接続先を追加").click();
   await addDialog.locator("input").fill("名前つき");
-  await page.waitForTimeout(150); // FocusTrap は、開いた直後の Enter を無視する
+  await waitDialogReady(page); // FocusTrap は、開いた直後の Enter を無視する
   await addDialog.locator("input").press("Enter");
   await expect(addDialog).toBeHidden();
   await expect(page.locator(".server-tab-item.selected")).toContainText(

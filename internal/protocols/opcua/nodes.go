@@ -69,6 +69,12 @@ type plcNodes struct {
 	dirtyMu sync.Mutex
 	dirty   map[string]struct{}
 	wake    chan struct{}
+
+	// syncMu は、ホストの値をノードに写す処理（読んでから SetValue するまで）と、クライアントの書き込み
+	// （ホストに書いてから uastack がノードに入れるまで）を重ねないためのロック。
+	// 重なると、写す処理が書き込みの前に読んだ古い値で、書き込んだあとのノードを上書きし、
+	// 書いたクライアントが、次の同期（最長 1 秒）まで古い値を読んだ（stale_refresh_test.go）
+	syncMu sync.Mutex
 }
 
 // newPLCNodes は namespaceURI の名前空間に公開変数フォルダを作る
@@ -290,11 +296,15 @@ func (p *plcNodes) write(varID string, n *plannedNode, v ua.Variant) ua.StatusCo
 		p.logf("ノード %s への書き込み値を変換できません: %v", n.nodeID, err)
 		return ua.StatusBadTypeMismatch
 	}
+	p.syncMu.Lock()
 	if n.fieldPath == "" {
 		err = p.accessor.WriteVariableValue(varID, val)
 	} else {
 		err = p.accessor.WriteVariableFieldValue(varID, n.fieldPath, val)
 	}
+	// uastack は OnWrite から戻ったあとでノードに値を入れる。その前に写す処理が走っても、
+	// ホストにはもう新しい値があるので、古い値には戻らない
+	p.syncMu.Unlock()
 	if err != nil {
 		p.logf("ノード %s への書き込みが拒否されました: %v", n.nodeID, err)
 		if errors.Is(err, protocol.ErrValueOutOfRange) {
@@ -339,6 +349,8 @@ func (p *plcNodes) refresh(varID string) {
 	if pv == nil {
 		return
 	}
+	p.syncMu.Lock()
+	defer p.syncMu.Unlock()
 	root, err := p.accessor.ReadVariableValue(varID)
 	if err != nil {
 		return

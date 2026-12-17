@@ -10,6 +10,7 @@ import {
   MODBUS_PORT,
   openClient,
   addClientFromDialog,
+  observeFor,
 } from "./helpers";
 
 // クライアント画面のポーリング（周期的な読み取り）を確認する。
@@ -121,7 +122,8 @@ test("読み取り項目を追加してポーリングすると、値が周期�
   await startStop(page).click();
   await expect(startStop(page)).toHaveText(/開始/);
   const stopped = (await api<any>(page, "GetClientPolling", c.id)).cycles;
-  await page.waitForTimeout(400);
+  // 周期は 100ms。その何回分かの間、回らないこと
+  await observeFor(page, 400);
   expect((await api<any>(page, "GetClientPolling", c.id)).cycles).toBe(stopped);
 });
 

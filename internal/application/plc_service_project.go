@@ -273,9 +273,14 @@ func (s *PLCService) ImportProject(data *ProjectDataDTO) (err error) {
 		// UnitID設定を復元
 		if snap.UnitIDSettings != nil {
 			if us, ok := inst.server.(protocol.UnitIDConfigurable); ok {
-				uint8Ids := make([]uint8, len(snap.UnitIDSettings.DisabledIDs))
-				for i, id := range snap.UnitIDSettings.DisabledIDs {
-					uint8Ids[i] = uint8(id)
+				caps := inst.factory.GetProtocolCapabilities()
+				uint8Ids := make([]uint8, 0, len(snap.UnitIDSettings.DisabledIDs))
+				for _, id := range snap.UnitIDSettings.DisabledIDs {
+					if err := checkUnitID(caps, id); err != nil {
+						s.appLog.Warnf(logSourceProject, "%s の応答しない UnitID を読み飛ばしました（%v）", inst.factory.DisplayName(), err)
+						continue
+					}
+					uint8Ids = append(uint8Ids, uint8(id))
 				}
 				us.SetDisabledUnitIDs(uint8Ids)
 			}

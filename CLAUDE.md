@@ -105,6 +105,7 @@ go build ./...
 
 - 画面ごとのテスト: アプリが開いて Go 側の API とつながるか `smoke.spec.ts`、画面の外枠（タイトル・左の帯・HTTP API の表示）`app-shell.spec.ts`、下の帯のモニタリング `watch-panel.spec.ts`、通信画面の右側の配置 `pane-layout.spec.ts`、アプリ全体のログ `app-log.spec.ts`、アドレスの範囲 `register-range.spec.ts`、FINS（「ワード.ビット」のアドレス・項目の表示条件）`fins.spec.ts`、SLMP（16 進のアドレス）`slmp.spec.ts`、通信画面（サーバー）`server-panel.spec.ts`、変数画面 `variable-dialogs.spec.ts` / `node-publishing.spec.ts`、サーバーの「レジスタ」「モニタリング」のタブ `register-panel.spec.ts` / `monitoring.spec.ts`、UnitID の応答設定（起動・起動し直し・プロジェクトの保存と読み込みをまたいで残る）`unit-id-settings.spec.ts`、スクリプト画面 `script-panel.spec.ts`、通信画面（クライアント）`client-panel.spec.ts` / `client-polling.spec.ts` / `client-mapping.spec.ts` / `client-saved-commands.spec.ts` / `client-opcua.spec.ts` / `client-serial.spec.ts`、OPC UA の暗号化・ユーザー認証・証明書のタブ `opcua-security.spec.ts`（Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）。実機の確認は、テストを流す側で `KARAKURI_SERIAL_PAIR` を設定したときだけ）
 - 画面を変更したら、該当するテストを実行する（なければ追加する）。`shot()` で撮ったスクリーンショット（`frontend/e2e/.screenshots/`）で見た目も確認する
+- **決め打ちの時間で待たない**（`page.waitForTimeout()` を書かない。#154 MD16）: ダイアログが Enter を受け付けるまでは `waitDialogReady()`（FocusTrap が `data-enter-ready` を付ける）、アニメーションの終わりは `waitForAnimations()`。「起きないこと」は、回った数を変数に数えて確かめるか、`observeFor()`（理由を書く）
 - データの準備は `api(page, "メソッド名", ...)` で Go 側の API を直接呼び、確認したい操作だけを画面で行う
   - `api()` の引数に `null` / `undefined` を渡さない（Wails のバインディングは、引数が null だと応答を返さず、テストが 30 秒で止まる）。配列・構造体の変数を作るときは、型に合う値（`[0, 0, 0]`・`{}`）を渡す
 - **テストはアプリのサーバー・変数・モニタリング項目・スクリプトをすべて削除する。** 開発サーバーは `KARAKURI_CONFIG_DIR` を一時フォルダに向けて起動する
@@ -156,6 +157,7 @@ Wails v2をベースに、フロントエンドはVite + React + TypeScript、�
 
 ```
 app.go / main.go      # Wails のエントリー。起動時に protocols.Factories() を PLCService に登録する
+events.go             # 画面への知らせを Wails のイベントで送る（AppStateEmitter の実装。Wails を import するのは main パッケージだけ）
 internal/
 ├── domain/           # ドメイン層
 │   ├── protocol/     # プロトコル共通インターフェース（ServerFactory, DataStore, ConfigField等）
@@ -176,7 +178,7 @@ internal/
 │   ├── plc_service_monitoring_rows.go   # 構造体・配列・いくつもの値を、1 つずつの行にする
 │   ├── plc_service_variables.go  # 変数・マッピング・ノード公開設定・構造体型
 │   ├── plc_service_applog.go     # アプリ全体のログ（取得・消去・画面への通知）
-│   ├── app_events.go             # Wails イベントの送信（WailsAppStateEmitter）と変数変更の間引き
+│   ├── app_events.go             # 画面への知らせの口（AppStateEmitter）・知らせの順（latestSender）・変数変更の間引き
 │   └── dto.go                    # DTO定義（ProtocolSchemaDTO, MonitoringItemDTO等）
 ├── protocols/        # プロトコルの実装（プロトコル固有のコードはすべてここ）
 │   ├── protocols.go      # Factories(): 組み込むプロトコルの一覧、ClientFactories(): 組み込むクライアントの一覧
@@ -250,7 +252,9 @@ internal/
     └── scripting/    # JSエンジン（goja使用）
 ```
 
-**依存の向き**: `internal/protocols/<名前>/` は `internal/domain/protocol` だけに依存する。`internal/application` と `internal/infrastructure` は `internal/protocols` を import しない（プロトコルを知っているのは `app.go` と `internal/protocols/protocols.go` だけ）。
+**依存の向き**: `internal/protocols/<名前>/` は `internal/domain/protocol` だけに依存する。`internal/application` と `internal/infrastructure` は `internal/protocols` を import しない（プロトコルを知っているのは `app.go` と `internal/protocols/protocols.go` だけ）。Wails を import するのは main パッケージ（`app.go`・`main.go`・`events.go`）だけ
+
+- この決まりは `internal/archtest/deps_test.go` が確かめる（ほかに、domain はほかの層を import しない・プロトコルの実装は domain/protocol と共通の部品（`serialport`・`netconn`）と自分の中だけ）。以前は文書に書くだけで、application が Wails を import していて、画面への知らせをテストできなかった（#154 MD17）
 
 ### 主要コンポーネント
 
@@ -329,6 +333,7 @@ internal/
   - ストアはファクトリーごとに 1 つ（クライアントは、そのプロトコルの全部の接続先で共通）
   - テストのフェイクは `protocoltest.CertificateStore`（ファクトリーに埋め込む）
 - **UnitIDConfigurable** (`internal/domain/protocol/server.go`): UnitID ごとの応答有効・無効を設定できる ProtocolServer 用インターフェース（`GetDisabledUnitIDs` / `SetUnitIdEnabled` / `SetDisabledUnitIDs`）
+  - ホストは、`ProtocolCapabilities` の `UnitIDMin`〜`UnitIDMax` の外の UnitID を断る（`checkUnitID()`。一括設定は 1 つでも範囲外なら何も変えない。プロジェクトの読み込みでは、範囲外を読み飛ばして警告）。以前は uint8 に黙って変えて、300 は 44 になった（#154 MD17。`unit_id_settings_test.go`）
   - `ProtocolCapabilities.SupportsUnitID: true` のプロトコルで利用される。ホストはこの型で判定する（個別のローカル定義は持たない）
   - 応答しない UnitID の一覧は、サーバーのオブジェクト（Modbus は `ModbusServer` の `DataStoreHandler`）が持つ。サーバーは削除するまで同じものを使うので、起動前から設定でき、起動し直しても残る
   - オフにした UnitID には、TCP / RTU / ASCII のどれも応答しない（例外応答も返さない）
@@ -625,7 +630,7 @@ JavaScript（goja）でPLC動作を記述。
   - `GetDataTypes()`: サポートされているデータ型一覧を取得
   - `GetStructTypes()`, `RegisterStructType()`, `UpdateStructType()`（フィールドを置き換える。使っている変数は残る）, `DeleteStructType()`: 構造体型管理
   - `GetVariableMappings()`, `UpdateVariableMappings()`: 変数のプロトコルマッピング設定
-  - `UpdateVariableNodePublishing(variableID, protocolType, dto)`: ノード公開設定（公開するか・アクセスモード）
+  - `UpdateVariableNodePublishing(variableID, protocolType, dto)`: ノード公開設定（公開するか・アクセスモード）。アクセスモードは `read` / `write` / `readwrite`（空なら `readwrite`）だけ、プロトコルはノードを公開するもの（`SupportsNodePublishing`）だけ。ほかは断る（以前は黙って保存した。#154 MD17）
   - `UpdateVariableNodePublishings(protocolType, updates)`: いくつもの変数の公開設定をまとめて保存する（公開できない変数が 1 つでもあれば、何も保存しない。サーバーへの知らせは 1 回）
 - **スクリプト**:
   - `GetScripts()`, `GetScript()`, `CreateScript()`, `UpdateScript()`, `DeleteScript()`: スクリプトCRUD操作
@@ -982,6 +987,7 @@ JavaScript（goja）でPLC動作を記述。
 
 - 変数 → OPC UA: accessor の `SubscribeVariableChanges` で変更された変数 ID を受け取り、その変数を読み直してルートと全子ノードに `SetValue()`。取りこぼし対策として 1 秒ごとに全変数を再同期
 - OPC UA → 変数: `Node.OnWrite` → `WriteVariableValue`（ルート）/ `WriteVariableFieldValue`（子ノード、フィールドパスは外部インデックス）。書き込み後に同じ変数の他ノードも更新
+- 写す処理（`refresh()`: 読んでから `SetValue()` するまで）と書き込み（ホストに書くまで）は `syncMu` で重ねない。重なると、写す処理が読んだ古い値で、書いたあとのノードを上書きし、書いたクライアントが直後に古い値を読んだ（CI の `-race` で `TestServer_ConcurrentSessions` がときどき落ちた。`stale_refresh_test.go`）
 - 変数ストアの値は Go の型をそのまま持つ（INT は `int16`、UINT は `uint16`、配列は `[]interface{}`、構造体は `map[string]interface{}`）。`toVariant()` は `int64` / `float64` などの広い型も受け付ける（テストのフェイクが使う）
 - この経路全体（OPC UA クライアント → サーバー → 変数ストア）は `internal/protocols/opcua/host_integration_test.go` で確認する
 
@@ -1252,7 +1258,8 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
 
 - デフォルトポート: `8765`（`app.go` の `defaultHTTPAPIPort` 定数）
 - 設定ファイル: `%APPDATA%\Karakuri\httpapi_config.json`（`{"port": 8765}` 形式）
-- `loadHTTPAPIPort()` / `saveHTTPAPIPort(port)` ヘルパー関数（`app.go` 内）
+- `loadHTTPAPIPort()` / `saveHTTPAPIPort(port)` ヘルパー関数（`app.go` 内）。ファイルのポートが 1024〜65535 の外なら既定のポート
+- `app.go` のテストは `app_test.go`（main パッケージ。`TestMain` で設定フォルダを一時フォルダにする）: 組み込みのプロトコルの登録・ポートの読み書きと変更・保存していない変更の判定
 - `App.httpAPIPort` フィールドで現在のポートを保持
 
 #### 決まり

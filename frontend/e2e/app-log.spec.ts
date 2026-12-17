@@ -8,6 +8,7 @@ import {
   openVariables,
   resetApp,
   shot,
+  getVariable,
 } from "./helpers";
 
 // アプリ全体のログの欄（どのページでも画面の下に出る）を確認する。
@@ -142,12 +143,13 @@ test("スクリプトの開始・エラー・停止がログに出る。console.
   page,
 }) => {
   await api(page, "CreateVariable", "Flag", "INT", 0);
-  // Flag が 0 以外の間は、存在しない変数を読んでエラーになる。毎周 console.log も出す
+  await api(page, "CreateVariable", "Runs", "DINT", 0);
+  // Flag が 0 以外の間は、存在しない変数を読んでエラーになる。毎周 console.log も出す。回った数を Runs に数える
   const script = await api<{ id: string }>(
     page,
     "CreateScript",
     "監視",
-    `console.log("tick"); if (vars.Flag !== 0) { vars.Nope; }`,
+    `console.log("tick"); vars.Runs = vars.Runs + 1; if (vars.Flag !== 0) { vars.Nope; }`,
     100,
   );
   const flag = (
@@ -170,7 +172,10 @@ test("スクリプトの開始・エラー・停止がログに出る。console.
   await expect(failing).toHaveCount(1);
   await expect(failing).toHaveClass(/error/);
   await expect(failing).toContainText('変数 "Nope" がありません');
-  await page.waitForTimeout(500);
+  // そのあと何回も失敗しても（決め打ちの時間ではなく、回った数で確かめる。#154 MD16）
+  const runs = async () => (await getVariable(page, "Runs")).value as number;
+  const failedFrom = await runs();
+  await expect.poll(runs).toBeGreaterThanOrEqual(failedFrom + 5);
   await expect(failing).toHaveCount(1);
 
   await api(page, "UpdateVariableValue", flag.id, 0);
