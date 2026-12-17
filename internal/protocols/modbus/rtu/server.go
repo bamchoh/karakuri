@@ -123,20 +123,25 @@ func (s *RTUServer) processNextRequest() {
 		return
 	}
 
-	// リクエストを解析
-	req, err := ParseRequest(frame)
-	if err != nil {
-		s.badFrames.bad(err)
+	// フレームを確かめる（短い・CRC が合わないフレームは、読めないフレームとして数える）
+	if len(frame) < 4 {
+		s.badFrames.bad(ErrFrameTooShort)
+		return
+	}
+	if !CheckCRC(frame) {
+		s.badFrames.bad(ErrInvalidCRC)
 		return
 	}
 	s.badFrames.good()
 
-	// リクエストを処理
-	response := s.processor.Process(req)
-	if response == nil || req.UnitID == BroadcastUnitID {
+	// リクエストを処理（データが短ければ例外 03）
+	body := frame[:len(frame)-2]
+	response := s.processor.RespondBody(body)
+	if response == nil || body[0] == BroadcastUnitID {
 		// UnitIDが無効な場合と、ブロードキャストには応答しない
 		return
 	}
+	response = AppendCRC(response)
 
 	// 応答前に3.5文字時間待機
 	time.Sleep(s.serial.SilenceTime())

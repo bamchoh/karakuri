@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"context"
+	"errors"
 )
 
 // ProtocolType はプロトコルの種類を表す。
@@ -202,6 +203,10 @@ type VariableStoreAccessor interface {
 	// GetStructFields は指定した構造体型のフィールド一覧を返す（子ノードブラウズ・サブスクリプション用）
 	GetStructFields(typeName string) []StructFieldInfo
 }
+
+// ErrValueOutOfRange は、VariableStoreAccessor の書き込みが、値が型に収まらないために断られたとき
+// （errors.Is で見分ける）。型の違いなどのほかの理由とは分ける（OPC UA は BadOutOfRange を返す。#154 PS7）
+var ErrValueOutOfRange = errors.New("値が型の範囲の外です")
 
 // VariableStoreInjector は VariableStoreAccessor の遅延注入を受け付ける ServerFactory 用インターフェース。
 // init() で登録した後、AddServer 時に PLCService から注入される。
