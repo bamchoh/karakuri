@@ -111,7 +111,6 @@ export function RegisterListView({ protocolType, active }: Props) {
     : memoryAreas.find((a) => a.id === selectedArea);
   const currentAreaId = currentArea?.id ?? selectedArea;
   const isBitType = currentArea?.isBit ?? false;
-  const isByteAddr = currentArea?.byteAddressing ?? false;
   const isOneOriginArea = currentArea?.oneOrigin ?? false;
   const isWordBit = isWordBitArea(currentArea);
   // アドレスを 16 進で書くエリア（三菱の X・Y・B・W など）
@@ -159,10 +158,9 @@ export function RegisterListView({ protocolType, active }: Props) {
     }
   }, [isWordBit, startAddress]);
 
-  // ワードアドレスを表示用アドレスに変換する（バイトアドレスは*2、oneOrigin のエリアは+1、16 進のエリアは 16 進）
+  // ワードアドレスを表示用アドレスに変換する（oneOrigin のエリアは+1、16 進のエリアは 16 進）
   const toDisplayAddr = (wordAddr: number): number | string => {
     if (isHex) return wordAddr.toString(16).toUpperCase();
-    if (isByteAddr) return wordAddr * 2;
     if (isOneOriginArea) return wordAddr + 1;
     return wordAddr;
   };
@@ -170,7 +168,6 @@ export function RegisterListView({ protocolType, active }: Props) {
   // （行「1」・列「+4」のセルが 5 番地。以前は +1 から数え、行「1」・列「+5」が 5 番地だった。#154 U13）
   const toOffsetLabel = (offset: number): number | string => {
     if (isHex) return offset.toString(16).toUpperCase();
-    if (isByteAddr) return offset * 2;
     return offset;
   };
 

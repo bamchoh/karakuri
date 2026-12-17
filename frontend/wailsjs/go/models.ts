@@ -814,7 +814,6 @@ export namespace application {
 	    isBit: boolean;
 	    size: number;
 	    readOnly: boolean;
-	    byteAddressing: boolean;
 	    oneOrigin: boolean;
 	    shortName: string;
 	    bitsOf?: string;
@@ -831,7 +830,6 @@ export namespace application {
 	        this.isBit = source["isBit"];
 	        this.size = source["size"];
 	        this.readOnly = source["readOnly"];
-	        this.byteAddressing = source["byteAddressing"];
 	        this.oneOrigin = source["oneOrigin"];
 	        this.shortName = source["shortName"];
 	        this.bitsOf = source["bitsOf"];
