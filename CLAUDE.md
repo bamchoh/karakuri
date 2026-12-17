@@ -974,6 +974,7 @@ JavaScript（goja）でPLC動作を記述。
 
 - 変数 → OPC UA: accessor の `SubscribeVariableChanges` で変更された変数 ID を受け取り、その変数を読み直してルートと全子ノードに `SetValue()`。取りこぼし対策として 1 秒ごとに全変数を再同期
 - OPC UA → 変数: `Node.OnWrite` → `WriteVariableValue`（ルート）/ `WriteVariableFieldValue`（子ノード、フィールドパスは外部インデックス）。書き込み後に同じ変数の他ノードも更新
+- 写す処理（`refresh()`: 読んでから `SetValue()` するまで）と書き込み（ホストに書くまで）は `syncMu` で重ねない。重なると、写す処理が読んだ古い値で、書いたあとのノードを上書きし、書いたクライアントが直後に古い値を読んだ（CI の `-race` で `TestServer_ConcurrentSessions` がときどき落ちた。`stale_refresh_test.go`）
 - 変数ストアの値は Go の型をそのまま持つ（INT は `int16`、UINT は `uint16`、配列は `[]interface{}`、構造体は `map[string]interface{}`）。`toVariant()` は `int64` / `float64` などの広い型も受け付ける（テストのフェイクが使う）
 - この経路全体（OPC UA クライアント → サーバー → 変数ストア）は `internal/protocols/opcua/host_integration_test.go` で確認する
 
