@@ -63,6 +63,7 @@ func (s *PLCService) appendVariableRows(rows *monitoringRows, dt variable.DataTy
 			return
 		}
 		row.Value = child
+		row.DataType = string(childType)
 		row.Text = monitoringText(child)
 		rows.add(row)
 	}

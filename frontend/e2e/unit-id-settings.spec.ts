@@ -136,3 +136,34 @@ test("プロジェクトの保存と読み込みで、UnitID の設定が引き�
   await api(page, "StartServer", "modbus-tcp");
   expect(await disabled(page)).toEqual([3, 4]);
 });
+
+// 247 個を 1 つずつ切り替えなくてよいよう、まとめて切り替えられる。すぐ反映されることを画面に書く（#154 U19）
+test("UnitID は、すべてオン・すべてオフでまとめて切り替えられ、応答する数が出る", async ({
+  page,
+}) => {
+  await addStoppedModbusServer(page);
+  await page.getByTitle("通信", { exact: true }).click();
+  await page.locator(".server-tab-item", { hasText: "Modbus TCP" }).click();
+  const section = page.locator(".unit-id-section");
+  await expect(section).toContainText("すぐ反映されます");
+  const count = section.locator(".unit-id-count");
+  await expect(count).toHaveText("応答する UnitID: 247 / 247");
+  await expect(
+    section.getByRole("button", { name: "すべてオン" }),
+  ).toBeDisabled();
+
+  await section.getByRole("button", { name: "すべてオフ" }).click();
+  await expect(count).toHaveText("応答する UnitID: 0 / 247");
+  await expect(section.locator(".unit-id-toggle input:checked")).toHaveCount(0);
+  await expect.poll(async () => (await disabled(page)).length).toBe(247);
+
+  // 1 つだけオンにする
+  await section.locator(".unit-id-toggle").nth(0).locator("input").click();
+  await expect(count).toHaveText("応答する UnitID: 1 / 247");
+  await expect.poll(async () => (await disabled(page)).includes(1)).toBe(false);
+  await shot(page, "unit-id-bulk");
+
+  await section.getByRole("button", { name: "すべてオン" }).click();
+  await expect(count).toHaveText("応答する UnitID: 247 / 247");
+  await expect.poll(() => disabled(page)).toEqual([]);
+});

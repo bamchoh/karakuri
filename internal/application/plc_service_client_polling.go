@@ -136,6 +136,10 @@ func (inst *clientInstance) pollingDTOLocked() *ClientPollingDTO {
 
 		FailThreshold: inst.failThreshold,
 		Mapping:       inst.mappingSummary(),
+		Limits: ClientLimitsDTO{
+			MinIntervalMs: minPollIntervalMs, MaxIntervalMs: maxPollIntervalMs, MaxItems: maxPollItems,
+			MinFailThreshold: minFailThreshold, MaxFailThreshold: maxFailThreshold,
+		},
 	}
 }
 

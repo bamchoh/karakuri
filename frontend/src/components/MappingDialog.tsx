@@ -66,6 +66,8 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
     ref,
   ) {
     const [isOpen, setIsOpen] = useState(false);
+    // 保存できなかった理由（ダイアログの中に出す。以前は alert。#154 U20）
+    const [saveError, setSaveError] = useState<string | null>(null);
     const [mappingVariable, setMappingVariable] =
       useState<application.VariableDTO | null>(null);
     const [editMappings, setEditMappings] = useState<
@@ -150,6 +152,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
         ),
       );
       setEditNodePublishings(v.nodePublishings ? [...v.nodePublishings] : []);
+      setSaveError(null);
       setIsOpen(true);
     };
 
@@ -218,10 +221,11 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
         const error =
           nodeAddresses[pub.protocolType]?.[mappingVariable.id]?.error;
         if (pub.enabled && error) {
-          alert(error);
+          setSaveError(error);
           return;
         }
       }
+      setSaveError(null);
       try {
         await UpdateVariableMappings(
           mappingVariable.id,
@@ -238,8 +242,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
         setIsOpen(false);
         setMappingVariable(null);
       } catch (e) {
-        console.error("Failed to update mappings:", e);
-        alert("マッピングの更新に失敗しました: " + errorText(e));
+        setSaveError("マッピングを保存できませんでした: " + errorText(e));
       }
     };
 
@@ -496,6 +499,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
               );
             })()}
           </div>
+          {saveError && <div className="error-message">{saveError}</div>}
           <div className="dialog-buttons">
             <button onClick={() => setIsOpen(false)} className="btn-secondary">
               キャンセル

@@ -171,3 +171,21 @@ export function parseRegisterInput(
   }
   return { ok: true, value };
 }
+
+// registerInputHint は、書き込みダイアログの入力欄の下に出す、入れられる値（#154 U20。以前は書いてみるまで範囲がわからなかった）。
+// 10 進は、符号付きか符号なしのどちらかとして収まる範囲（parseRegisterInput と同じ）。ほかの形式は符号なしの範囲
+export function registerInputHint(
+  format: DisplayFormat,
+  bitWidth: number,
+): string {
+  if (bitWidth === 1) return "0・1・ON・OFF";
+  const bits = BigInt(bitWidth);
+  const max = (1n << bits) - 1n;
+  if (format === "decimal") {
+    const min = -(1n << (bits - 1n));
+    return `範囲: ${min}〜${max}`;
+  }
+  const radix = { hex: 16, octal: 8, binary: 2 }[format];
+  const prefix = { hex: "0x", octal: "0o", binary: "0b" }[format];
+  return `範囲: ${prefix}0〜${prefix}${max.toString(radix).toUpperCase()}`;
+}

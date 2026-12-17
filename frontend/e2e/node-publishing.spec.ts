@@ -79,31 +79,27 @@ test("NodeID が重なる変数名は、理由を表示して保存を止める"
   page,
 }) => {
   await addOpcuaServer(page);
-  await createVariable(page, "Bad.Name");
+  await createVariable(page, "PLCVariables");
   await openVariables(page);
 
-  const dialog = await openMappingDialog(page, "Bad.Name");
+  const dialog = await openMappingDialog(page, "PLCVariables");
   await dialog.getByLabel("公開する").check();
   const error = dialog.locator(".node-address-error");
   await expect(error).toContainText("OPC UA で公開できません");
   await shot(page, "nodeid-error");
 
-  // 保存するとアラートを出して、ダイアログは閉じない
-  const alertText = new Promise<string>((resolve) =>
-    page.once("dialog", async (d) => {
-      resolve(d.message());
-      await d.accept();
-    }),
-  );
+  // 保存すると、理由をダイアログの中に出して、閉じない（以前は alert。#154 U20）
   await dialog.getByRole("button", { name: "保存" }).click();
-  expect(await alertText).toContain("OPC UA で公開できません");
+  await expect(dialog.locator(".error-message")).toContainText(
+    "OPC UA で公開できません",
+  );
   await expect(dialog).toBeVisible();
 
   // バックエンドにも保存されていない
   const vars = await api<
     { name: string; nodePublishings?: { enabled: boolean }[] }[]
   >(page, "GetVariables");
-  const bad = vars.find((v) => v.name === "Bad.Name")!;
+  const bad = vars.find((v) => v.name === "PLCVariables")!;
   expect((bad.nodePublishings || []).some((p) => p.enabled)).toBe(false);
 });
 
@@ -112,7 +108,7 @@ test("一括マッピング編集でも NodeID と理由を表示し、保存を
 }) => {
   await addOpcuaServer(page);
   await createVariable(page, "Motor_1");
-  await createVariable(page, "Bad.Name");
+  await createVariable(page, "PLCVariables");
   await openVariables(page);
 
   await page.getByRole("button", { name: "一括マッピング編集" }).click();
@@ -122,21 +118,15 @@ test("一括マッピング編集でも NodeID と理由を表示し、保存を
   const row = (name: string) =>
     dialog.locator("tr", { has: page.getByText(name, { exact: true }) });
   await row("Motor_1").getByRole("checkbox").check();
-  await row("Bad.Name").getByRole("checkbox").check();
+  await row("PLCVariables").getByRole("checkbox").check();
   await expect(row("Motor_1")).toContainText("ns=???;s=Motor_1");
-  await expect(row("Bad.Name").locator(".node-address-error")).toContainText(
-    "OPC UA で公開できません",
-  );
+  await expect(
+    row("PLCVariables").locator(".node-address-error"),
+  ).toContainText("OPC UA で公開できません");
   await shot(page, "bulk-nodeid");
 
-  const alertText = new Promise<string>((resolve) =>
-    page.once("dialog", async (d) => {
-      resolve(d.message());
-      await d.accept();
-    }),
-  );
   await dialog.getByRole("button", { name: "保存" }).click();
-  expect(await alertText).toContain("Bad.Name");
+  await expect(dialog.locator(".error-message")).toContainText("PLCVariables");
   await expect(dialog).toBeVisible();
 
   // 1 件でも公開できない変数があれば、他の変数も保存しない

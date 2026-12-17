@@ -140,12 +140,13 @@ export function ClientSubscriptionView({
       <div className="vscode-setting-item client-polling-controls">
         <label
           className="client-polling-interval"
-          title="機器が値の変化を調べて、通知をまとめて送る間隔（OPC UA の PublishingInterval）"
+          title="機器が値の変化を調べて、通知をまとめて送る間隔"
         >
           通知の間隔（ms）
           <input
             type="number"
-            min={50}
+            min={subscription?.limits.minIntervalMs}
+            max={subscription?.limits.maxIntervalMs}
             value={intervalInput}
             onChange={(e) => {
               setEditingInterval(true);
@@ -224,7 +225,10 @@ export function ClientSubscriptionView({
         </button>
       </div>
 
-      <div className="vscode-setting-category">監視項目（{items.length}）</div>
+      <div className="vscode-setting-category">
+        監視項目（{items.length}
+        {subscription ? ` / ${subscription.limits.maxItems}` : ""}）
+      </div>
       {items.length === 0 ? (
         <div className="client-note client-polling-empty">
           監視項目がありません。上の欄から追加してください。

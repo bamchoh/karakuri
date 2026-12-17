@@ -81,7 +81,8 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー。書く前に出す、型に入れられる値 `valueInputHint()`）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）、`utils/panelHeight.ts`（下の帯の高さの範囲とキー操作）、`theme.test.ts`（`App.css` の文字の色が変数を使い、どの面の上でもコントラストが 4.5:1 以上。#154 U21）
+- **上限・既定値・プロトコルの名前を画面に書かない**（#154 MD15）: ポーリングとサブスクリプションの周期・項目の数・失敗の回数の範囲は `ClientPollingDTO.limits` / `ClientSubscriptionDTO.limits`、HTTP API のポートの範囲は `GetHTTPAPIStatus()` の `minPort` / `maxPort` から読む。画面のコード（コメントを除く）にプロトコルの名前があれば `protocolNeutral.test.ts` が落ちる
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -357,6 +358,7 @@ frontend/src/
 │   ├── AddServerDialog.tsx     # サーバー追加ダイアログ
 │   ├── AddClientDialog.tsx     # 接続先（クライアント）追加ダイアログ（プロトコルと名前）
 │   ├── UnsavedChangesDialog.tsx # 保存していない変更の確認ダイアログ（サーバーの切り替え・起動・画面の移動で共通）
+│   ├── ConfirmDialog.tsx       # 確かめるダイアログ（`askConfirm()`: 削除の前。`showMessage()`: 出す場所のない失敗を知らせる）。`App.tsx` の `ConfirmHost` が出す
 │   ├── serverStatus.ts         # サーバーの状態に対応する CSS クラス
 │   ├── RegisterListView.tsx    # レジスタの一覧表示（サーバーの「レジスタ」のタブ。操作欄・10 列の表・キーボード操作）
 │   ├── registerList.ts         # 一覧表示の純粋関数（行の組み立て・選択の移動・値の書式）
@@ -412,18 +414,22 @@ frontend/src/
 - **上のヘッダーはない**（issue #108）。アプリの名前とバージョンは、ウィンドウのタイトルバーに出す（`App.tsx` が `WindowSetTitle()` と `document.title` に入れる。文字は `utils/windowTitle.ts` の `windowTitle()`）
   - プロジェクトを開いた・保存したあとは「ファイル名 - Karakuri v0.0.43」。`ExportProject()` / `ImportProject()` が、選んだファイルのパスを返す（やめたときは空）
   - **保存していない変更の確認**: 起動した・開いた・保存したときのプロジェクトの中身（`PLCService.ProjectFingerprint()`。変数の値と並び順は数えない）を `app.go` が覚えておき、違っていれば、別のプロジェクトを開く前（`ImportProject()`）とウィンドウを閉じる前（`OnBeforeClose`）に、ネイティブのダイアログで確かめる（#154 U5）。開く・保存に失敗したら、画面に出す
-  - サーバー・接続先・保存したコマンドの削除は、確かめてから消す（`confirm()`。#154 U3）。スクリプトの編集欄に保存していない変更があれば、一覧に `*` を付け、ほかのスクリプトを選ぶ・追加する前に確かめる（#154 U4）
+  - サーバー・接続先・保存したコマンド・変数・スクリプト・構造体型の削除は、確かめてから消す（#154 U3）。確かめるのは、アプリのダイアログ `askConfirm()`（`ConfirmDialog.tsx`。ボタンは「キャンセル」と「削除」、開いたときのフォーカスは「キャンセル」、Esc はキャンセルで下のダイアログは閉じない）。ネイティブの `confirm()` / `alert()` は使わない（「OK / キャンセル」では何をするのかわからない。#154 U20）。失敗はダイアログの中・一覧の上に出し、出す場所のないもの（プロジェクトを開く・保存）は `showMessage()`。e2e は `answerConfirm(page, "削除")`
+    - 保存していない変更を捨てるかの確認（スクリプト・構造体型管理）は、まだネイティブの `confirm()`
+  - スクリプトの編集欄に保存していない変更があれば、一覧に `*` を付け、ほかのスクリプトを選ぶ・追加する前に確かめる（#154 U4）
   - プロジェクトを開く・保存は左の帯（`Sidebar`）の下端、HTTP API の URL は下の帯の右端（`AppLogPanel` の `status`）
 - **ページ（通信・変数・スクリプト）は、ほかのページを見ている間も作り直さず、隠すだけ**（`App.tsx` の `Page`。`.app-page-hidden`）。選んでいたサーバー・タブ・レジスタの表示・入力中の内容が、戻ったときに残る
   - 隠れている間は、周期的な読み直しを止める。タイマーを足すときは `usePageActive()`（`components/usePageActive.ts`）が true の間だけ動かす
   - 画面を開いたときにだけ読むもの（変数画面のサーバーとエリア・接続先の保存したコマンドと履歴）は、ページが出るたびにも読み直す（隠れている間に、ほかのページ・スクリプト・HTTP API で変わるため）。「ページを移れば読み直される」ことには頼れない
   - ログの行から移るときの「選んでほしいもの」（`selectRequest`）は、そのページが出ているときだけ渡す
+- **下の帯の高さ**は、上の端（`.app-log-resizer`、`role="separator"`）をドラッグするか、フォーカスして ↑ / ↓（Home で既定の 200px）で変えられる。ログとモニタリングで共通で、`localStorage` に覚える（#154 U18）
 - **下の帯の「モニタリング」**（`AppLogPanel` の見出しの「モニタリング」。中身は `WatchPanel`）: 登録した値を、どのページにいても下の欄で見られる（スクリプトを書きながら、レジスタや変数の値を見るため。以前は 2 画面で並べる作りにしたが、使いにくいのでやめた）
   - 出せるもの: レジスタ・変数（まるごと。フィールド・要素は `fieldPath` で指せる）・接続先の値（サブスクリプションの監視項目・ポーリングの読み取り項目）。追加は、欄の「レジスタ」「変数」「接続先の値」のボタンから（変数と接続先の値は、候補の一覧からチェックで選ぶ `WatchPickDialog`）
   - 項目は、サーバーの「モニタリング」のタブと同じ並び（`MonitoringItemDTO`）。`kind` が空ならレジスタ、`variable` / `subscription` / `poll` はそれ以外。サーバーのタブには、そのサーバーのレジスタだけが出る
   - レジスタの値は画面がメモリを読んで作り、ほかの値は `GetMonitoringValues()`（`plc_service_monitoring_values.go`）が作る。200ms ごとに読み直す（欄を開いている間だけ）
   - 接続先の項目は、接続先の ID と項目の要約（`summary`）で指す（項目の ID は、プロジェクトを読み込むと変わるため）。監視・ポーリングが止まっている・失敗している間は、最後の値を薄く出して理由を添える（`status: "stale"`）
   - **中身がいくつもある値は、まるごと 1 行にせず、1 つずつの行にする**（`MonitoringValueDTO.rows`。作るのは `plc_service_monitoring_rows.go`）: 構造体はフィールドを定義の順に、配列は要素を宣言どおりの添字で（`ARRAY[1..3]` なら `[1]` から。多次元は次元ごとに 1 段）、値をいくつも返す接続先の項目（配列のノード・何個かの読み取り）は値ごとに。画面は、項目の行の下に字下げして並べる
+    - 変数の項目と行には型（`dataType`）が付く。書き込みダイアログが、入れられる範囲を入力欄の下に出す（#154 U20。レジスタの書き込みダイアログは `registerInputHint()`、値の編集ダイアログも同じ）
     - 構造体・配列の行（`composite`）と項目は、畳める（畳んだ行は、欄を閉じても覚えている。アプリを閉じると忘れる）。隠す行を決めるのは `utils/watch.ts` の `visibleRows()`
     - 1 つの項目から作る行は 200 行まで（超えた分は「…あと N 行」）
   - 値を押すと書ける: レジスタは `RegisterWriteDialog`、変数は数値・真偽・文字列（`VariableWriteDialog`。入力の読み方は `utils/watch.ts` の `parseVariableInput()`）。構造体のフィールド・配列の要素は、その行を押して書く（行の `path` が、変数の先頭からのパス）。接続先の値は書けない
@@ -459,7 +465,7 @@ frontend/src/
 - **個別操作**: 一覧の再生・停止ボタンで起動と停止、設定の右上のごみ箱で削除（起動中は削除できない）
 - **設定（`ServerConfigPane`）**: `GetProtocolSchema(protocolType)` のスキーマから `DynamicField` でフォームを作る。項目はカテゴリごとにまとめる。起動中は変更できない
   - **項目の表示条件**: `ConfigField.Condition`（DTO では `showWhen`）がある項目は、指定した項目の値が一致するときだけ出す。`DynamicField.tsx` の `visibleFields(fields, values)` で絞る（サーバーの設定・接続先の設定・コマンド・ポーリング・サブスクリプションの項目で共通）
-  - UnitID をサポートするプロトコルでは「UnitID 応答設定」を出す。切り替えは保存ボタンを押さなくてもすぐ反映する
+  - UnitID をサポートするプロトコルでは「UnitID 応答設定」を出す。切り替えは保存ボタンを押さなくてもすぐ反映する（画面にもそう書く）。「すべてオン」「すべてオフ」でまとめて切り替えられ、応答する数を出す（`SetDisabledUnitIDs()`。#154 U19）
   - 親からは ref の `save()` / `revert()` で、保存していない変更を保存・破棄できる
 - **保存していない変更の確認**: 設定を変更したまま、別のサーバー・クライアントへの切り替え・選択中のサーバーの起動・接続先の追加・別の画面への移動（`App.tsx`）をしようとすると `UnsavedChangesDialog` を出す。`ServerPanel` の `requestAction()` が「変更があれば確認してから実行する」をまとめている。Esc は「キャンセル」（#154 U6）サーバーとクライアントの右側は、どちらも ref の `save()` / `revert()` と `onDirtyChange` を持つ
 - **画面のテスト**: `frontend/e2e/server-panel.spec.ts`（クライアントは `client-panel.spec.ts` など。e2e の `openClient(page, 名前)` で通信画面を開いて接続先を選ぶ）
@@ -469,6 +475,7 @@ frontend/src/
 - タブを切り替えても設定（エリア・表示形式・表示範囲など）を保つため、サーバーを選んでいる間はマウントしたままにし、`active` が false の間は描画と読み取りを止める。別のサーバーを選ぶと作り直す。`MonitoringView` は、タブを開いている間だけマウントする
 - **一覧表示**: 選択中プロトコルのメモリエリアごとのレジスタ値を 10 列の表で表示（100ms ごとに読み直す）。セルのクリックか Enter で書き込みダイアログを開く
   - ビット幅が 32bit / 64bit のときは、複数ワードを 1 つのセルにまとめて表示する
+  - セルの幅は、幅 1024 の窓でも 10 列が横に収まるようにしてある（#154 U18。`app-shell.spec.ts`）
   - 列の見出しは、行の先頭のアドレスからのずれで、どのエリアも `+0` から数える（1 始まりのエリアでも。行「1」・列「+4」が 5 番地。以前は Modbus だけ `+1` から数え、ほかのプロトコルと数え方が違った。#154 U13）
   - 行の組み立て・キーによる選択の移動・値の書式は `registerList.ts` の純粋関数
 - **書き込みダイアログ（`RegisterWriteDialog`）**: 一覧表示とモニタリングで共通。入力形式（10 進・16 進・8 進・2 進）を変えると入力中の値を変換する。32bit / 64bit はワードの並びに従って複数ワードに分けて書く
@@ -653,7 +660,7 @@ JavaScript（goja）でPLC動作を記述。
 - **HTTP API 設定**:
   - `GetHTTPAPIPort()`: 現在のHTTP APIポート番号を返す
   - `SetHTTPAPIPort(port)`: ポートを変更してHTTP APIサーバーを再起動（1024〜65535、設定ファイルに永続化）。新しいポートで待ち受けられなければ、いまのサーバーを動かしたままエラーを返し、設定ファイルも変えない
-  - `GetHTTPAPIStatus()`: ポート・待ち受けているか・待ち受けられなかった理由（起動のときにポートが使われていると、API は止まっている）
+  - `GetHTTPAPIStatus()`: ポート・待ち受けているか・待ち受けられなかった理由（起動のときにポートが使われていると、API は止まっている）・指定できるポートの範囲（`minPort` / `maxPort`）
 
 ### 変数管理とデータ型システム
 
@@ -682,6 +689,11 @@ JavaScript（goja）でPLC動作を記述。
    - フィールドはスカラー、配列、構造体のいずれか
    - 再帰的なネストに対応
    - ワードオフセットは自動計算
+
+#### 変数の名前
+
+- `variable.CheckName()`（`name.go`）: 空・前後の空白・`.` `[` `]`・制御文字を含む名前は、作れない・変えられない（`CreateVariable()` / `UpdateMetadata()`）。名前のあとに「.フィールド」「[添字]」を続けて書く場所（スクリプトの `vars("Motor1.speed")`・HTTP API の `/api/values`・OPC UA の NodeID）で、名前とパスを取り違えるため（以前は作れた。#154 HC22）
+  - 名前を変えない編集（型だけの変更）は確かめない。プロジェクトに残っていた使えない名前の変数は、読み込むときに読み飛ばし、アプリ全体のログに警告を出す（ほかの読めない変数と同じ）
 
 #### 変数の内部構造
 
@@ -944,6 +956,7 @@ JavaScript（goja）でPLC動作を記述。
   - NodeID が他のノードと重なる変数名は公開できない: フォルダと同じ `PLCVariables`、`.` `[` `]` を含む名前（他の変数の子ノード `A.b`、`A[0]` と区別できない）。判定は `publishNameError()`（`nodes.go`）
   - `NodeAddresses()` が該当する変数に `NodeAddress.Error`（理由）を付けて返す。ホストは `UpdateVariableNodePublishing()`（公開を有効にする保存）と `UpdateVariable()`（公開中の変数の改名）を拒否し、UI はマッピングダイアログ・一括マッピング編集で NodeID の代わりに理由を赤字で表示して保存を止める
   - インポートした設定などに残っていた場合、`rebuild()` はその変数を公開せずログに出す
+  - `.` `[` `]` を含む名前は、変数の名前として作れなくなった（`variable.CheckName()`）。ここで断るのは、フォルダと同じ名前と、変数ストアを通さないフェイクの変数
 - 配列要素の index は外部インデックス（`ARRAY[1..10]` なら `[1]`〜`[10]`）
 
 #### 型の対応

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finalizeValue, parseScalarInput } from "./valueInput";
+import { finalizeValue, parseScalarInput, valueInputHint } from "./valueInput";
 
 describe("parseScalarInput", () => {
   it("整数: 符号・16 進・2 進を読む", () => {
@@ -109,5 +109,30 @@ describe("finalizeValue", () => {
         [3, -4],
       ],
     });
+  });
+});
+
+describe("valueInputHint（書き込みの前に範囲を出す。#154 U20）", () => {
+  it("整数は、parseScalarInput が受け付ける範囲", () => {
+    expect(valueInputHint("INT")).toBe("範囲: -32768〜65535（10 進・0x・0b）");
+    expect(valueInputHint("USINT")).toBe("範囲: -128〜255（10 進・0x・0b）");
+    expect(valueInputHint("ULINT")).toContain("〜18446744073709551615");
+    for (const [t, lo, hi] of [
+      ["INT", "-32768", "65535"],
+      ["DINT", "-2147483648", "4294967295"],
+    ]) {
+      expect(parseScalarInput(lo, t).ok).toBe(true);
+      expect(parseScalarInput(hi, t).ok).toBe(true);
+      expect(parseScalarInput(String(BigInt(hi) + 1n), t).ok).toBe(false);
+    }
+  });
+  it("文字列は長さ、時間と日付は書き方", () => {
+    expect(valueInputHint("STRING[8]")).toContain("8 バイトまで");
+    expect(valueInputHint("TIME")).toContain("T#1h30m");
+    expect(valueInputHint("REAL")).toContain("小数");
+  });
+  it("構造体・配列はない", () => {
+    expect(valueInputHint("Motor")).toBeNull();
+    expect(valueInputHint("ARRAY[0..1] OF INT")).toBeNull();
   });
 });

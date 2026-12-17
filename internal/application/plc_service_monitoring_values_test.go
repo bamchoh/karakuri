@@ -329,3 +329,30 @@ func TestMonitoring_ImportDropsItemsOfMissingVariablesAndClients(t *testing.T) {
 		t.Fatalf("残った変数の項目: %+v", val)
 	}
 }
+
+// 変数の項目と行には、型が付く（画面の書き込みダイアログが、入れられる範囲を出す。#154 U20）
+func TestMonitoringValues_DataType(t *testing.T) {
+	svc, _ := newClientTestService(t)
+	if _, err := svc.RegisterStructType(StructTypeDTO{Name: "Motor", Fields: []StructFieldDTO{
+		{Name: "speed", DataType: "INT"},
+		{Name: "name", DataType: "STRING[8]"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	m, _ := svc.CreateVariable("M", "Motor", nil)
+	n, _ := svc.CreateVariable("N", "UDINT", nil)
+	whole, _ := svc.AddMonitoringItem(&MonitoringItemDTO{Kind: MonitoringKindVariable, VariableID: m.ID})
+	field, _ := svc.AddMonitoringItem(&MonitoringItemDTO{Kind: MonitoringKindVariable, VariableID: m.ID, FieldPath: "speed"})
+	scalar, _ := svc.AddMonitoringItem(&MonitoringItemDTO{Kind: MonitoringKindVariable, VariableID: n.ID})
+
+	if got := monitoringValue(t, svc, scalar.ID).DataType; got != "UDINT" {
+		t.Errorf("スカラーの型 = %q", got)
+	}
+	if got := monitoringValue(t, svc, field.ID).DataType; got != "INT" {
+		t.Errorf("フィールドの型 = %q", got)
+	}
+	v := monitoringValue(t, svc, whole.ID)
+	if v.DataType != "Motor" || len(v.Rows) != 2 || v.Rows[0].DataType != "INT" || v.Rows[1].DataType != "STRING[8]" {
+		t.Errorf("構造体 = %q, 行 = %+v", v.DataType, v.Rows)
+	}
+}

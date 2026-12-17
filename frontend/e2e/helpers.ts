@@ -247,6 +247,20 @@ export async function addModbusServer(page: Page) {
 }
 
 // 次に出る alert / confirm を受け取って OK し、メッセージを返す
+// answerConfirm は、アプリの確かめるダイアログ（削除の前など。ConfirmDialog.tsx）のボタンを押して、出ていた文を返す。
+// ネイティブの confirm は使っていない（#154 U20）
+export async function answerConfirm(
+  page: Page,
+  button: string,
+): Promise<string> {
+  const dialog = page.locator(".confirm-dialog");
+  await expect(dialog).toBeVisible();
+  const message = await dialog.locator(".confirm-message").innerText();
+  await dialog.getByRole("button", { name: button, exact: true }).click();
+  await expect(dialog).toBeHidden();
+  return message;
+}
+
 export function nextDialogMessage(page: Page): Promise<string> {
   return new Promise<string>((resolve) =>
     page.once("dialog", async (d) => {

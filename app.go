@@ -21,7 +21,12 @@ import (
 	"go.bug.st/serial"
 )
 
-const defaultHTTPAPIPort = 8765
+const (
+	defaultHTTPAPIPort = 8765
+	// HTTP API のポートに指定できる範囲（1024 より小さい番号は、ほかのサービスのために空けておく）
+	minHTTPAPIPort = 1024
+	maxHTTPAPIPort = 65535
+)
 
 // アプリ全体のログの出どころ
 const (
@@ -173,13 +178,16 @@ type HTTPAPIStatus struct {
 	Port    int    `json:"port"`
 	Running bool   `json:"running"`
 	Error   string `json:"error"` // 待ち受けられなかった理由（待ち受けていれば空）
+	// 指定できるポートの範囲（画面は、これで入力を確かめる。#154 MD15）
+	MinPort int `json:"minPort"`
+	MaxPort int `json:"maxPort"`
 }
 
 // GetHTTPAPIStatus は HTTP API のポートと、待ち受けているか・待ち受けられなかった理由を返す
 // （起動のときにポートが使われていたら、画面に「停止中」と出すため。#154 PCP4）
 func (a *App) GetHTTPAPIStatus() HTTPAPIStatus {
 	port, running, err := a.httpAPI.State()
-	st := HTTPAPIStatus{Port: port, Running: running}
+	st := HTTPAPIStatus{Port: port, Running: running, MinPort: minHTTPAPIPort, MaxPort: maxHTTPAPIPort}
 	if err != nil {
 		st.Error = err.Error()
 	}
@@ -190,8 +198,8 @@ func (a *App) GetHTTPAPIStatus() HTTPAPIStatus {
 // 新しいポートで待ち受けられなければ、いまのサーバーを動かしたままにし、設定ファイルも変えない
 // （以前は先に設定を保存して、いまのサーバーを止めたので、API が止まり、使えないポートが次の起動にも残った。#154 PCP4）
 func (a *App) SetHTTPAPIPort(port int) error {
-	if port < 1024 || port > 65535 {
-		return fmt.Errorf("ポート番号は1024〜65535の範囲で指定してください")
+	if port < minHTTPAPIPort || port > maxHTTPAPIPort {
+		return fmt.Errorf("ポート番号は %d〜%d の範囲で指定してください", minHTTPAPIPort, maxHTTPAPIPort)
 	}
 	if err := a.httpAPI.Restart(port); err != nil {
 		a.plcService.AppLog().Errorf(logSourceHTTPAPI, "ポートを %d に変更できませんでした: %v（%v）", port, err, errors.Unwrap(err))
@@ -225,7 +233,7 @@ func loadHTTPAPIPort() int {
 	}
 	// 範囲外のポート（手で書き換えたファイルなど）では待ち受けられないので、既定のポートにする
 	// （以前はそのまま使い、起動のたびに HTTP API が止まった。#154 MD17）
-	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Port < 1024 || cfg.Port > 65535 {
+	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Port < minHTTPAPIPort || cfg.Port > maxHTTPAPIPort {
 		return defaultHTTPAPIPort
 	}
 	return cfg.Port

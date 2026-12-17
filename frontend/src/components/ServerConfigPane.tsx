@@ -12,6 +12,7 @@ import {
   UpdateServerConfig,
   GetUnitIDSettings,
   SetUnitIDEnabled,
+  SetDisabledUnitIDs,
 } from "../../wailsjs/go/main/App";
 import { application } from "../../wailsjs/go/models";
 import { Trash2 } from "lucide-react";
@@ -200,6 +201,17 @@ export const ServerConfigPane = forwardRef<
     }
   };
 
+  // すべてのUnitID を、まとめてオン・オフにする（#154 U19。以前は 247 個のチェックを 1 つずつ外すしかなかった）
+  const handleUnitIdSetAll = async (enabled: boolean) => {
+    const ids = enabled ? [] : unitIdRange;
+    try {
+      await SetDisabledUnitIDs(instance.protocolType, ids);
+      setDisabledUnitIds(new Set(ids));
+    } catch (e) {
+      setPaneError(errorText(e));
+    }
+  };
+
   const unitIdRange = unitIDSettings
     ? Array.from(
         { length: unitIDSettings.max - unitIDSettings.min + 1 },
@@ -321,8 +333,29 @@ export const ServerConfigPane = forwardRef<
           <div className="unit-id-section">
             <h4>UnitID 応答設定</h4>
             <p className="help-text">
-              オフにしたUnitIDには応答しません（デフォルト: 全て応答）
+              オフにした UnitID には応答しません（既定:
+              すべて応答）。切り替えは、保存しなくてもすぐ反映されます
             </p>
+            <div className="unit-id-actions">
+              <button
+                className="btn-secondary"
+                onClick={() => handleUnitIdSetAll(true)}
+                disabled={disabledUnitIds.size === 0}
+              >
+                すべてオン
+              </button>
+              <button
+                className="btn-secondary"
+                onClick={() => handleUnitIdSetAll(false)}
+                disabled={disabledUnitIds.size === unitIdRange.length}
+              >
+                すべてオフ
+              </button>
+              <span className="unit-id-count">
+                応答する UnitID: {unitIdRange.length - disabledUnitIds.size} /{" "}
+                {unitIdRange.length}
+              </span>
+            </div>
             <div className="unit-id-grid">
               {unitIdRange.map((unitId) => (
                 <label key={unitId} className="unit-id-toggle">

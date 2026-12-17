@@ -10,7 +10,7 @@ import {
   escapeRegExp,
   MODBUS_PORT,
   openClient,
-  nextDialogMessage,
+  answerConfirm,
   addClientFromDialog,
   selectClientTab,
   dialogByTitle,
@@ -220,10 +220,12 @@ test("16 進で入れたリクエストを送れる。組み立てた内容を�
   await sendButton(page).click();
   await expect(result(page).locator(".client-status")).toHaveText("例外応答");
 
-  // 読めない 16 進は送る前にエラー
-  await hex.fill("0G");
+  // 読めない 16 進は送る前にエラー。どの文字が何文字目かを出す（#154 U23）
+  await hex.fill("03 0G");
   await sendButton(page).click();
-  await expect(page.locator(".config-error")).toContainText("16 進");
+  await expect(page.locator(".config-error")).toContainText(
+    "16 進として読めない文字「G」があります（5 文字目）",
+  );
   await shot(page, "client-hex");
 });
 
@@ -411,13 +413,12 @@ test("接続先の削除は確かめてから消す", async ({ page }) => {
   await openClient(page, "消す接続先");
   const removeButton = page.getByRole("button", { name: "消す接続先 を削除" });
 
-  page.once("dialog", (d) => d.dismiss());
   await removeButton.click();
+  await answerConfirm(page, "キャンセル");
   await expect(page.locator(".client-tab-item")).toHaveCount(1);
 
-  const message = nextDialogMessage(page);
   await removeButton.click();
-  expect(await message).toContain("消す接続先");
+  expect(await answerConfirm(page, "削除")).toContain("消す接続先");
   await expect(page.locator(".client-tab-item")).toHaveCount(0);
   expect(c.id).toBeTruthy();
 });

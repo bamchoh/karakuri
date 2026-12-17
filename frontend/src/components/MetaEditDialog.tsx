@@ -30,6 +30,8 @@ interface Props {
 export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
   function MetaEditDialog({ dataTypes, structTypes, onChanged }, ref) {
     const [isOpen, setIsOpen] = useState(false);
+    // 保存できなかった理由（ダイアログの中に出す。以前は alert。#154 U20）
+    const [saveError, setSaveError] = useState<string | null>(null);
     const [variableId, setVariableId] = useState("");
     const [name, setName] = useState("");
     const [type, setType] = useState<DataTypeFormValue>(defaultDataTypeForm);
@@ -40,6 +42,7 @@ export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
       setType(
         parseDataTypeToForm(v.dataType, isStructType, defaultDataTypeForm()),
       );
+      setSaveError(null);
       setIsOpen(true);
     };
 
@@ -51,6 +54,7 @@ export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
     // 変数の名前・データ型を保存する
     const handleSave = async () => {
       if (!name.trim()) return;
+      setSaveError(null);
       try {
         await UpdateVariable(
           variableId,
@@ -60,8 +64,7 @@ export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
         await onChanged();
         setIsOpen(false);
       } catch (e) {
-        console.error("Failed to update variable:", e);
-        alert("変数の更新に失敗しました: " + errorText(e));
+        setSaveError("変数を保存できませんでした: " + errorText(e));
       }
     };
 
@@ -90,6 +93,7 @@ export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
               ※ データタイプを変更すると値はデフォルト値にリセットされます
             </p>
           </div>
+          {saveError && <div className="error-message">{saveError}</div>}
           <div className="dialog-buttons">
             <button onClick={() => setIsOpen(false)} className="btn-secondary">
               キャンセル
