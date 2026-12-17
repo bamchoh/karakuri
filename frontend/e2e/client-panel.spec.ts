@@ -219,10 +219,12 @@ test("16 進で入れたリクエストを送れる。組み立てた内容を�
   await sendButton(page).click();
   await expect(result(page).locator(".client-status")).toHaveText("例外応答");
 
-  // 読めない 16 進は送る前にエラー
-  await hex.fill("0G");
+  // 読めない 16 進は送る前にエラー。どの文字が何文字目かを出す（#154 U23）
+  await hex.fill("03 0G");
   await sendButton(page).click();
-  await expect(page.locator(".config-error")).toContainText("16 進");
+  await expect(page.locator(".config-error")).toContainText(
+    "16 進として読めない文字「G」があります（5 文字目）",
+  );
   await shot(page, "client-hex");
 });
 
