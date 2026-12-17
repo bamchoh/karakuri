@@ -802,6 +802,11 @@ func (a *App) UpdateVariableNodePublishing(variableID, protocolType string, dto 
 	return a.plcService.UpdateVariableNodePublishing(variableID, protocolType, dto)
 }
 
+// UpdateVariableNodePublishings は、いくつもの変数の公開設定をまとめて保存する（一括マッピング編集）
+func (a *App) UpdateVariableNodePublishings(protocolType string, updates []application.NodePublishingUpdateDTO) error {
+	return a.plcService.UpdateVariableNodePublishings(protocolType, updates)
+}
+
 // === 構造体型管理 ===
 
 // RegisterStructType は構造体型を登録する

@@ -143,16 +143,16 @@ func (dt DataType) DefaultValue() interface{} {
 
 // IsValid はデータ型が有効かどうかを返す（スカラー型のみ）
 func (dt DataType) IsValid() bool {
-	for _, t := range AllDataTypes() {
-		if dt == t {
-			return true
-		}
-	}
-	// STRING[n] も有効なスカラー型
-	if dt.IsStringType() {
+	// 値の変換で要素ごとに呼ばれるので、一覧（AllDataTypes()）を作らずに比べる（#154 PCP7）
+	switch dt {
+	case TypeBOOL, TypeSINT, TypeINT, TypeDINT, TypeLINT,
+		TypeUSINT, TypeUINT, TypeUDINT, TypeULINT,
+		TypeREAL, TypeLREAL, TypeSTRING,
+		TypeTIME, TypeDATE, TypeTIME_OF_DAY, TypeDATE_AND_TIME:
 		return true
 	}
-	return false
+	// STRING[n] も有効なスカラー型
+	return dt.IsStringType()
 }
 
 // IsArrayType は配列型かどうかを判定する

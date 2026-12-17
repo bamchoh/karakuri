@@ -12,17 +12,25 @@ const PageWords = 1024
 //
 //   - 確保していないページは、0 として読める
 //   - 読み出しと、0 の書き込みでは確保しない（クライアントがエリアを端から端まで読んでも、メモリは増えない）
+//   - ページのワードがすべて 0 に戻ったら、ページを手放す（以前は手放さず、SLMP の全デバイスに書いて消すと、
+//     約 390MB のまま残った。#154 PCP8）
 //   - ビットは、16 個を 1 ワードに詰めて持つ（ビット n は、ワード n/16 のビット n%16）
 //
 // 同時に使うときの排他は、使う側が行う。範囲の検査も使う側が行う（範囲外の番号を渡さない）
 type Words struct {
 	size  int
-	pages map[uint32][]uint16
+	pages map[uint32]*page
+}
+
+// page は、確保した 1 ページ。nonZero は、0 でないワードの数（0 になったら手放す）
+type page struct {
+	words   [PageWords]uint16
+	nonZero int
 }
 
 // NewWords は、size ワードの並びを作る
 func NewWords(size int) *Words {
-	return &Words{size: size, pages: make(map[uint32][]uint16)}
+	return &Words{size: size, pages: make(map[uint32]*page)}
 }
 
 // NewBits は、size ビットを入れられる並びを作る
@@ -40,24 +48,35 @@ func (w *Words) Allocated() int {
 
 // Get は i 番目のワードを返す
 func (w *Words) Get(i uint32) uint16 {
-	page := w.pages[i/PageWords]
-	if page == nil {
+	p := w.pages[i/PageWords]
+	if p == nil {
 		return 0
 	}
-	return page[i%PageWords]
+	return p.words[i%PageWords]
 }
 
 // Set は i 番目のワードを書く
 func (w *Words) Set(i uint32, v uint16) {
-	page := w.pages[i/PageWords]
-	if page == nil {
+	key := i / PageWords
+	p := w.pages[key]
+	if p == nil {
 		if v == 0 {
 			return
 		}
-		page = make([]uint16, PageWords)
-		w.pages[i/PageWords] = page
+		p = &page{}
+		w.pages[key] = p
 	}
-	page[i%PageWords] = v
+	old := &p.words[i%PageWords]
+	switch {
+	case *old == 0 && v != 0:
+		p.nonZero++
+	case *old != 0 && v == 0:
+		p.nonZero--
+	}
+	*old = v
+	if p.nonZero == 0 {
+		delete(w.pages, key)
+	}
 }
 
 // Bit は n 番目のビットを返す

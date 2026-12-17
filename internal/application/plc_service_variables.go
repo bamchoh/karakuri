@@ -145,7 +145,43 @@ func (s *PLCService) UpdateVariableNodePublishing(variableID, protocolType strin
 		AccessMode: dto.AccessMode,
 	})
 
-	// 対象サーバーが NodePublishingAware なら通知
+	s.notifyNodePublishingUpdated(protocolType)
+	s.notifyVariablesChanged()
+	return nil
+}
+
+// UpdateVariableNodePublishings は、いくつもの変数の公開設定をまとめて保存する（一括マッピング編集）。
+// 公開できない変数が 1 つでもあれば、何も保存しない。ノードの作り直しの知らせは 1 回だけ送る
+// （1 つずつ保存すると、そのたびにサーバーが公開変数の全部を計画し直すので、変数の数の 2 乗の時間がかかった。
+// 3000 個で 6.3 秒。#154 PCP6）
+func (s *PLCService) UpdateVariableNodePublishings(protocolType string, updates []NodePublishingUpdateDTO) error {
+	for _, u := range updates {
+		v, err := s.variableStore.GetVariable(u.VariableID)
+		if err != nil {
+			return err
+		}
+		if u.Enabled {
+			if err := s.checkNodePublishable(protocolType, u.VariableID, v.Name); err != nil {
+				return fmt.Errorf("%s: %w", v.Name, err)
+			}
+		}
+	}
+	for _, u := range updates {
+		s.variableStore.SetNodePublishing(u.VariableID, protocolType, &variable.NodePublishing{
+			Enabled:    u.Enabled,
+			AccessMode: u.AccessMode,
+		})
+	}
+	if len(updates) == 0 {
+		return nil
+	}
+	s.notifyNodePublishingUpdated(protocolType)
+	s.notifyVariablesChanged()
+	return nil
+}
+
+// notifyNodePublishingUpdated は、サーバーが NodePublishingAware なら、公開設定が変わったことを知らせる
+func (s *PLCService) notifyNodePublishingUpdated(protocolType string) {
 	s.mu.RLock()
 	inst, ok := s.servers[protocol.ProtocolType(protocolType)]
 	s.mu.RUnlock()
@@ -154,8 +190,6 @@ func (s *PLCService) UpdateVariableNodePublishing(variableID, protocolType strin
 			aware.OnNodePublishingUpdated()
 		}
 	}
-	s.notifyVariablesChanged()
-	return nil
 }
 
 // orderValue は、並びの値を画面と API に返す形にする（空は "big"。項目を足す前に保存したマッピングは、上位が先）。

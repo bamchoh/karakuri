@@ -236,6 +236,13 @@ type NodePublishingDTO struct {
 	AccessMode   string `json:"accessMode"` // "read" | "write" | "readwrite"
 }
 
+// NodePublishingUpdateDTO は、まとめて保存する公開設定の 1 つ（UpdateVariableNodePublishings）
+type NodePublishingUpdateDTO struct {
+	VariableID string `json:"variableId"`
+	Enabled    bool   `json:"enabled"`
+	AccessMode string `json:"accessMode"`
+}
+
 // NodeAddressDTO は公開変数のノードアドレス（OPC UA なら NodeID）
 type NodeAddressDTO struct {
 	VariableID string `json:"variableId"`
