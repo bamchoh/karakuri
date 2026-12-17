@@ -32,7 +32,7 @@ task dev
 # プロダクションビルド（build/bin に exe を 1 つ作る）
 task build
 
-# 全テスト実行（Go のテストと、画面の単体テスト）
+# 全テスト実行（Go のテストと、画面の単体テスト）。frontend/dist がなければ、先に画面をビルドする
 task test
 
 # 画面の単体テスト（Vitest）だけ。開発サーバーは要らない
@@ -58,6 +58,8 @@ go build ./...
 ```
 
 タスクランナーは [go-task](https://taskfile.dev/) を使用。`Taskfile.yaml` に定義。
+
+- `main.go` は `frontend/dist` を埋め込む（`//go:embed all:frontend/dist`）。`frontend/dist` は git に入っていないので、取得したばかりのリポジトリでは `go test ./...` がコンパイルで失敗する。`task test` は、`frontend/dist/index.html` がなければ先に `task frontend-dist`（`npm ci` と `npm run build`）を流す（#154 MD10）
 
 ### CI（GitHub Actions）
 
@@ -100,7 +102,7 @@ go build ./...
 
 `frontend/e2e/` に、ブラウザで画面を操作して確認するテストがある。`task dev` が立てる開発用サーバー（`http://localhost:34115`）に接続するため、Go 側の API とプロトコルの実装を含めた動作を確認できる。手順と注意は `frontend/e2e/README.md` を参照。
 
-- 画面ごとのテスト: 画面の外枠（タイトル・左の帯・HTTP API の表示）`app-shell.spec.ts`、下の帯のモニタリング `watch-panel.spec.ts`、通信画面の右側の配置 `pane-layout.spec.ts`、アプリ全体のログ `app-log.spec.ts`、アドレスの範囲 `register-range.spec.ts`、FINS（「ワード.ビット」のアドレス・項目の表示条件）`fins.spec.ts`、SLMP（16 進のアドレス）`slmp.spec.ts`、通信画面（サーバー）`server-panel.spec.ts`、変数画面 `variable-dialogs.spec.ts` / `node-publishing.spec.ts`、サーバーの「レジスタ」「モニタリング」のタブ `register-panel.spec.ts` / `monitoring.spec.ts`、スクリプト画面 `script-panel.spec.ts`、通信画面（クライアント）`client-panel.spec.ts` / `client-polling.spec.ts` / `client-mapping.spec.ts` / `client-saved-commands.spec.ts` / `client-opcua.spec.ts` / `client-serial.spec.ts`、OPC UA の暗号化・ユーザー認証・証明書のタブ `opcua-security.spec.ts`（Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）。実機の確認は、テストを流す側で `KARAKURI_SERIAL_PAIR` を設定したときだけ）
+- 画面ごとのテスト: アプリが開いて Go 側の API とつながるか `smoke.spec.ts`、画面の外枠（タイトル・左の帯・HTTP API の表示）`app-shell.spec.ts`、下の帯のモニタリング `watch-panel.spec.ts`、通信画面の右側の配置 `pane-layout.spec.ts`、アプリ全体のログ `app-log.spec.ts`、アドレスの範囲 `register-range.spec.ts`、FINS（「ワード.ビット」のアドレス・項目の表示条件）`fins.spec.ts`、SLMP（16 進のアドレス）`slmp.spec.ts`、通信画面（サーバー）`server-panel.spec.ts`、変数画面 `variable-dialogs.spec.ts` / `node-publishing.spec.ts`、サーバーの「レジスタ」「モニタリング」のタブ `register-panel.spec.ts` / `monitoring.spec.ts`、UnitID の応答設定（起動・起動し直し・プロジェクトの保存と読み込みをまたいで残る）`unit-id-settings.spec.ts`、スクリプト画面 `script-panel.spec.ts`、通信画面（クライアント）`client-panel.spec.ts` / `client-polling.spec.ts` / `client-mapping.spec.ts` / `client-saved-commands.spec.ts` / `client-opcua.spec.ts` / `client-serial.spec.ts`、OPC UA の暗号化・ユーザー認証・証明書のタブ `opcua-security.spec.ts`（Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）。実機の確認は、テストを流す側で `KARAKURI_SERIAL_PAIR` を設定したときだけ）
 - 画面を変更したら、該当するテストを実行する（なければ追加する）。`shot()` で撮ったスクリーンショット（`frontend/e2e/.screenshots/`）で見た目も確認する
 - データの準備は `api(page, "メソッド名", ...)` で Go 側の API を直接呼び、確認したい操作だけを画面で行う
   - `api()` の引数に `null` / `undefined` を渡さない（Wails のバインディングは、引数が null だと応答を返さず、テストが 30 秒で止まる）。配列・構造体の変数を作るときは、型に合う値（`[0, 0, 0]`・`{}`）を渡す
@@ -777,7 +779,7 @@ JavaScript（goja）でPLC動作を記述。
   - FINS（UDP / TCP）・SLMP（TCP / UDP × 3E / 4E を混ぜる）・Modbus TCP（他社製の simonvetter/modbus のクライアント。UnitID の応答設定を同時に切り替え続ける）・OPC UA（実際の変数ストア。同じ構造体の別のフィールドへの同時の書き込み・ホストの側の変数の更新も同時に走らせる）
   - FINS と SLMP は、読み書きの最中に Stop しても固まらず、また Start できることも確かめる（`TestStopDuringTraffic`）
 - **アドレスの書き方と、単位をまたいだ読み書き**: 書き方は各プロトコルの `address_test.go`（と `FuzzParseAddress`）。HTTP API を通して、全部のレジスタ型のプロトコルで、ワードの中のビットの書き込み・ビットのデバイスへのワードの書き込みが変数に反映すること、最後のビットまで書けることを `internal/protocols/memory_address_test.go` で確かめる。範囲と同期の決まりは `internal/infrastructure/httpapi/handlers_memory_test.go`（フェイク）
-- **他社製のクライアント**（各プロトコルの `interop_*_test.go`）: Karakuri のサーバーとクライアントは同じコードでフレームを作るので、同じ読み違えをしていても自分同士の試験では見つからない。別の作者のライブラリからつないで確かめる: OPC UA は gopcua/opcua、FINS は l1va/gofins、SLMP は future-architect/go-mcprotocol、Modbus TCP は simonvetter/modbus
+- **他社製のクライアント**（各プロトコルの `interop_*_test.go`）: Karakuri のサーバーとクライアントは同じコードでフレームを作るので、同じ読み違えをしていても自分同士の試験では見つからない。別の作者のライブラリからつないで確かめる: OPC UA は gopcua/opcua、FINS は l1va/gofins、SLMP は future-architect/go-mcprotocol、Modbus TCP は simonvetter/modbus（Modbus だけは `interop_*` のファイルがなく、`modbus/tcp_transport_test.go`・`modbus/concurrency_test.go`・`internal/protocols/integration_test.go` がこのライブラリのクライアントでつなぐ）
   - 逆向き（Karakuri のクライアントから、他社製のサーバーへ）: Modbus TCP は simonvetter/modbus の `NewServer`（`modbus/interop_simonvetter_server_test.go`。FC01〜06・15・16 の読み書き・例外応答・UnitID）、OPC UA は gopcua の `server`（`opcua/interop_gopcua_server_test.go`。複数のノードの Read・Write・Browse・ないノード）。以前は、自分のサーバーと自作のフェイクとしか試していなかった（#154 MD9）
     - FINS（gofins の `NewPLCSimulator`）は使わない: DM のアドレスをバイトの位置として扱い（実機とずれる）、通信のエラーで `log.Fatal` する。SLMP（go-mcprotocol）にはサーバーがない
   - テストだけで使う（`go.mod` の require に入るが、exe には入らない。`go list -deps .` で確かめられる）

@@ -43,11 +43,3 @@ var IntervalPresets = []IntervalPreset{
 	{Label: "5分", Duration: 5 * time.Minute},
 	{Label: "1時間", Duration: 1 * time.Hour},
 }
-
-// ScriptRepository はスクリプトの永続化インターフェース
-type ScriptRepository interface {
-	Save(script *Script) error
-	FindByID(id string) (*Script, error)
-	FindAll() ([]*Script, error)
-	Delete(id string) error
-}

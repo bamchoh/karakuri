@@ -265,34 +265,3 @@ func (s *VariableStore) UpdateFieldValue(id, fieldPath string, value interface{}
 
 	return nil
 }
-
-// ReadArrayElement は配列変数の要素を外部インデックス（表示ベース）で読む。
-// 例: ARRAY[1..10] の場合、externalIndex=1 が最初の要素
-func (s *VariableStore) ReadArrayElement(name string, externalIndex int) (interface{}, error) {
-	s.mu.RLock()
-	v, exists := s.byName[name]
-	s.mu.RUnlock()
-	if !exists {
-		return nil, fmt.Errorf("変数 %s がありません", name)
-	}
-	arr, ok := v.Value.([]interface{})
-	if !ok {
-		return nil, fmt.Errorf("変数 %s は配列ではありません", name)
-	}
-	lower, _ := ParseArrayLower(v.DataType)
-	internalIdx := externalIndex - lower
-	if internalIdx < 0 || internalIdx >= len(arr) {
-		return nil, fmt.Errorf("添字 %d は配列 %s の範囲外です", externalIndex, name)
-	}
-	return arr[internalIdx], nil
-}
-
-// WriteArrayElement は配列変数の要素を外部インデックス（表示ベース）で書く。
-// 例: ARRAY[1..10] の場合、externalIndex=1 が最初の要素
-func (s *VariableStore) WriteArrayElement(name string, externalIndex int, value interface{}) error {
-	v, err := s.GetVariableByName(name)
-	if err != nil {
-		return err
-	}
-	return s.UpdateFieldValue(v.ID, fmt.Sprintf("[%d]", externalIndex), value)
-}
