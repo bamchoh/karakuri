@@ -141,3 +141,29 @@ export function finalizeValue(
   }
   return { ok: true, value };
 }
+
+const TIME_HINTS: Record<string, string> = {
+  TIME: "例: T#1h30m、T#100ms、T#-5s",
+  DATE: "例: D#2024-01-01（1970 年以降）",
+  TIME_OF_DAY: "例: TOD#12:30:15、TOD#08:00:00.250",
+  DATE_AND_TIME: "例: DT#2024-01-01-12:30:15",
+};
+
+// valueInputHint は、型に入れられる値（範囲・書き方）。書き込みの前に、入力欄の下に出す（#154 U20）。
+// 範囲は parseScalarInput と同じ（整数は、符号付きか符号なしのどちらかとして収まる値）。出すものがなければ null
+export function valueInputHint(dataType: string): string | null {
+  const bits = INT_BITS[dataType];
+  if (bits !== undefined) {
+    const min = -(1n << BigInt(bits - 1));
+    const max = (1n << BigInt(bits)) - 1n;
+    return `範囲: ${min}〜${max}（10 進・0x・0b）`;
+  }
+  if (dataType === "REAL" || dataType === "LREAL") {
+    return "小数（例: 3.14、-0.5、1e-3）";
+  }
+  if (dataType === "BOOL") return "TRUE / FALSE（ON / OFF・1 / 0 も）";
+  const s = /^STRING\[(\d+)\]$/.exec(dataType);
+  if (s) return `${s[1]} バイトまで（日本語は 1 文字 3 バイト）`;
+  if (dataType === "STRING") return "80 バイトまで（日本語は 1 文字 3 バイト）";
+  return TIME_HINTS[dataType] ?? null;
+}

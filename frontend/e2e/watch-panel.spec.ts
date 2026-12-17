@@ -107,6 +107,10 @@ test("レジスタと変数を足すと、どのページでも値が見え、�
   // 変数の値を押すと書ける。型に合わない値は、理由を出して閉じない
   await value(page, "Counter").click();
   const write = dialogByTitle(page, "変数の書き込み");
+  // 入れられる範囲を、書く前に出す（#154 U20）
+  await expect(write.locator(".dialog-hint")).toContainText(
+    "範囲: -32768〜65535",
+  );
   await write.locator("input").fill("70000");
   await write.getByRole("button", { name: "書き込み" }).click();
   await expect(write.locator(".watch-write-error")).toBeVisible();

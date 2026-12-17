@@ -3,7 +3,7 @@ import {
   api,
   dialogByTitle,
   escapeRegExp,
-  nextDialogMessage,
+  answerConfirm,
   openApp,
   openServers,
   openVariables,
@@ -163,18 +163,17 @@ test.describe("サーバーの追加と削除", () => {
     await expect(serverTab(page, "OPC UA")).toHaveClass(/selected/);
 
     // 確かめて「キャンセル」なら消さない（#154 U3）
-    page.once("dialog", (d) => d.dismiss());
     await pane(page).locator(".btn-danger").click();
+    await answerConfirm(page, "キャンセル");
     await expect(serverTab(page, "OPC UA")).toHaveCount(1);
 
-    const message = nextDialogMessage(page);
     await pane(page).locator(".btn-danger").click();
-    expect(await message).toContain("OPC UA");
+    expect(await answerConfirm(page, "削除")).toContain("OPC UA");
     await expect(serverTab(page, "OPC UA")).toHaveCount(0);
     await expect(serverTab(page, "Modbus TCP")).toHaveClass(/selected/);
 
-    void nextDialogMessage(page);
     await pane(page).locator(".btn-danger").click();
+    await answerConfirm(page, "削除");
     await expect(page.locator(".server-tab-item")).toHaveCount(0);
     await expect(page.locator(".server-instance-empty")).toContainText(
       "サーバーもクライアントも登録されていません",

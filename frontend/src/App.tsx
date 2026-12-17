@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import "./App.css";
 import { ServerPanel, ServerPanelHandle } from "./components/ServerPanel";
 import { UnsavedChangesDialog } from "./components/UnsavedChangesDialog";
+import { ConfirmHost, showMessage } from "./components/ConfirmDialog";
 import { VariableView } from "./components/VariableView";
 import { ScriptPanel } from "./components/ScriptPanel";
 import { AppLogPanel, LogTarget } from "./components/AppLogPanel";
@@ -99,7 +100,7 @@ function App() {
       if (path) setProjectPath(path);
     } catch (e) {
       // 以前は console にしか出ず、失敗したことがわからなかった（#154 U5）
-      alert("プロジェクトを保存できませんでした: " + errorText(e));
+      showMessage("プロジェクトを保存できませんでした", errorText(e));
     }
   };
 
@@ -108,7 +109,7 @@ function App() {
       const path = await ImportProject();
       if (path) setProjectPath(path);
     } catch (e) {
-      alert("プロジェクトを開けませんでした: " + errorText(e));
+      showMessage("プロジェクトを開けませんでした", errorText(e));
     }
   };
 
@@ -173,6 +174,8 @@ function App() {
         onNavigate={handleLogNavigate}
         status={<HttpApiIndicator />}
       />
+      {/* 確かめるダイアログ（削除の前など。askConfirm() が出す） */}
+      <ConfirmHost />
     </div>
   );
 }

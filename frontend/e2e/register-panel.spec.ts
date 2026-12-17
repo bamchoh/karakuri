@@ -170,6 +170,15 @@ test.describe("レジスタの一覧表示", () => {
     const dialog = writeDialog(page);
     const input = dialog.locator("input.dialog-input");
     await expect(input).toBeFocused();
+    // 入れられる範囲を、書く前に出す（#154 U20）。入力形式を変えると、その形式で
+    await expect(dialog.locator(".dialog-hint")).toHaveText(
+      "範囲: -32768〜65535",
+    );
+    await dialog.locator("select").selectOption("hex");
+    await expect(dialog.locator(".dialog-hint")).toHaveText(
+      "範囲: 0x0〜0xFFFF",
+    );
+    await dialog.locator("select").selectOption("decimal");
 
     // 以前は "12abc" を 12 として書いた
     await input.fill("12abc");

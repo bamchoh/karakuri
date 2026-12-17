@@ -7,7 +7,7 @@ import {
   addModbusServer,
   readWords,
   escapeRegExp,
-  nextDialogMessage,
+  answerConfirm,
   openClient,
   MODBUS_PORT,
 } from "./helpers";
@@ -170,14 +170,13 @@ test("保存したコマンドを編集ダイアログで直して上書きで�
   await button(page, "閉じる").click();
 
   // 削除する（確かめて「キャンセル」なら消さない。#154 U3）
-  page.once("dialog", (d) => d.dismiss());
   await savedRow(page, "生の PDU").getByLabel("削除").click();
+  await answerConfirm(page, "キャンセル");
   await expect(savedRows(page)).toHaveCount(2);
-  const message = nextDialogMessage(page);
   await savedRow(page, "生の PDU").getByLabel("削除").click();
-  expect(await message).toContain("生の PDU");
+  expect(await answerConfirm(page, "削除")).toContain("生の PDU");
   await expect(savedRows(page)).toHaveCount(1);
-  void nextDialogMessage(page);
   await savedRow(page, "先頭 4 個").getByLabel("削除").click();
+  await answerConfirm(page, "削除");
   await expect(savedArea(page)).toContainText("保存したコマンドはありません");
 });

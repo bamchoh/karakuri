@@ -41,6 +41,7 @@ import {
 } from "./variableTypes";
 import { usesString } from "../utils/mappingOrder";
 import { errorText } from "../utils/messages";
+import { askConfirm } from "./ConfirmDialog";
 
 // 接続先にマッピングした変数の同期の状態を読み直す間隔
 const DEVICE_STATUS_REFRESH_MS = 500;
@@ -95,6 +96,8 @@ export function VariableView() {
 
   // キーボードナビゲーション用フォーカス状態
   const [focusedRowKey, setFocusedRowKey] = useState<string | null>(null);
+  // 一覧の操作（削除）の失敗。一覧の上に出す
+  const [listError, setListError] = useState<string | null>(null);
 
   const addDialogRef = useRef<AddVariableDialogHandle>(null);
   const metaEditDialogRef = useRef<MetaEditDialogHandle>(null);
@@ -691,13 +694,22 @@ export function VariableView() {
 
   // 変数を削除
   const handleDeleteVariable = async (id: string, name: string) => {
-    if (!confirm(`変数 "${name}" を削除しますか?`)) return;
+    if (
+      !(await askConfirm({
+        title: "変数の削除",
+        message: `変数 "${name}" を削除しますか?`,
+        confirmLabel: "削除",
+        danger: true,
+      }))
+    )
+      return;
     try {
+      setListError(null);
       await DeleteVariable(id);
       await loadVariables();
     } catch (e) {
-      console.error("Failed to delete variable:", e);
-      alert("変数の削除に失敗しました: " + errorText(e));
+      // 一覧の操作の失敗は、一覧の上に出す（以前は alert。#154 U20）
+      setListError("変数を削除できませんでした: " + errorText(e));
     }
   };
 
@@ -774,6 +786,7 @@ export function VariableView() {
           一括マッピング編集
         </button>
       </div>
+      {listError && <div className="error-message">{listError}</div>}
 
       <table className="variable-table">
         <thead>

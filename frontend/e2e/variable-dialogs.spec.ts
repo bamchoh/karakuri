@@ -6,6 +6,7 @@ import {
   dialogByTitle,
   field,
   getVariable,
+  answerConfirm,
   nextDialogMessage,
   openApp,
   openVariables,
@@ -246,6 +247,27 @@ test.describe("構造体型管理ダイアログ", () => {
     return dialog;
   };
 
+  test("開くと、新しい型は型名の欄に、登録済みの型は最初のフィールドの名前にフォーカスがある。列の見出しはワード数（#154 U22）", async ({
+    page,
+  }) => {
+    let dialog = await openDialog(page);
+    await expect(dialog.getByLabel("型名", { exact: true })).toBeFocused();
+    await expect(dialog.locator("th", { hasText: "ワード数" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await api(page, "RegisterStructType", {
+      name: "Pos",
+      fields: [{ name: "x", dataType: "INT", offset: 0 }],
+      wordCount: 0,
+    });
+    // 読み込み直す（構造体型の一覧は、画面を開いたときに読む）
+    await openApp(page);
+    await openVariables(page);
+    dialog = await openDialog(page);
+    await expect(nameOf(dialog, 1)).toBeFocused();
+  });
+
   test("フィールドを 1 行ずつ入れて登録し、編集・削除できる", async ({
     page,
   }) => {
@@ -326,9 +348,10 @@ test.describe("構造体型管理ダイアログ", () => {
     await expect(nameOf(dialog, 1)).toHaveValue("label");
 
     // 削除は確認してから
-    const confirm = nextDialogMessage(page);
     await dialog.getByRole("button", { name: "この型を削除" }).click();
-    expect(await confirm).toContain('構造体型 "Pump" を削除しますか');
+    expect(await answerConfirm(page, "削除")).toContain(
+      '構造体型 "Pump" を削除しますか',
+    );
     await expect(typeItem(dialog, "Pump")).toHaveCount(0);
     expect(await api<unknown[]>(page, "GetStructTypes")).toEqual([]);
 
@@ -430,6 +453,8 @@ test.describe("構造体型管理ダイアログ", () => {
     await openVariables(page);
 
     const dialog = await openDialog(page);
+    // 型の一覧が届いて、型の中身が出てから変える（届く前に変えると、届いたときに中身で置き換わる）
+    await expect(nameOf(dialog, 1)).toHaveValue("speed");
     // speed を DINT に広げ、limit を足す
     await typeOf(dialog, 1).selectOption("DINT");
     await dialog
@@ -447,9 +472,8 @@ test.describe("構造体型管理ダイアログ", () => {
     });
 
     // 使っている型は、削除できない（理由をダイアログの中に出す）
-    const confirm = nextDialogMessage(page);
     await dialog.getByRole("button", { name: "この型を削除" }).click();
-    await confirm;
+    await answerConfirm(page, "削除");
     await expect(dialog.locator(".struct-error")).toContainText("M1");
     await expect(typeItem(dialog, "Motor")).toBeVisible();
   });
@@ -469,6 +493,8 @@ test.describe("構造体型管理ダイアログ", () => {
 
     // 変更があれば確かめる。やめれば、そのまま
     dialog = await openDialog(page);
+    // 型の一覧が届いて、型の中身が出てから入れる（届く前に入れると、届いたときに中身で置き換わる）
+    await expect(nameOf(dialog, 1)).toHaveValue("speed");
     await nameOf(dialog, 1).fill("velocity");
     page.once("dialog", (d) => d.dismiss());
     await dialog.getByRole("button", { name: "新しい型" }).click();
@@ -592,9 +618,10 @@ test.describe("変数の編集（名前・データ型）ダイアログ", () =>
   test("右クリックメニューから削除できる（確認あり）", async ({ page }) => {
     await createVariable(page, "Gone");
     const menu = await openContextMenu(page, "Gone");
-    const confirm = nextDialogMessage(page);
     await menu.getByRole("menuitem", { name: "削除" }).click();
-    expect(await confirm).toContain('変数 "Gone" を削除しますか');
+    expect(await answerConfirm(page, "削除")).toContain(
+      '変数 "Gone" を削除しますか',
+    );
     await expect(variableRow(page, "Gone")).toHaveCount(0);
   });
 
@@ -640,6 +667,10 @@ test.describe("値を編集ダイアログ", () => {
     const dialog = dialogByTitle(page, "値を編集");
     await expect(dialog.locator(".dialog-value").nth(0)).toHaveText("Counter");
     await expect(dialog.locator(".dialog-value").nth(1)).toHaveText("INT");
+    // 入れられる範囲を、書く前に出す（#154 U20）
+    await expect(dialog.locator(".dialog-hint")).toHaveText(
+      "範囲: -32768〜65535（10 進・0x・0b）",
+    );
     const input = dialog.locator("input");
     await expect(input).toBeFocused();
     await shot(page, "value-edit-scalar");
@@ -1117,9 +1148,10 @@ test.describe("行のキーボード操作", () => {
     await expect(row).toBeFocused();
 
     // Delete で削除（確認あり）
-    const confirm = nextDialogMessage(page);
     await page.keyboard.press("Delete");
-    expect(await confirm).toContain('変数 "Counter" を削除しますか');
+    expect(await answerConfirm(page, "削除")).toContain(
+      '変数 "Counter" を削除しますか',
+    );
     await expect(row).toHaveCount(0);
   });
 });

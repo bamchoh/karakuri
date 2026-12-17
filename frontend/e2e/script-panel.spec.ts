@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
-import { api, openApp, resetApp, shot } from "./helpers";
+import { answerConfirm, api, openApp, resetApp, shot } from "./helpers";
 
 // スクリプト画面の動きを確認する。
 // スクリプトの結果とエラーは、コンソール（画面下）に出る。
@@ -234,12 +234,12 @@ test("削除すると、同じ位置のスクリプトが選ばれる", async ({
   await row(page, "B").click();
 
   // 確認でキャンセルすると消えない
-  page.once("dialog", (d) => d.dismiss());
   await editor(page).getByRole("button", { name: "削除" }).click();
+  await answerConfirm(page, "キャンセル");
   await expect(row(page, "B")).toBeVisible();
 
-  page.once("dialog", (d) => d.accept());
   await editor(page).getByRole("button", { name: "削除" }).click();
+  expect(await answerConfirm(page, "削除")).toContain('"B"');
   await expect(row(page, "B")).toHaveCount(0);
   await expect(row(page, "C")).toHaveClass(/selected/);
   await expect(editor(page).getByLabel("名前")).toHaveValue("C");

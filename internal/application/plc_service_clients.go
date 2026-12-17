@@ -586,29 +586,45 @@ func formatHex(b []byte) string {
 	return sb.String()
 }
 
-// parseHex は 16 進の文字列を読む。空白・カンマ・コロン・"0x" の前置きは無視する（"03 00 00 00 0A"、"0300 0000 0a"、"0x03,0x00" など）
+// parseHex は 16 進の文字列を読む。空白・カンマ・コロン・"0x" の前置きは無視する（"03 00 00 00 0A"、"0300 0000 0a"、"0x03,0x00" など）。
+// 読めない文字があれば、その文字と位置（先頭から何文字目か）をエラーにする（#154 U23）
 func parseHex(s string) ([]byte, error) {
-	var sb strings.Builder
-	for _, tok := range strings.FieldsFunc(s, func(r rune) bool {
+	isSep := func(r rune) bool {
 		return r == ' ' || r == ',' || r == ':' || r == '\t' || r == '\n' || r == '\r' || r == '-'
-	}) {
-		if strings.HasPrefix(tok, "0x") || strings.HasPrefix(tok, "0X") {
-			tok = tok[2:]
+	}
+	isHex := func(r rune) bool {
+		return '0' <= r && r <= '9' || 'a' <= r && r <= 'f' || 'A' <= r && r <= 'F'
+	}
+	runes := []rune(s)
+	digits := make([]byte, 0, len(runes))
+	for i := 0; i < len(runes); {
+		if isSep(runes[i]) {
+			i++
+			continue
+		}
+		j := i
+		for j < len(runes) && !isSep(runes[j]) {
+			j++
+		}
+		tok, start := runes[i:j], i
+		if len(tok) >= 2 && tok[0] == '0' && (tok[1] == 'x' || tok[1] == 'X') {
+			tok, start = tok[2:], start+2
 			if len(tok) == 1 {
-				tok = "0" + tok
+				digits = append(digits, '0')
 			}
 		}
-		sb.WriteString(tok)
+		for k, r := range tok {
+			if !isHex(r) {
+				return nil, fmt.Errorf("16 進として読めない文字「%s」があります（%d 文字目）", string(r), start+k+1)
+			}
+			digits = append(digits, byte(r))
+		}
+		i = j
 	}
-	digits := sb.String()
 	if len(digits)%2 != 0 {
-		return nil, fmt.Errorf("16 進の桁数が奇数です（2 桁で 1 バイト）")
+		return nil, fmt.Errorf("16 進の桁数が奇数です（%d 桁。2 桁で 1 バイト）", len(digits))
 	}
-	b, err := hex.DecodeString(digits)
-	if err != nil {
-		return nil, fmt.Errorf("16 進として読めない文字があります")
-	}
-	return b, nil
+	return hex.DecodeString(string(digits))
 }
 
 // BrowseClient は、接続先の機器が持つアドレス（OPC UA ならノード）のうち、parent の子を返す。

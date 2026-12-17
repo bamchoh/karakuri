@@ -104,9 +104,11 @@ func (s *PLCService) monitoringVariableValue(item *MonitoringItemDTO) Monitoring
 		return v
 	}
 	v.Status = "ok"
+	dt := s.typeAtPath(variable.DataType, item.FieldPath)
+	v.DataType = string(dt)
 	if isComposite(value) {
 		// 構造体・配列は、中身を 1 つずつの行にする
-		v.Rows = s.variableRows(s.typeAtPath(variable.DataType, item.FieldPath), value, item.FieldPath)
+		v.Rows = s.variableRows(dt, value, item.FieldPath)
 		return v
 	}
 	v.Value = value

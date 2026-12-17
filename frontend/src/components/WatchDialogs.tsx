@@ -7,6 +7,7 @@ import {
   parseVariableInput,
 } from "../utils/watch";
 import { errorText } from "../utils/messages";
+import { valueInputHint } from "../utils/valueInput";
 
 // 下の帯の「モニタリング」で使うダイアログ
 
@@ -109,6 +110,7 @@ interface WriteProps {
   // いまの値（数値・真偽・文字列）と、その表示
   current: unknown;
   currentText: string;
+  dataType?: string; // 変数の型（入れられる範囲を出す）
   onWrite: (value: unknown) => Promise<void>;
   onClose: () => void;
 }
@@ -118,9 +120,11 @@ export function VariableWriteDialog({
   label,
   current,
   currentText,
+  dataType,
   onWrite,
   onClose,
 }: WriteProps) {
+  const hint = dataType ? valueInputHint(dataType) : null;
   const [text, setText] = useState(currentText);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -182,9 +186,15 @@ export function VariableWriteDialog({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 className="dialog-input"
+                aria-describedby={hint ? "variable-write-hint" : undefined}
               />
             )}
           </div>
+          {hint && !isBool && (
+            <p id="variable-write-hint" className="dialog-hint">
+              データ型: {dataType}。{hint}
+            </p>
+          )}
           {error && <p className="watch-write-error">{error}</p>}
         </div>
         <div className="dialog-buttons">

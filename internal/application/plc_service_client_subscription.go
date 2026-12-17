@@ -80,6 +80,9 @@ func (inst *clientInstance) subscriptionDTOLocked() *ClientSubscriptionDTO {
 		State:      inst.subState,
 		Error:      inst.subError,
 		Items:      items,
+		Limits: ClientLimitsDTO{
+			MinIntervalMs: minSubscriptionIntervalMs, MaxIntervalMs: maxSubscriptionIntervalMs, MaxItems: maxSubscriptionItems,
+		},
 	}
 }
 
