@@ -8,6 +8,7 @@ import {
   parseInputValue,
   splitToWords,
   parseRegisterInput,
+  registerInputHint,
 } from "./register";
 
 describe("getWordCount", () => {
@@ -158,5 +159,30 @@ describe("parseRegisterInput（書き込みダイアログの入力。#154 MD7�
     expect(parseRegisterInput("false", "decimal", 1)).toEqual(ok(0n));
     expect(parseRegisterInput("x", "decimal", 1).ok).toBe(false);
     expect(parseRegisterInput("2", "decimal", 1).ok).toBe(false);
+  });
+});
+
+describe("registerInputHint（書き込みの前に範囲を出す。#154 U20）", () => {
+  it("10 進は符号付きと符号なしを合わせた範囲", () => {
+    expect(registerInputHint("decimal", 16)).toBe("範囲: -32768〜65535");
+    expect(registerInputHint("decimal", 32)).toBe(
+      "範囲: -2147483648〜4294967295",
+    );
+  });
+  it("ほかの形式は、その形式で符号なしの範囲", () => {
+    expect(registerInputHint("hex", 16)).toBe("範囲: 0x0〜0xFFFF");
+    expect(registerInputHint("binary", 16)).toBe(
+      "範囲: 0b0〜0b1111111111111111",
+    );
+    expect(registerInputHint("octal", 16)).toBe("範囲: 0o0〜0o177777");
+  });
+  it("ビットは入れられる文字", () => {
+    expect(registerInputHint("decimal", 1)).toBe("0・1・ON・OFF");
+  });
+  it("範囲の端は parseRegisterInput が受け付ける", () => {
+    expect(parseRegisterInput("-32768", "decimal", 16).ok).toBe(true);
+    expect(parseRegisterInput("65535", "decimal", 16).ok).toBe(true);
+    expect(parseRegisterInput("0xFFFF", "hex", 16).ok).toBe(true);
+    expect(parseRegisterInput("65536", "decimal", 16).ok).toBe(false);
   });
 });

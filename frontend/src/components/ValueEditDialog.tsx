@@ -1,4 +1,5 @@
 import {
+  cloneElement,
   forwardRef,
   useEffect,
   useImperativeHandle,
@@ -19,7 +20,7 @@ import {
   isStructType,
   parseArrayTypeFE,
 } from "./variableTypes";
-import { finalizeValue } from "../utils/valueInput";
+import { finalizeValue, valueInputHint } from "../utils/valueInput";
 import { errorText } from "../utils/messages";
 
 export interface ValueEditDialogHandle {
@@ -135,12 +136,23 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
       }
     };
 
-    // スカラー値エディタ
+    // スカラー値エディタ。入力欄に、入れられる値（範囲・書き方）をツールチップで付ける（#154 U20）
     const renderScalarEditor = (
       dataType: string,
       value: any,
       onChange: (v: any) => void,
     ) => {
+      const el = renderScalarInput(dataType, value, onChange);
+      const hint = valueInputHint(dataType);
+      return hint && dataType !== "BOOL"
+        ? cloneElement(el, { title: hint })
+        : el;
+    };
+    const renderScalarInput = (
+      dataType: string,
+      value: any,
+      onChange: (v: any) => void,
+    ): JSX.Element => {
       if (dataType === "BOOL") {
         return (
           <select
@@ -331,6 +343,9 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
     };
 
     if (!isOpen || !editingVariable) return null;
+    // 値がスカラーなら、入れられる値（範囲・書き方）を、入力欄の下に出す（#154 U20。BOOL は選ぶだけなので出さない）
+    const topType = editingRow ? editingRow.dataType : editingVariable.dataType;
+    const topHint = topType === "BOOL" ? null : valueInputHint(topType);
     return (
       <FocusTrap onConfirm={handleUpdateRow}>
         <div
@@ -367,6 +382,9 @@ export const ValueEditDialog = forwardRef<ValueEditDialogHandle, Props>(
                     )}
               </div>
             </div>
+            {topHint && (
+              <p className="dialog-hint value-edit-hint">{topHint}</p>
+            )}
           </div>
           {error && (
             <div className="error-message value-edit-error">{error}</div>

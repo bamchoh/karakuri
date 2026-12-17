@@ -37,6 +37,7 @@ import { serverStatusClass } from "./serverStatus";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { useClients } from "./useClients";
 import { errorText, serverStatusLabel } from "../utils/messages";
+import { askConfirm } from "./ConfirmDialog";
 
 // 通信画面: 左にサーバー（Karakuri が待ち受ける側）とクライアント（外部の機器へつなぐ側・マスター）の一覧、
 // 右に選んだものの設定（サーバーは ServerConfigPane、クライアントは ClientDetailPane）。
@@ -267,7 +268,15 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
         serverInstances.find((i) => i.protocolType === protocolType)
           ?.displayName ?? protocolType;
       // 設定・レジスタの値・UnitID の設定・変数のマッピング先がなくなるので、確かめる（#154 U3）
-      if (!confirm(`サーバー "${name}" を削除しますか?`)) return;
+      if (
+        !(await askConfirm({
+          title: "サーバーの削除",
+          message: `サーバー "${name}" を削除しますか?\nレジスタの値・UnitID の応答設定・このサーバーへの変数のマッピングも消えます。`,
+          confirmLabel: "削除",
+          danger: true,
+        }))
+      )
+        return;
       try {
         setError(null);
         await RemoveServer(protocolType);
@@ -340,9 +349,12 @@ export const ServerPanel = forwardRef<ServerPanelHandle, ServerPanelProps>(
       const name = clients.find((c) => c.id === id)?.name ?? id;
       // 保存したコマンド・読み取り項目・監視項目・変数のマッピングも消えるので、確かめる（#154 U3）
       if (
-        !confirm(
-          `接続先 "${name}" を削除しますか?\n保存したコマンド・ポーリング・サブスクリプションの項目と、この接続先への変数のマッピングも消えます。`,
-        )
+        !(await askConfirm({
+          title: "接続先の削除",
+          message: `接続先 "${name}" を削除しますか?\n保存したコマンド・ポーリング・サブスクリプションの項目と、この接続先への変数のマッピングも消えます。`,
+          confirmLabel: "削除",
+          danger: true,
+        }))
       )
         return;
       try {

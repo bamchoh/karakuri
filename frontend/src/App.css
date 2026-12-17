@@ -3600,3 +3600,32 @@ input.address-invalid:focus,
   color: var(--danger);
   font-size: 0.75rem;
 }
+
+/* 確かめるダイアログ（ConfirmDialog.tsx）。ほかのダイアログの上に重ねて出す */
+.dialog-overlay.confirm-overlay {
+  z-index: 1100;
+}
+
+.confirm-dialog {
+  min-width: 360px;
+  max-width: 520px;
+}
+
+.confirm-message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ダイアログの中の、保存できなかった理由（何行もあることがある） */
+.dialog .error-message {
+  margin: 0.75rem 0 0;
+  white-space: pre-wrap;
+}
+
+/* ダイアログの入力欄の下に出す、入れられる値の説明（範囲・書き方） */
+.dialog-hint {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}

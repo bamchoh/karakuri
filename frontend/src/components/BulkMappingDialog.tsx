@@ -78,6 +78,8 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
       setInitialRows(rows);
     };
     const [bulkIsSaving, setBulkIsSaving] = useState(false);
+    // 保存できなかった理由（ダイアログの中に出す。以前は alert。#154 U20）
+    const [saveError, setSaveError] = useState<string | null>(null);
     const { nodeAddresses, loadNodeAddresses } = useNodeAddresses();
 
     const areaOf = (protocolType: string, areaId: string) =>
@@ -179,6 +181,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
           variables.map((v) => v.id),
         );
       }
+      setSaveError(null);
       setIsOpen(true);
     };
 
@@ -312,7 +315,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
             nodeAddresses[bulkProtocol]?.[row.variableId]?.error,
         );
         if (blocked.length > 0) {
-          alert(
+          setSaveError(
             "公開できない変数があります:\n" +
               blocked
                 .map(
@@ -324,6 +327,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
           return;
         }
       }
+      setSaveError(null);
       setBulkIsSaving(true);
       try {
         const isNP = isNodePublishingProtocol(bulkProtocol);
@@ -373,7 +377,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
         await onChanged();
         setIsOpen(false);
       } catch (e) {
-        alert("一括マッピングの保存に失敗しました: " + errorText(e));
+        setSaveError("一括マッピングを保存できませんでした: " + errorText(e));
       } finally {
         setBulkIsSaving(false);
       }
@@ -627,6 +631,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
               件あります（保存できません。入力欄にマウスを乗せると、範囲が出ます）
             </div>
           )}
+          {saveError && <div className="error-message">{saveError}</div>}
           <div className="dialog-buttons">
             <button
               onClick={() => setIsOpen(false)}

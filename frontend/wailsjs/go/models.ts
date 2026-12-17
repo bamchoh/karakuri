@@ -878,6 +878,7 @@ export namespace application {
 	    depth: number;
 	    text: string;
 	    value?: any;
+	    dataType?: string;
 	    composite?: boolean;
 	    more?: boolean;
 	
@@ -892,6 +893,7 @@ export namespace application {
 	        this.depth = source["depth"];
 	        this.text = source["text"];
 	        this.value = source["value"];
+	        this.dataType = source["dataType"];
 	        this.composite = source["composite"];
 	        this.more = source["more"];
 	    }
@@ -903,6 +905,7 @@ export namespace application {
 	    text: string;
 	    rows?: MonitoringValueRowDTO[];
 	    value?: any;
+	    dataType?: string;
 	    status: string;
 	    error?: string;
 	
@@ -918,6 +921,7 @@ export namespace application {
 	        this.text = source["text"];
 	        this.rows = this.convertValues(source["rows"], MonitoringValueRowDTO);
 	        this.value = source["value"];
+	        this.dataType = source["dataType"];
 	        this.status = source["status"];
 	        this.error = source["error"];
 	    }

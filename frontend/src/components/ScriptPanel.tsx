@@ -17,6 +17,7 @@ import { application } from "../../wailsjs/go/models";
 import { Square, Play, SquarePlus } from "lucide-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { errorText, formatClock } from "../utils/messages";
+import { askConfirm } from "./ConfirmDialog";
 
 const DEFAULT_CODE = `// vars で変数を読み書きできます
 //
@@ -346,8 +347,17 @@ export function ScriptPanel({
     RunScriptOnce(code).catch(() => {});
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("このスクリプトを削除しますか？")) return;
+  const handleDelete = async (id: string) => {
+    const name = scripts.find((s) => s.id === id)?.name ?? id;
+    if (
+      !(await askConfirm({
+        title: "スクリプトの削除",
+        message: `スクリプト "${name}" を削除しますか?`,
+        confirmLabel: "削除",
+        danger: true,
+      }))
+    )
+      return;
     // 削除したあとは、同じ位置（なければ 1 つ前）のスクリプトを選ぶ
     const index = scripts.findIndex((s) => s.id === id);
     const rest = scripts.filter((s) => s.id !== id);

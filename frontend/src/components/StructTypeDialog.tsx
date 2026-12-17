@@ -29,6 +29,7 @@ import {
   validateStructForm,
 } from "../utils/structForm";
 import { errorText } from "../utils/messages";
+import { askConfirm } from "./ConfirmDialog";
 
 export interface StructTypeDialogHandle {
   open: () => void;
@@ -251,7 +252,16 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
 
     const handleDelete = async () => {
       const name = draft.editing;
-      if (!name || !confirm(`構造体型 "${name}" を削除しますか?`)) return;
+      if (
+        !name ||
+        !(await askConfirm({
+          title: "構造体型の削除",
+          message: `構造体型 "${name}" を削除しますか?`,
+          confirmLabel: "削除",
+          danger: true,
+        }))
+      )
+        return;
       try {
         await DeleteStructType(name);
         await onChanged();

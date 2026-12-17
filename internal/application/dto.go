@@ -192,6 +192,8 @@ type MonitoringValueRowDTO struct {
 	Text  string `json:"text"`  // 表示する値（Composite なら空）
 	// 変数の値そのもの（数値・真偽・文字列なら、画面から書ける）
 	Value interface{} `json:"value,omitempty"`
+	// 変数の行の型（"INT"、"STRING[8]"）。画面の書き込みダイアログが、入れられる範囲を出すのに使う。接続先の値では空
+	DataType string `json:"dataType,omitempty"`
 	// この行は構造体か配列で、中身が下の行に続く
 	Composite bool `json:"composite,omitempty"`
 	// 上限を超えて出さなかった行があることを知らせる行（Label に「あと N 行」）
@@ -216,6 +218,8 @@ type MonitoringValueDTO struct {
 	Rows []MonitoringValueRowDTO `json:"rows,omitempty"`
 	// 変数の値そのもの（LINT / ULINT は文字列）。数値・真偽・文字列なら、画面から書ける
 	Value interface{} `json:"value,omitempty"`
+	// 変数の項目の型（フィールド・要素を指すなら、その型）。接続先の値では空
+	DataType string `json:"dataType,omitempty"`
 	// "ok" / "stale"（値は最後に届いたもの。監視・ポーリングが止まっている・失敗している）/ "error"（指しているものがない）
 	Status string `json:"status"`
 	Error  string `json:"error,omitempty"`

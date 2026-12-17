@@ -88,15 +88,11 @@ test("NodeID が重なる変数名は、理由を表示して保存を止める"
   await expect(error).toContainText("OPC UA で公開できません");
   await shot(page, "nodeid-error");
 
-  // 保存するとアラートを出して、ダイアログは閉じない
-  const alertText = new Promise<string>((resolve) =>
-    page.once("dialog", async (d) => {
-      resolve(d.message());
-      await d.accept();
-    }),
-  );
+  // 保存すると、理由をダイアログの中に出して、閉じない（以前は alert。#154 U20）
   await dialog.getByRole("button", { name: "保存" }).click();
-  expect(await alertText).toContain("OPC UA で公開できません");
+  await expect(dialog.locator(".error-message")).toContainText(
+    "OPC UA で公開できません",
+  );
   await expect(dialog).toBeVisible();
 
   // バックエンドにも保存されていない
@@ -129,14 +125,8 @@ test("一括マッピング編集でも NodeID と理由を表示し、保存を
   );
   await shot(page, "bulk-nodeid");
 
-  const alertText = new Promise<string>((resolve) =>
-    page.once("dialog", async (d) => {
-      resolve(d.message());
-      await d.accept();
-    }),
-  );
   await dialog.getByRole("button", { name: "保存" }).click();
-  expect(await alertText).toContain("Bad.Name");
+  await expect(dialog.locator(".error-message")).toContainText("Bad.Name");
   await expect(dialog).toBeVisible();
 
   // 1 件でも公開できない変数があれば、他の変数も保存しない

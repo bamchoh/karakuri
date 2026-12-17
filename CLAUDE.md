@@ -81,7 +81,7 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー。書く前に出す、型に入れられる値 `valueInputHint()`）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）、`theme.test.ts`（`App.css` の文字の色が変数を使い、どの面の上でもコントラストが 4.5:1 以上。#154 U21）
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - テストのファイルも `npm run build` の型検査の対象
@@ -350,6 +350,7 @@ frontend/src/
 │   ├── AddServerDialog.tsx     # サーバー追加ダイアログ
 │   ├── AddClientDialog.tsx     # 接続先（クライアント）追加ダイアログ（プロトコルと名前）
 │   ├── UnsavedChangesDialog.tsx # 保存していない変更の確認ダイアログ（サーバーの切り替え・起動・画面の移動で共通）
+│   ├── ConfirmDialog.tsx       # 確かめるダイアログ（`askConfirm()`: 削除の前。`showMessage()`: 出す場所のない失敗を知らせる）。`App.tsx` の `ConfirmHost` が出す
 │   ├── serverStatus.ts         # サーバーの状態に対応する CSS クラス
 │   ├── RegisterListView.tsx    # レジスタの一覧表示（サーバーの「レジスタ」のタブ。操作欄・10 列の表・キーボード操作）
 │   ├── registerList.ts         # 一覧表示の純粋関数（行の組み立て・選択の移動・値の書式）
@@ -405,7 +406,9 @@ frontend/src/
 - **上のヘッダーはない**（issue #108）。アプリの名前とバージョンは、ウィンドウのタイトルバーに出す（`App.tsx` が `WindowSetTitle()` と `document.title` に入れる。文字は `utils/windowTitle.ts` の `windowTitle()`）
   - プロジェクトを開いた・保存したあとは「ファイル名 - Karakuri v0.0.43」。`ExportProject()` / `ImportProject()` が、選んだファイルのパスを返す（やめたときは空）
   - **保存していない変更の確認**: 起動した・開いた・保存したときのプロジェクトの中身（`PLCService.ProjectFingerprint()`。変数の値と並び順は数えない）を `app.go` が覚えておき、違っていれば、別のプロジェクトを開く前（`ImportProject()`）とウィンドウを閉じる前（`OnBeforeClose`）に、ネイティブのダイアログで確かめる（#154 U5）。開く・保存に失敗したら、画面に出す
-  - サーバー・接続先・保存したコマンドの削除は、確かめてから消す（`confirm()`。#154 U3）。スクリプトの編集欄に保存していない変更があれば、一覧に `*` を付け、ほかのスクリプトを選ぶ・追加する前に確かめる（#154 U4）
+  - サーバー・接続先・保存したコマンド・変数・スクリプト・構造体型の削除は、確かめてから消す（#154 U3）。確かめるのは、アプリのダイアログ `askConfirm()`（`ConfirmDialog.tsx`。ボタンは「キャンセル」と「削除」、開いたときのフォーカスは「キャンセル」、Esc はキャンセルで下のダイアログは閉じない）。ネイティブの `confirm()` / `alert()` は使わない（「OK / キャンセル」では何をするのかわからない。#154 U20）。失敗はダイアログの中・一覧の上に出し、出す場所のないもの（プロジェクトを開く・保存）は `showMessage()`。e2e は `answerConfirm(page, "削除")`
+    - 保存していない変更を捨てるかの確認（スクリプト・構造体型管理）は、まだネイティブの `confirm()`
+  - スクリプトの編集欄に保存していない変更があれば、一覧に `*` を付け、ほかのスクリプトを選ぶ・追加する前に確かめる（#154 U4）
   - プロジェクトを開く・保存は左の帯（`Sidebar`）の下端、HTTP API の URL は下の帯の右端（`AppLogPanel` の `status`）
 - **ページ（通信・変数・スクリプト）は、ほかのページを見ている間も作り直さず、隠すだけ**（`App.tsx` の `Page`。`.app-page-hidden`）。選んでいたサーバー・タブ・レジスタの表示・入力中の内容が、戻ったときに残る
   - 隠れている間は、周期的な読み直しを止める。タイマーを足すときは `usePageActive()`（`components/usePageActive.ts`）が true の間だけ動かす
@@ -417,6 +420,7 @@ frontend/src/
   - レジスタの値は画面がメモリを読んで作り、ほかの値は `GetMonitoringValues()`（`plc_service_monitoring_values.go`）が作る。200ms ごとに読み直す（欄を開いている間だけ）
   - 接続先の項目は、接続先の ID と項目の要約（`summary`）で指す（項目の ID は、プロジェクトを読み込むと変わるため）。監視・ポーリングが止まっている・失敗している間は、最後の値を薄く出して理由を添える（`status: "stale"`）
   - **中身がいくつもある値は、まるごと 1 行にせず、1 つずつの行にする**（`MonitoringValueDTO.rows`。作るのは `plc_service_monitoring_rows.go`）: 構造体はフィールドを定義の順に、配列は要素を宣言どおりの添字で（`ARRAY[1..3]` なら `[1]` から。多次元は次元ごとに 1 段）、値をいくつも返す接続先の項目（配列のノード・何個かの読み取り）は値ごとに。画面は、項目の行の下に字下げして並べる
+    - 変数の項目と行には型（`dataType`）が付く。書き込みダイアログが、入れられる範囲を入力欄の下に出す（#154 U20。レジスタの書き込みダイアログは `registerInputHint()`、値の編集ダイアログも同じ）
     - 構造体・配列の行（`composite`）と項目は、畳める（畳んだ行は、欄を閉じても覚えている。アプリを閉じると忘れる）。隠す行を決めるのは `utils/watch.ts` の `visibleRows()`
     - 1 つの項目から作る行は 200 行まで（超えた分は「…あと N 行」）
   - 値を押すと書ける: レジスタは `RegisterWriteDialog`、変数は数値・真偽・文字列（`VariableWriteDialog`。入力の読み方は `utils/watch.ts` の `parseVariableInput()`）。構造体のフィールド・配列の要素は、その行を押して書く（行の `path` が、変数の先頭からのパス）。接続先の値は書けない

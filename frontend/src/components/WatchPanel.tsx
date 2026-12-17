@@ -588,6 +588,7 @@ export function WatchPanel() {
           )}
           current={writingChild.child.value}
           currentText={writingChild.child.text}
+          dataType={writingChild.child.dataType}
           onWrite={(value) =>
             writeVariableField(writingChild.row, writingChild.child, value)
           }
@@ -599,6 +600,7 @@ export function WatchPanel() {
           label={writing.label}
           current={writing.value?.value}
           currentText={writing.text}
+          dataType={writing.value?.dataType}
           onWrite={(value) => writeVariable(writing, value)}
           onClose={() => setWriting(null)}
         />

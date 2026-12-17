@@ -10,6 +10,7 @@ import {
   parseBigIntInput,
   parseInputValue,
   parseRegisterInput,
+  registerInputHint,
   splitToWords,
 } from "../utils/register";
 import type { BitWidth, DisplayFormat, Endianness } from "../types/register";
@@ -199,8 +200,14 @@ export function RegisterWriteDialog({
                 }}
                 className="dialog-input"
                 placeholder={isBit ? "0, 1, ON, OFF" : ""}
+                aria-describedby="register-write-hint"
               />
             </div>
+          )}
+          {!useBitButtons && (
+            <p id="register-write-hint" className="dialog-hint">
+              {registerInputHint(inputFormat, isBit ? 1 : bitWidth)}
+            </p>
           )}
         </div>
 

@@ -5,6 +5,7 @@ import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { application } from "../../wailsjs/go/models";
 import { WatchPanel } from "./WatchPanel";
 import { errorText, formatClock } from "../utils/messages";
+import { showMessage } from "./ConfirmDialog";
 
 // 画面に持っておくログの件数（Go 側が持つ件数と同じ）
 const MAX_LOGS = 1000;
@@ -152,7 +153,7 @@ export function AppLogPanel({ onNavigate, status }: Props) {
       setUnseen({ warn: 0, error: 0 });
     } catch (e) {
       // 以前は console にしか出なかった（#154 MD7）
-      alert("ログを消せませんでした: " + errorText(e));
+      showMessage("ログを消せませんでした", errorText(e));
     }
   };
 

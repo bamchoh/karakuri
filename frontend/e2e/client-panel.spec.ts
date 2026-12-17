@@ -10,7 +10,7 @@ import {
   escapeRegExp,
   MODBUS_PORT,
   openClient,
-  nextDialogMessage,
+  answerConfirm,
   addClientFromDialog,
   selectClientTab,
   dialogByTitle,
@@ -412,13 +412,12 @@ test("接続先の削除は確かめてから消す", async ({ page }) => {
   await openClient(page, "消す接続先");
   const removeButton = page.getByRole("button", { name: "消す接続先 を削除" });
 
-  page.once("dialog", (d) => d.dismiss());
   await removeButton.click();
+  await answerConfirm(page, "キャンセル");
   await expect(page.locator(".client-tab-item")).toHaveCount(1);
 
-  const message = nextDialogMessage(page);
   await removeButton.click();
-  expect(await message).toContain("消す接続先");
+  expect(await answerConfirm(page, "削除")).toContain("消す接続先");
   await expect(page.locator(".client-tab-item")).toHaveCount(0);
   expect(c.id).toBeTruthy();
 });

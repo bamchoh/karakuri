@@ -3,6 +3,7 @@ import { RemoveClientSavedCommand } from "../../wailsjs/go/main/App";
 import { application } from "../../wailsjs/go/models";
 import { Pencil, Send, SquarePlus, Trash2 } from "lucide-react";
 import { errorText } from "../utils/messages";
+import { askConfirm } from "./ConfirmDialog";
 
 interface ClientSavedCommandsProps {
   clientId: string;
@@ -28,7 +29,15 @@ export function ClientSavedCommands({
   const [error, setError] = useState<string | null>(null);
 
   const handleRemove = async (c: application.ClientSavedCommandDTO) => {
-    if (!confirm(`保存したコマンド "${c.name}" を削除しますか?`)) return;
+    if (
+      !(await askConfirm({
+        title: "保存したコマンドの削除",
+        message: `保存したコマンド "${c.name}" を削除しますか?`,
+        confirmLabel: "削除",
+        danger: true,
+      }))
+    )
+      return;
     try {
       setError(null);
       await RemoveClientSavedCommand(clientId, c.id);
