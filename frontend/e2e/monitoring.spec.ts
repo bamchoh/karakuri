@@ -10,6 +10,9 @@ import {
   resetApp,
   shot,
   writeWord,
+  waitDialogReady,
+  observeFor,
+  waitForAnimations,
 } from "./helpers";
 
 // レジスタ画面の「モニタリング」の動きを確認する。
@@ -121,7 +124,7 @@ test.describe("モニタリング", () => {
     await field(dialog, "ワードの並び:").selectOption("little");
     await field(dialog, "表示形式:").selectOption({ label: "16進数" });
     // Enter でも追加できる
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     await field(dialog, "個数:").press("Enter");
     await expect(dialog).toBeHidden();
     await expect(rows(page)).toHaveCount(5);
@@ -157,9 +160,9 @@ test.describe("モニタリング", () => {
 
     // 自動更新を止めると、値が変わっても表示は変わらない
     await controls(page).getByLabel("自動更新").uncheck();
-    await page.waitForTimeout(300);
     await writeWord(page, 0, 456);
-    await page.waitForTimeout(500);
+    // 自動更新なら 100ms ごとに読み直す。その何回分かの間、変わらないこと
+    await observeFor(page, 500);
     await expect(value(row)).toHaveText("123");
     await controls(page).getByRole("button", { name: "更新" }).click();
     await expect(value(row)).toHaveText("456");
@@ -235,7 +238,7 @@ test.describe("モニタリング", () => {
 
     // Enter で書き込める。キャンセルと Esc（入力欄で押す）では書き込まない
     await value(rows(page).first()).click();
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     await input.fill("300");
     await input.press("Enter");
     await expect(dialog).toBeHidden();
@@ -282,7 +285,7 @@ test.describe("モニタリング", () => {
     await expect(input).toBeFocused();
 
     // そのまま打つと、元の値を置き換える
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     await page.keyboard.type("56");
     await expect(input).toHaveValue("56");
     await page.keyboard.press("Enter");
@@ -358,7 +361,7 @@ test.describe("モニタリング", () => {
       .toEqual([1, 2, 0]);
 
     // 削除（ドロップのアニメーションが終わってから押す）
-    await page.waitForTimeout(500);
+    await waitForAnimations(page);
     await rows(page).nth(1).getByRole("button", { name: "削除" }).click();
     await expect(rows(page)).toHaveCount(2);
     expect(await addresses()).toEqual(["2", "1"]);
@@ -415,8 +418,8 @@ test.describe("モニタリング", () => {
     ]);
     expect(await order()).toHaveLength(5);
 
-    // RTU の側から見ても、並びは変わっていない
-    await page.waitForTimeout(500);
+    // RTU の側から見ても、並びは変わっていない（ドロップのアニメーションが終わってから移る）
+    await waitForAnimations(page);
     await openRegisters(page, "モニタリング", "Modbus RTU");
     await expect(rows(page)).toHaveCount(2);
     expect(await addresses()).toEqual(["5", "6"]);

@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
-import { api, openApp, resetApp, shot } from "./helpers";
+import { api, openApp, resetApp, shot, getVariable } from "./helpers";
 
 // スクリプト画面の動きを確認する。
 // スクリプトの結果とエラーは、コンソール（画面下）に出る。
@@ -133,7 +133,14 @@ test("1 回実行は、入力中のコードを保存せずに実行し、結果
 test("周期実行のエラーはコンソールに出る。同じエラーが続く間は 1 回だけ", async ({
   page,
 }) => {
-  await createScript(page, "失敗", 'throw new Error("毎回失敗")', 20);
+  // 回った数を Runs に数える（決め打ちの時間ではなく、回った数で「続けて失敗しても 1 件」を確かめる。#154 MD16）
+  await api(page, "CreateVariable", "Runs", "DINT", 0);
+  await createScript(
+    page,
+    "失敗",
+    'vars.Runs = vars.Runs + 1; throw new Error("毎回失敗")',
+    20,
+  );
   await expect(row(page, "失敗")).toBeVisible();
 
   await toggle(page, "失敗", "開始");
@@ -146,7 +153,9 @@ test("周期実行のエラーはコンソールに出る。同じエラーが�
   await expect(errorEntries(page)).toContainText("毎回失敗");
 
   // 20ms 周期で何十回も失敗しているが、出るのは 1 件だけ。実行は続いている
-  await page.waitForTimeout(600);
+  const runs = async () => (await getVariable(page, "Runs")).value as number;
+  const failedFrom = await runs();
+  await expect.poll(runs).toBeGreaterThanOrEqual(failedFrom + 20);
   await expect(errorEntries(page)).toHaveCount(1);
   expect((await getScripts(page))[0].isRunning).toBe(true);
   await shot(page, "script-03-runtime-error");

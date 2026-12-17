@@ -9,6 +9,7 @@ import {
   resetApp,
   shot,
   writeWord,
+  waitDialogReady,
 } from "./helpers";
 
 // レジスタ画面の「一覧表示」の動きを確認する。
@@ -104,7 +105,7 @@ test.describe("レジスタの一覧表示", () => {
     // Enter でも書き込める
     await cells(page).nth(3).click();
     await expect(dialog).toBeVisible();
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     await input.fill("77");
     await input.press("Enter");
     await expect(dialog).toBeHidden();
@@ -141,7 +142,7 @@ test.describe("レジスタの一覧表示", () => {
     await expect(input).toBeFocused();
 
     // そのまま打つと、元の値を置き換える
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     await page.keyboard.type("56");
     await expect(input).toHaveValue("56");
     await page.keyboard.press("Enter");
@@ -472,7 +473,7 @@ test.describe("レジスタの一覧表示", () => {
     expect(await selectedIndex()).toBe(2);
 
     // 書き込んで閉じると一覧にフォーカスが戻り、続けてキーで操作できる
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     const input = dialog.locator("input.dialog-input");
     await input.fill("5");
     await input.press("Enter");

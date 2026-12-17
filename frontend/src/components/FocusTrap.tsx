@@ -9,6 +9,9 @@ const FOCUSABLE_SELECTORS = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(", ");
 
+// 開いた直後の Enter を「ダイアログを開いた Enter」として無視する時間（ms）
+const ENTER_GUARD_MS = 100;
+
 interface FocusTrapProps {
   children: React.ReactNode;
   className?: string;
@@ -57,6 +60,11 @@ export function FocusTrap({ children, className, onConfirm }: FocusTrapProps) {
   useEffect(() => {
     // マウント時刻を記録。ダイアログを開いた Enter キーイベント（timeStamp がこれ以前）を無視するため
     const mountedAt = performance.now();
+    // Enter を受け付けるようになったら、印を付ける（画面のテストが、決め打ちの時間ではなくこれを待つ。#154 MD16）
+    const ready = window.setTimeout(
+      () => ref.current?.setAttribute("data-enter-ready", "true"),
+      ENTER_GUARD_MS,
+    );
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const container = ref.current;
@@ -90,7 +98,7 @@ export function FocusTrap({ children, className, onConfirm }: FocusTrapProps) {
       // Enter で確定
       if (e.key === "Enter" && onConfirmRef.current) {
         // マウント前後 100ms 以内のイベントは「ダイアログを開いた Enter」として無視
-        if (e.timeStamp < mountedAt + 100) return;
+        if (e.timeStamp < mountedAt + ENTER_GUARD_MS) return;
         const tag = (document.activeElement as HTMLElement)?.tagName;
         // ボタン（Enter = click）・textarea（Enter = 改行）は除外
         if (tag === "BUTTON" || tag === "TEXTAREA") return;
@@ -100,7 +108,10 @@ export function FocusTrap({ children, className, onConfirm }: FocusTrapProps) {
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.clearTimeout(ready);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   return (

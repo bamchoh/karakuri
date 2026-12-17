@@ -10,6 +10,7 @@ import {
   selectServerTab,
   resetApp,
   shot,
+  waitDialogReady,
 } from "./helpers";
 
 // サーバー画面（サーバーの追加・設定・起動と停止・削除）の動きを確認する。
@@ -128,7 +129,7 @@ test.describe("サーバーの追加と削除", () => {
       protocols.map((p) => p.displayName).filter((n) => n !== "Modbus TCP"),
     );
     // Enter でも追加できる（先頭のプロトコルが選ばれている）
-    await page.waitForTimeout(150);
+    await waitDialogReady(page);
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
     await expect(page.locator(".server-tab-item")).toHaveCount(2);

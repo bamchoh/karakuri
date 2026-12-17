@@ -12,6 +12,7 @@ import {
   resetApp,
   shot,
   variableRow,
+  waitDialogReady,
 } from "./helpers";
 
 // 変数画面の各ダイアログの動き。ダイアログを別コンポーネントに分ける前後で変わらないことを確かめる。
@@ -26,9 +27,9 @@ const MOTOR_TYPE = {
 };
 
 // ダイアログは、開いてから 100ms 以内の Enter を「ダイアログを開いた Enter」とみなして無視する。
-// 人の操作ではそれより後になるので、Enter で確定するテストでは開いたあとに少し待つ
+// 人の操作ではそれより後になるので、Enter で確定するテストでは、受け付けるようになるまで待つ
 async function waitAfterOpen(page: Page) {
-  await page.waitForTimeout(150);
+  await waitDialogReady(page);
 }
 
 async function openContextMenu(page: Page, name: string) {

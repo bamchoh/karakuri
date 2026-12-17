@@ -255,3 +255,26 @@ export function nextDialogMessage(page: Page): Promise<string> {
     }),
   );
 }
+
+// waitDialogReady は、いちばん上のダイアログが Enter を受け付けるようになるまで待つ。
+// ダイアログ（FocusTrap）は、開いてから 100ms の Enter を「ダイアログを開いた Enter」として無視し、
+// 受け付けるようになると data-enter-ready を付ける（以前は、テストが 150ms 決め打ちで待っていた。#154 MD16）
+export async function waitDialogReady(page: Page) {
+  await expect(page.locator(".dialog-overlay").last()).toHaveAttribute(
+    "data-enter-ready",
+    "true",
+  );
+}
+
+// waitForAnimations は、動いているアニメーション・CSS のトランジション（ドラッグのあとに戻る動き・ホバーの色）が終わるまで待つ
+export async function waitForAnimations(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+}
+
+// observeFor は、「起きないこと」（止めたあとに値が変わらない・同じエラーが増えない）を確かめるために、しばらく様子を見る。
+// 起きないことは、時間をおかないと確かめられない。状態が変わるのを待つときには使わない（そのときは expect で待つ）
+export async function observeFor(page: Page, ms: number) {
+  await page.waitForTimeout(ms);
+}

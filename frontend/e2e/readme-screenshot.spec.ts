@@ -7,6 +7,7 @@ import {
   openRegisters,
   resetApp,
   selectClientTab,
+  waitForAnimations,
 } from "./helpers";
 
 // README に載せるスクリーンショット（docs/screenshot.png）を撮り直す。
@@ -110,7 +111,7 @@ test("README のスクリーンショットを撮る", async ({ page }) => {
   await expect(page.locator(".app-log-entry")).not.toHaveCount(0);
   // 選択の枠やホバーの色が写らないよう、マウスを何もないところに置く
   await page.mouse.move(700, 620);
-  await page.waitForTimeout(400);
+  await waitForAnimations(page);
 
   await page.screenshot({ path: OUTPUT });
 

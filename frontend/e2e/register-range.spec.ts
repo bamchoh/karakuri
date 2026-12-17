@@ -11,6 +11,7 @@ import {
   resetApp,
   shot,
   variableRow,
+  waitDialogReady,
 } from "./helpers";
 
 // レジスタのアドレスの範囲を画面に出し、範囲外の入力を止めることを確認する。
@@ -128,7 +129,7 @@ test("モニタリングの追加: 範囲を出し、最後の項目まで収ま
   await expect(hint).toContainText("末尾が範囲を超えます");
   await expect(add).toBeDisabled();
   // Enter でも追加されない
-  await page.waitForTimeout(150);
+  await waitDialogReady(page);
   await row(dialog, "個数").press("Enter");
   await expect(dialog).toBeVisible();
   expect(await api<unknown[]>(page, "GetMonitoringItems")).toHaveLength(0);
