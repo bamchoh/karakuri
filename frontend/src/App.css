@@ -13,7 +13,7 @@
   --border-subtle: #22262d; /* 表の行の区切り */
 
   --text-main: #e4e7eb;
-  --text-muted: #8b929c;
+  --text-muted: #9ca3af; /* どの面の上でも 4.5:1 以上（#154 U21） */
 
   /* 強調（選んでいるもの・フォーカス・押せる値・主なボタン）。状態には使わない */
   --accent: #4c9aff;
@@ -24,6 +24,10 @@
   --success: #3fb950;
   --danger: #ef4444;
   --warning: #f59e0b;
+  --text-code: #d4d4d4; /* ログ・コンソールの本文 */
+  --danger-text: #f87171; /* エラーの文字（--danger は枠と塗り） */
+  --warning-text: #fbbf24; /* 警告の文字 */
+  --success-text: #86efac; /* 成功の文字 */
 }
 
 * {
@@ -137,7 +141,7 @@
 }
 
 .httpapi-error {
-  color: #f87171;
+  color: var(--danger-text);
   font-size: 0.7rem;
   white-space: nowrap;
 }
@@ -239,11 +243,11 @@
 }
 
 .app-log-last.warn {
-  color: #fbbf24;
+  color: var(--warning-text);
 }
 
 .app-log-last.error {
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .app-log-clear {
@@ -279,7 +283,7 @@
 }
 
 .app-log-time {
-  color: #555;
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
@@ -307,22 +311,22 @@
 }
 
 .app-log-link:hover {
-  color: #86efac;
+  color: var(--success-text);
   text-decoration-style: solid;
 }
 
 .app-log-message {
-  color: #d4d4d4;
+  color: var(--text-code);
 }
 
 .app-log-entry.warn .app-log-level,
 .app-log-entry.warn .app-log-message {
-  color: #fbbf24;
+  color: var(--warning-text);
 }
 
 .app-log-entry.error .app-log-level,
 .app-log-entry.error .app-log-message {
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 /* Panel */
@@ -382,7 +386,7 @@
   display: block;
   margin-bottom: 0.25rem;
   font-size: 0.875rem;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .form-group input,
@@ -459,7 +463,7 @@ button:disabled {
 
 .btn-danger {
   background: transparent;
-  color: #f87171;
+  color: var(--danger-text);
   border: 1px solid rgba(248, 113, 113, 0.4);
 }
 
@@ -490,7 +494,7 @@ button:disabled {
   background: rgba(220, 38, 38, 0.2);
   border: 1px solid #dc2626;
   border-radius: 4px;
-  color: #fca5a5;
+  color: var(--danger-text);
   font-size: 0.875rem;
 }
 
@@ -697,7 +701,7 @@ button:disabled {
 
 .dialog-row label {
   min-width: 100px;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 0.875rem;
   flex-shrink: 0;
 }
@@ -776,7 +780,7 @@ button:disabled {
 }
 
 .warning-text {
-  color: #fbbf24;
+  color: var(--warning-text);
   background: rgba(251, 191, 36, 0.1);
   padding: 0.75rem;
   border-radius: 4px;
@@ -791,7 +795,7 @@ button:disabled {
 
 .dialog-section-title {
   margin: 0 0 0.5rem 0;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 0.9rem;
   font-weight: 500;
 }
@@ -808,12 +812,12 @@ button:disabled {
 }
 
 .dialog-content label {
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 0.875rem;
 }
 
 .dialog-description {
-  color: #999;
+  color: var(--text-muted);
   font-size: 0.875rem;
   margin: 0 0 0.625rem 0;
   line-height: 1.4;
@@ -821,12 +825,12 @@ button:disabled {
 
 /* 公開できない変数の理由（プラグインが返すエラー） */
 .node-address-error {
-  color: #ef4444;
+  color: var(--danger-text);
   font-size: 0.8rem;
 }
 
 .mapping-conflict-warning {
-  color: #f59e0b;
+  color: var(--warning-text);
   font-size: 0.8rem;
   margin-top: 0.25rem;
   padding: 0.25rem 0.5rem;
@@ -836,7 +840,7 @@ button:disabled {
 }
 
 .mapping-conflict-icon {
-  color: #f59e0b;
+  color: var(--warning-text);
   margin-right: 0.3em;
   cursor: help;
 }
@@ -878,7 +882,7 @@ button:disabled {
 }
 
 .console-empty {
-  color: #555;
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -891,7 +895,7 @@ button:disabled {
 }
 
 .console-time {
-  color: #555;
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
@@ -901,15 +905,15 @@ button:disabled {
 }
 
 .console-message {
-  color: #d4d4d4;
+  color: var(--text-code);
 }
 
 .console-entry.warn .console-message {
-  color: #fbbf24;
+  color: var(--warning-text);
 }
 
 .console-entry.error .console-message {
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .register-navigation {
@@ -933,7 +937,7 @@ button:disabled {
 
 .empty-message {
   text-align: center;
-  color: #6b7280;
+  color: var(--text-muted);
   padding: 2rem;
 }
 
@@ -963,7 +967,7 @@ button:disabled {
 
 .script-interval {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: var(--text-muted);
   background: var(--bg-input);
   padding: 0.125rem 0.5rem;
   border-radius: 2px;
@@ -982,7 +986,7 @@ button:disabled {
 
 .script-status.stopped {
   background: rgba(107, 114, 128, 0.2);
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .script-actions {
@@ -1028,7 +1032,7 @@ button:disabled {
 .config-section .help-text {
   grid-column: 1 / -1;
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: var(--text-muted);
   margin: 0;
 }
 
@@ -1199,7 +1203,7 @@ button:disabled {
 
 .btn-small.btn-danger {
   background: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
+  color: var(--danger-text);
 }
 
 .btn-small.btn-danger:hover {
@@ -1220,7 +1224,7 @@ button:disabled {
 
 .drag-handle {
   font-size: 1rem;
-  color: #6b7280;
+  color: var(--text-muted);
   transition: color 0.2s;
 }
 
@@ -1267,7 +1271,7 @@ button:disabled {
   margin: 1rem;
   padding: 1rem;
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-muted);
   background: var(--bg-panel);
   border-radius: 4px;
   border: 1px solid var(--border);
@@ -1381,7 +1385,7 @@ button:disabled {
 
 .server-tab-variant {
   font-size: 0.7rem;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 /* 右ペインの枠。スクロールするのは中身（設定の一覧・タブの中身）だけで、見出し・タブ・保存の欄は動かない */
@@ -1478,7 +1482,7 @@ button:disabled {
 
 .server-instance-variant {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: var(--text-muted);
   background: var(--bg-input);
   padding: 0.125rem 0.5rem;
   border-radius: 3px;
@@ -1534,7 +1538,7 @@ button:disabled {
 
 .vscode-setting-description {
   font-size: 0.8rem;
-  color: #9ca3af;
+  color: var(--text-muted);
   margin-bottom: 0.5rem;
   line-height: 1.4;
 }
@@ -1684,7 +1688,7 @@ button:disabled {
 .variable-table .var-nodeid {
   font-family: "Consolas", "Monaco", monospace;
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 /* コンテキストメニュー */
@@ -1711,7 +1715,7 @@ button:disabled {
   padding: 6px 16px;
   background: none;
   border: none;
-  color: #e0e0e0;
+  color: var(--text-main);
   font-size: 0.875rem;
   text-align: left;
   cursor: pointer;
@@ -1722,7 +1726,7 @@ button:disabled {
 }
 
 .context-menu button.context-menu-danger {
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .context-menu button.context-menu-danger:hover {
@@ -1774,7 +1778,7 @@ button:disabled {
 .toolbar-icon-button {
   background: none;
   border: none;
-  color: #9ca3af;
+  color: var(--text-muted);
 
   width: 48px;
   height: 48px;
@@ -1829,7 +1833,7 @@ button:disabled {
 .server-run-icon-button {
   background: none;
   border: none;
-  color: #9ca3af;
+  color: var(--text-muted);
 
   width: 48px;
   height: 48px;
@@ -1961,12 +1965,12 @@ button:disabled {
 
 .dialog-note {
   font-size: 0.85em;
-  color: #aaa;
+  color: var(--text-muted);
   margin: 8px 0 0;
 }
 
 .empty-note {
-  color: #888;
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -2008,7 +2012,7 @@ button:disabled {
 /* ----- レジスタ画面 ----- */
 .monitoring-table td.monitoring-protocol {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .bit-buttons .bit-on-button {
@@ -2057,13 +2061,13 @@ button:disabled {
 }
 
 .var-value-summary {
-  color: #888;
+  color: var(--text-muted);
   font-size: 0.85em;
 }
 
 .var-mapping-none {
   font-size: 0.85em;
-  color: #aaa;
+  color: var(--text-muted);
 }
 
 /* ----- 値の編集ダイアログ ----- */
@@ -2084,7 +2088,7 @@ button:disabled {
 
 .value-array-index {
   font-size: 0.8em;
-  color: #888;
+  color: var(--text-muted);
   min-width: 30px;
 }
 
@@ -2106,7 +2110,7 @@ button:disabled {
 
 .value-field-type {
   font-size: 0.75em;
-  color: #888;
+  color: var(--text-muted);
 }
 
 .value-field-body {
@@ -2133,7 +2137,7 @@ button:disabled {
 
 .struct-elem-type {
   font-size: 0.8em;
-  color: #aaa;
+  color: var(--text-muted);
 }
 
 .struct-elem-body {
@@ -2166,7 +2170,7 @@ button:disabled {
 }
 
 .address-range-hint.error {
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 /* 既存の入力欄のルール（.dialog-row input など）より強くするため、要素とクラスを重ねて書く */
@@ -2201,7 +2205,7 @@ input.address-invalid:focus,
   padding: 6px 16px;
   background: rgba(248, 113, 113, 0.12);
   border-top: 1px solid rgba(248, 113, 113, 0.4);
-  color: #f87171;
+  color: var(--danger-text);
   font-size: 0.85em;
   flex-shrink: 0;
 }
@@ -2243,7 +2247,7 @@ input.address-invalid:focus,
 
 .publish-nodeid {
   font-size: 11px;
-  color: #888;
+  color: var(--text-muted);
 }
 
 /* ----- 一括マッピング編集ダイアログ ----- */
@@ -2278,7 +2282,7 @@ input.address-invalid:focus,
 .variable-table th.col-nodeid {
   min-width: 100px;
   font-size: 0.8em;
-  color: #888;
+  color: var(--text-muted);
 }
 
 .variable-table th.col-area {
@@ -2295,7 +2299,7 @@ input.address-invalid:focus,
 
 .th-note {
   font-size: 0.75em;
-  color: #888;
+  color: var(--text-muted);
   margin-left: 4px;
 }
 
@@ -2305,7 +2309,7 @@ input.address-invalid:focus,
 
 .variable-table td.cell-type {
   font-size: 0.85em;
-  color: #aaa;
+  color: var(--text-muted);
 }
 
 .variable-table td.cell-center {
@@ -2314,7 +2318,7 @@ input.address-invalid:focus,
 
 .variable-table td.cell-nodeid {
   font-size: 0.8em;
-  color: #888;
+  color: var(--text-muted);
 }
 
 .bulk-address-cell {
@@ -2339,14 +2343,14 @@ input.address-invalid:focus,
 }
 
 .bulk-conflict-icon {
-  color: #ffa500;
+  color: var(--warning-text);
 }
 
 .bulk-conflict-banner {
   padding: 6px 16px;
   background: rgba(255, 150, 0, 0.15);
   border-top: 1px solid rgba(255, 150, 0, 0.4);
-  color: #ffa500;
+  color: var(--warning-text);
   font-size: 0.85em;
   flex-shrink: 0;
 }
@@ -2383,7 +2387,7 @@ input.address-invalid:focus,
 .client-hex {
   font-family: "Consolas", "Courier New", monospace;
   font-size: 0.85rem;
-  color: #d4d4d4;
+  color: var(--text-code);
   word-break: break-all;
 }
 
@@ -2413,7 +2417,7 @@ input.address-invalid:focus,
 
 .client-build-error,
 .client-result-error {
-  color: #f87171;
+  color: var(--danger-text);
   font-size: 0.85rem;
 }
 
@@ -2473,13 +2477,13 @@ input.address-invalid:focus,
 
 .client-status.client-status-exception {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--warning-text);
 }
 
 .client-status.client-status-timeout,
 .client-status.client-status-error {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .client-bytes {
@@ -2606,7 +2610,7 @@ input.address-invalid:focus,
 }
 
 .client-polling-overrun {
-  color: #fbbf24;
+  color: var(--warning-text);
   font-size: 0.8rem;
 }
 
@@ -2703,12 +2707,12 @@ input.address-invalid:focus,
 
 .device-status-badge.device-status-error {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .device-status-badge.device-status-pending {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--warning-text);
 }
 
 .vscode-setting-item.client-mapping-summary {
@@ -3001,7 +3005,7 @@ input.address-invalid:focus,
 }
 
 .client-browse-note.client-browse-error {
-  color: #f87171;
+  color: var(--danger-text);
   white-space: normal;
 }
 
@@ -3502,6 +3506,10 @@ input.address-invalid:focus,
   color: var(--text-muted);
   text-align: right;
   font-family: "Consolas", "Courier New", monospace;
+}
+
+.struct-field-table .col-words {
+  width: 4.5rem;
 }
 
 .struct-field-table td.col-num {

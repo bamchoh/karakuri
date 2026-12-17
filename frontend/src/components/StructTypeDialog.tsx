@@ -90,6 +90,27 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
     const focusKey = useRef<number | null>(null);
     const nameInputs = useRef(new Map<number, HTMLInputElement>());
     const typeNameInput = useRef<HTMLInputElement>(null);
+    // 開いたら、新しい型なら型名の欄、登録済みの型なら最初のフィールドの名前の欄にフォーカスを置く（#154 U22）。
+    // 子の FocusTrap が先頭の要素（「新しい型」）にフォーカスを置くので、そのあと（次のフレーム）に移す
+    // （開発時の StrictMode では、FocusTrap の effect がもう 1 回動くので、effect の中で移すだけでは戻される）
+    const focusOnOpen = useRef(false);
+    useEffect(() => {
+      if (!isOpen || !focusOnOpen.current) return;
+      const firstKey = draft.rows[0]?.key;
+      const target =
+        draft.editing === null
+          ? typeNameInput.current
+          : firstKey !== undefined
+            ? nameInputs.current.get(firstKey)
+            : undefined;
+      // 開発時の StrictMode では effect がもう 1 回動く（前の回は取り消される）ので、印は実際に移したときに消す
+      const id = requestAnimationFrame(() => {
+        focusOnOpen.current = false;
+        target?.focus();
+      });
+      return () => cancelAnimationFrame(id);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen]);
 
     const dirty = snapshot(draft.name, draft.rows) !== draft.original;
 
@@ -114,7 +135,18 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
     useEffect(() => {
       if (!isOpen || !pendingFirst.current || structTypes.length === 0) return;
       pendingFirst.current = false;
-      if (!dirty && draft.editing === null) show(draftOf(structTypes[0]));
+      if (!dirty && draft.editing === null) {
+        const d = draftOf(structTypes[0]);
+        show(d);
+        // 型名の欄にフォーカスがあれば（開いた直後）、最初のフィールドの名前に移す（型名の欄は使えなくなる）
+        if (
+          focusOnOpen.current ||
+          document.activeElement === typeNameInput.current
+        ) {
+          focusOnOpen.current = false;
+          focusKey.current = d.rows[0]?.key ?? null;
+        }
+      }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [structTypes, isOpen]);
 
@@ -123,11 +155,15 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
     useImperativeHandle(
       ref,
       () => ({
-        // 開いたときは、型があれば先頭の型を、なければ新しい型を出す
+        // 開いたときは、型があれば先頭の型を、なければ新しい型を出す。
+        // フォーカスは、新しい型なら型名の欄、登録済みの型なら最初のフィールドの名前の欄（#154 U22）
         open: () => {
-          show(structTypes.length > 0 ? draftOf(structTypes[0]) : newDraft());
+          const d =
+            structTypes.length > 0 ? draftOf(structTypes[0]) : newDraft();
+          show(d);
           pendingFirst.current = structTypes.length === 0;
           setIsOpen(true);
+          focusOnOpen.current = true;
         },
         isOpen: () => isOpenRef.current,
       }),
@@ -302,9 +338,7 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
                       <th className="col-num" title="先頭からのワードの位置">
                         位置
                       </th>
-                      <th className="col-num" title="ワード数">
-                        W
-                      </th>
+                      <th className="col-num col-words">ワード数</th>
                       <th className="col-actions" />
                     </tr>
                   </thead>
@@ -440,7 +474,9 @@ export const StructTypeDialog = forwardRef<StructTypeDialogHandle, Props>(
                             )}
                           </td>
                           <td className="col-num">{l?.offset ?? ""}</td>
-                          <td className="col-num">{l?.words ?? ""}</td>
+                          <td className="col-num col-words">
+                            {l?.words ?? ""}
+                          </td>
                           <td className="col-actions">
                             <button
                               className="struct-row-button"
