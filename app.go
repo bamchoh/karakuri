@@ -48,6 +48,19 @@ type App struct {
 // NewApp creates a new App application struct
 func NewApp() *App {
 	svc := application.NewPLCService()
+
+	// 標準のログ（プロトコルの実装やライブラリが出すもの）を、アプリ全体のログに取り込む
+	log.SetOutput(io.MultiWriter(os.Stderr, svc.AppLog().Writer(logSourceSystem)))
+
+	// 組み込みのプロトコルを登録する。startup ではなくここで登録する: 画面からの呼び出しは startup が終わる前に届くことがあり、
+	// 登録の前に届くと「プロトコル modbus-tcp がありません」になった（CI の画面のテストで、起動の直後のテストが落ちた）
+	for _, factory := range protocols.Factories() {
+		svc.RegisterFactory(factory)
+	}
+	for _, factory := range protocols.ClientFactories() {
+		svc.RegisterClientFactory(factory)
+	}
+
 	port := loadHTTPAPIPort()
 	return &App{
 		plcService:  svc,
@@ -90,15 +103,6 @@ func (a *App) startup(ctx context.Context) {
 	}, func() {
 		logEvents <- nil
 	})
-	log.SetOutput(io.MultiWriter(os.Stderr, a.plcService.AppLog().Writer(logSourceSystem)))
-
-	// 組み込みのプロトコルを登録する
-	for _, factory := range protocols.Factories() {
-		a.plcService.RegisterFactory(factory)
-	}
-	for _, factory := range protocols.ClientFactories() {
-		a.plcService.RegisterClientFactory(factory)
-	}
 
 	// REST HTTP API サーバーを起動
 	if err := a.httpAPI.Start(); err != nil {
@@ -236,7 +240,7 @@ func saveHTTPAPIPort(port int) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0644)
+	return appconfig.WriteFile(path, data)
 }
 
 // === サーバーインスタンス管理 ===
@@ -800,6 +804,11 @@ func (a *App) UpdateVariableMappings(id string, mappings []application.ProtocolM
 // UpdateVariableNodePublishing は変数のプロトコル公開設定を更新する
 func (a *App) UpdateVariableNodePublishing(variableID, protocolType string, dto *application.NodePublishingDTO) error {
 	return a.plcService.UpdateVariableNodePublishing(variableID, protocolType, dto)
+}
+
+// UpdateVariableNodePublishings は、いくつもの変数の公開設定をまとめて保存する（一括マッピング編集）
+func (a *App) UpdateVariableNodePublishings(protocolType string, updates []application.NodePublishingUpdateDTO) error {
+	return a.plcService.UpdateVariableNodePublishings(protocolType, updates)
 }
 
 // === 構造体型管理 ===

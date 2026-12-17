@@ -814,7 +814,6 @@ export namespace application {
 	    isBit: boolean;
 	    size: number;
 	    readOnly: boolean;
-	    byteAddressing: boolean;
 	    oneOrigin: boolean;
 	    shortName: string;
 	    bitsOf?: string;
@@ -831,7 +830,6 @@ export namespace application {
 	        this.isBit = source["isBit"];
 	        this.size = source["size"];
 	        this.readOnly = source["readOnly"];
-	        this.byteAddressing = source["byteAddressing"];
 	        this.oneOrigin = source["oneOrigin"];
 	        this.shortName = source["shortName"];
 	        this.bitsOf = source["bitsOf"];
@@ -971,6 +969,22 @@ export namespace application {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.protocolType = source["protocolType"];
+	        this.enabled = source["enabled"];
+	        this.accessMode = source["accessMode"];
+	    }
+	}
+	export class NodePublishingUpdateDTO {
+	    variableId: string;
+	    enabled: boolean;
+	    accessMode: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new NodePublishingUpdateDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.variableId = source["variableId"];
 	        this.enabled = source["enabled"];
 	        this.accessMode = source["accessMode"];
 	    }

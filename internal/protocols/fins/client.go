@@ -368,8 +368,46 @@ func hexBytes(b []byte) string {
 	return strings.Join(parts, " ")
 }
 
-// decodeResponse は応答の FINS フレームを解釈する。req はこちらが送ったリクエスト（コマンドコード + パラメーター）
+// decodeResponse は応答の FINS フレームを解釈する。req はこちらが送ったリクエスト（コマンドコード + パラメーター）。
+// 終了コードの、中継のエラーと CPU ユニットの異常のフラグは、結果の最後の行に出す（#154 CL9）
 func decodeResponse(req, frame []byte) (protocol.CommandStatus, []protocol.ResultValue, string) {
+	status, values, msg := decodeResponseBody(req, frame)
+	if len(frame) >= headerLength+4 && status != protocol.CommandError {
+		flags := endFlagValues(binary.BigEndian.Uint16(frame[headerLength+2:]))
+		values = append(values, flags...)
+		if status == protocol.CommandException && len(flags) > 0 {
+			for _, f := range flags {
+				msg += "（" + f.Value + "）"
+			}
+		}
+	}
+	return status, values, msg
+}
+
+// 終了コードのフラグ（FINS コマンドリファレンス）
+const (
+	endFlagRelay    = 0x8000 // ネットワークの中継のエラー
+	endFlagFatal    = 0x0080 // CPU ユニットの重故障
+	endFlagNonFatal = 0x0040 // CPU ユニットの軽故障
+)
+
+// endFlagValues は、終了コードのフラグのうち立っているものを、結果の行にする（立っていなければ空）。
+// 行は Bit / Word を持たないので、変数の同期の読み取りには入らない
+func endFlagValues(raw uint16) []protocol.ResultValue {
+	var out []protocol.ResultValue
+	if raw&endFlagRelay != 0 {
+		out = append(out, protocol.ResultValue{Label: "中継", Value: "中継のエラーがありました"})
+	}
+	if raw&endFlagFatal != 0 {
+		out = append(out, protocol.ResultValue{Label: "CPU の状態", Value: "重故障があります"})
+	}
+	if raw&endFlagNonFatal != 0 {
+		out = append(out, protocol.ResultValue{Label: "CPU の状態", Value: "軽故障があります"})
+	}
+	return out
+}
+
+func decodeResponseBody(req, frame []byte) (protocol.CommandStatus, []protocol.ResultValue, string) {
 	if len(frame) < headerLength+4 {
 		return protocol.CommandError, nil, fmt.Sprintf("応答が短すぎます（%d バイト）", len(frame))
 	}
@@ -384,7 +422,8 @@ func decodeResponse(req, frame []byte) (protocol.CommandStatus, []protocol.Resul
 		return protocol.CommandError, nil, fmt.Sprintf("応答のコマンドコード（%04X）がリクエスト（%04X）と違います", got, cmd)
 	}
 	// 終了コードのうち、中継のエラー（最上位ビット）と CPU の異常の有無（下位バイトの上位 2 ビット）は、結果の判定から外す
-	end := binary.BigEndian.Uint16(frame[headerLength+2:]) &^ 0x80C0
+	// （行は decodeResponse が足す）
+	end := binary.BigEndian.Uint16(frame[headerLength+2:]) &^ (endFlagRelay | endFlagFatal | endFlagNonFatal)
 	data := frame[headerLength+4:]
 	if end != endNormal {
 		text := endCodeText(end)

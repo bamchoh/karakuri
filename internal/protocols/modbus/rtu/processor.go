@@ -56,6 +56,24 @@ func (p *Processor) IsUnitIDEnabled(unitID byte) bool {
 // （Modbus over Serial Line 2.1。応答すると、ほかの局の応答とぶつかる）。TCP は応答する
 const BroadcastUnitID = 0
 
+// RespondBody は、UnitID・機能コード・データ（CRC / LRC を除いたもの。フレームとしては正しく届いたもの）を読んで処理し、
+// 応答の中身（UnitID・機能コード・データ）を返す。応答しない場合（UnitID がオフ・機能コードがない）は nil。
+// データが機能コードに対して短すぎるリクエストには、例外 03（Illegal Data Value）を返す。
+// TCP・RTU・ASCII で同じ（以前は RTU / ASCII だけ、CRC / LRC の合った短いリクエストに応答しなかった。#154 PS6）
+func (p *Processor) RespondBody(body []byte) []byte {
+	if len(body) < 2 {
+		return nil
+	}
+	req, err := ParseRequestBody(body)
+	if err != nil {
+		if !p.handler.IsUnitIDEnabled(body[0]) {
+			return nil
+		}
+		return BuildExceptionResponse(body[0], body[1], ExceptionIllegalDataValue)[:3]
+	}
+	return p.ProcessBody(req)
+}
+
 // ProcessBody はリクエストを処理して、UnitID・機能コード・データ（CRC を除いたもの）を返す。
 // Modbus TCP は、これに MBAP ヘッダーを付けて送る。応答しない場合（UnitID がオフ）は nil を返す
 func (p *Processor) ProcessBody(req *Request) []byte {

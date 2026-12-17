@@ -2,6 +2,7 @@ package opcua
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -296,6 +297,10 @@ func (p *plcNodes) write(varID string, n *plannedNode, v ua.Variant) ua.StatusCo
 	}
 	if err != nil {
 		p.logf("ノード %s への書き込みが拒否されました: %v", n.nodeID, err)
+		if errors.Is(err, protocol.ErrValueOutOfRange) {
+			// 型には合うが、収まらない値（構造体の JSON の {"speed": 70000} など。#154 PS7）
+			return ua.StatusBadOutOfRange
+		}
 		return ua.StatusBadTypeMismatch
 	}
 	// 親ノード・子ノードの値も更新する

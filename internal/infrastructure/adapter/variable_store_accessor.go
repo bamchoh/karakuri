@@ -2,6 +2,7 @@ package adapter
 
 import (
 	"context"
+	"errors"
 
 	"karakuri/internal/domain/protocol"
 	"karakuri/internal/domain/variable"
@@ -46,12 +47,25 @@ func (a *variableStoreAccessorImpl) ReadVariableValue(variableID string) (interf
 }
 
 func (a *variableStoreAccessorImpl) WriteVariableValue(variableID string, value interface{}) error {
-	return a.vs.UpdateValue(variableID, value)
+	return writeError(a.vs.UpdateValue(variableID, value))
 }
 
 func (a *variableStoreAccessorImpl) WriteVariableFieldValue(variableID, fieldPath string, value interface{}) error {
-	return a.vs.UpdateFieldValue(variableID, fieldPath, value)
+	return writeError(a.vs.UpdateFieldValue(variableID, fieldPath, value))
 }
+
+// writeError は、変数ストアの「型に収まらない」エラーを、プロトコルから見分けられるようにする（protocol.ErrValueOutOfRange）
+func writeError(err error) error {
+	if errors.Is(err, variable.ErrOutOfRange) {
+		return outOfRangeError{err}
+	}
+	return err
+}
+
+type outOfRangeError struct{ error }
+
+func (e outOfRangeError) Unwrap() error        { return e.error }
+func (e outOfRangeError) Is(target error) bool { return target == protocol.ErrValueOutOfRange }
 
 func (a *variableStoreAccessorImpl) GetStructFields(typeName string) []protocol.StructFieldInfo {
 	st, err := a.vs.GetStructType(typeName)

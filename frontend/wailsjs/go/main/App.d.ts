@@ -191,6 +191,8 @@ export function UpdateVariableMappings(arg1:string,arg2:Array<application.Protoc
 
 export function UpdateVariableNodePublishing(arg1:string,arg2:string,arg3:application.NodePublishingDTO):Promise<void>;
 
+export function UpdateVariableNodePublishings(arg1:string,arg2:Array<application.NodePublishingUpdateDTO>):Promise<void>;
+
 export function UpdateVariableValue(arg1:string,arg2:any):Promise<void>;
 
 export function WriteBit(arg1:string,arg2:string,arg3:number,arg4:boolean):Promise<void>;

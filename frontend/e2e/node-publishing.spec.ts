@@ -148,6 +148,54 @@ test("一括マッピング編集でも NodeID と理由を表示し、保存を
   }
 });
 
+test("一括マッピング編集は、変えた行だけをまとめて保存する（#154 PCP6）", async ({
+  page,
+}) => {
+  await addOpcuaServer(page);
+  const a = await createVariable(page, "Motor_1");
+  const b = await createVariable(page, "Pump_1");
+  await createVariable(page, "Valve_1");
+  await api(page, "UpdateVariableNodePublishing", a.id, "opcua", {
+    protocolType: "opcua",
+    enabled: true,
+    accessMode: "read",
+  });
+  await api(page, "StartServer", "opcua");
+  await openVariables(page);
+
+  await page.getByRole("button", { name: "一括マッピング編集" }).click();
+  const dialog = page.locator(".dialog", { hasText: "一括マッピング編集" });
+  const row = (name: string) =>
+    dialog.locator("tr", { has: page.getByText(name, { exact: true }) });
+  await expect(row("Motor_1").getByRole("checkbox")).toBeChecked();
+  await row("Pump_1").getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "保存" }).click();
+  await expect(dialog).toBeHidden();
+
+  const vars = await api<
+    {
+      id: string;
+      name: string;
+      nodePublishings?: { enabled: boolean; accessMode: string }[];
+    }[]
+  >(page, "GetVariables");
+  const pub = (name: string) =>
+    vars.find((v) => v.name === name)!.nodePublishings?.[0];
+  expect(pub("Motor_1")).toMatchObject({ enabled: true, accessMode: "read" });
+  expect(pub("Pump_1")).toMatchObject({
+    enabled: true,
+    accessMode: "readwrite",
+  });
+  expect(pub("Valve_1")?.enabled ?? false).toBe(false);
+  const addrs = await api<{ variableId: string; address: string }[]>(
+    page,
+    "GetNodeAddresses",
+    "opcua",
+    [b.id],
+  );
+  expect(addrs[0].address).toMatch(/^ns=\d+;s=Pump_1$/);
+});
+
 test("Modbus のマッピング列は、プロトコルの実装が返すエリアの略称で表示する", async ({
   page,
 }) => {

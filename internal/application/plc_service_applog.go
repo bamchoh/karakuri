@@ -10,7 +10,8 @@ import (
 
 // ログの出どころ（サーバーとクライアント以外）
 const (
-	logSourceProject = "プロジェクト"
+	logSourceProject  = "プロジェクト"
+	logSourceSettings = "設定ファイル"
 )
 
 // AppLogDTO はアプリ全体のログの 1 件

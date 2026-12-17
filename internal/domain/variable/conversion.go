@@ -1,6 +1,7 @@
 package variable
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -63,7 +64,7 @@ func ConvertValue(value interface{}, dataType DataType) (interface{}, error) {
 			break
 		}
 		if math.Abs(f) > math.MaxFloat32 && !math.IsInf(f, 0) {
-			return nil, fmt.Errorf("値 %v は REAL（32 ビットの実数）に収まりません", f)
+			return nil, outOfRange("値 %v は REAL（32 ビットの実数）に収まりません", f)
 		}
 		return float32(f), nil
 	case TypeLREAL:
@@ -931,9 +932,23 @@ func convertInt(value interface{}, dataType DataType, bits uint, build func(uint
 		return nil, fmt.Errorf("%T の値を %s に変換できません", value, dataType)
 	}
 	if !inRange {
-		return nil, fmt.Errorf("値 %v は %s（%d ビット）に収まりません", value, dataType, bits)
+		return nil, outOfRange("値 %v は %s（%d ビット）に収まりません", value, dataType, bits)
 	}
 	return build(pattern), nil
+}
+
+// ErrOutOfRange は、値が型に収まらないときのエラー（errors.Is で見分ける）。
+// 型の違い（数でない・小数）とは分ける（OPC UA は BadOutOfRange と BadTypeMismatch を返し分ける。#154 PS7）
+var ErrOutOfRange = errors.New("値が型の範囲の外です")
+
+// rangeError は、文は呼び出し側が決め、errors.Is(err, ErrOutOfRange) が true になるエラー
+type rangeError struct{ msg string }
+
+func (e rangeError) Error() string        { return e.msg }
+func (e rangeError) Is(target error) bool { return target == ErrOutOfRange }
+
+func outOfRange(format string, args ...interface{}) error {
+	return rangeError{msg: fmt.Sprintf(format, args...)}
 }
 
 func convertIntFromFloat(f float64, dataType DataType, bits uint, build func(uint64) interface{}) (interface{}, error) {
@@ -943,7 +958,7 @@ func convertIntFromFloat(f float64, dataType DataType, bits uint, build func(uin
 	lo := -math.Ldexp(1, int(bits)-1) // -2^(bits-1)
 	hi := math.Ldexp(1, int(bits))    // 2^bits（含まない）
 	if f < lo || f >= hi {
-		return nil, fmt.Errorf("値 %v は %s（%d ビット）に収まりません", f, dataType, bits)
+		return nil, outOfRange("値 %v は %s（%d ビット）に収まりません", f, dataType, bits)
 	}
 	if f < 0 {
 		return build(uint64(int64(f))), nil

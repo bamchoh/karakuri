@@ -527,7 +527,10 @@ test.describe("SLMP クライアントのランダム読み出し・書き込み
     await expect(
       dialog.getByTestId("client-dialog-result").locator(".client-status"),
     ).toHaveText("正常");
-    expect(await api(page, "ReadBits", "slmp", "M", 20, 1)).toEqual([true]);
+    // 結果の欄には、1 回目の送信の「正常」が残っているので、書かれるまで待つ
+    await expect
+      .poll(() => api(page, "ReadBits", "slmp", "M", 20, 1))
+      .toEqual([true]);
     await shot(page, "slmp-random-write");
   });
 });

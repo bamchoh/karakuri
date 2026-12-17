@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 const (
@@ -82,4 +83,81 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Close()
+}
+
+// SubDir は設定フォルダの中のフォルダ name のパスを返す（なければ作る）。
+// まだなく、legacy（以前の置き場所）にフォルダがあれば、中身をまるごとコピーして引き継ぐ（legacy は残す）。
+// OPC UA の証明書のストア（pki・pki-client）に使う。以前は exe と同じフォルダにあり、
+// 版を上げる（別のフォルダの exe にする）と信頼の一覧を引き継がず、KARAKURI_CONFIG_DIR にも従わなかった（#154 PCP10）
+func SubDir(name, legacy string) (string, error) {
+	base, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(base, name)
+	if _, err := os.Stat(dir); err == nil {
+		return dir, nil
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
+	if legacy != "" {
+		if st, err := os.Stat(legacy); err == nil && st.IsDir() {
+			if err := copyTree(legacy, dir); err != nil {
+				return "", err
+			}
+			return dir, nil
+		}
+	}
+	return dir, os.MkdirAll(dir, 0755)
+}
+
+// copyTree は src の中身を dst にコピーする（dst はまだないこと）
+func copyTree(src, dst string) error {
+	return filepath.WalkDir(src, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if d.IsDir() {
+			return os.MkdirAll(target, 0755)
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		return copyFile(path, target)
+	})
+}
+
+// WriteFile は、ファイルをまるごと置き換える。同じフォルダの一時ファイルに書いてから置き換えるので、
+// 書いている途中で落ちても、元のファイルか新しいファイルのどちらかが残る（中途半端なファイルにならない。#154 PCP11）
+func WriteFile(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		os.Remove(name)
+		return err
+	}
+	if err := os.Rename(name, path); err != nil {
+		os.Remove(name)
+		return err
+	}
+	return nil
+}
+
+// SetAside は、読めなかったファイルを、上書きされないように別の名前（<名前>.broken-<日時>）に移し、移した先を返す
+func SetAside(path string) (string, error) {
+	dst := path + ".broken-" + time.Now().Format("20060102-150405")
+	return dst, os.Rename(path, dst)
 }
