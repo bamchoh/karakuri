@@ -81,7 +81,7 @@ go build ./...
 `frontend/src/**/*.test.ts` に、state に依存しない純粋な関数の単体テストがある（`npm test`。開発サーバーなしで走り、CI でも実行する）。
 
 - **画面の操作の失敗は、画面に出す**（`console.error` だけにしない。#154 MD7）: ダイアログの中の操作はダイアログの中（`.error-message`）に、一覧の操作は一覧の上に出す。周期的な読み直しの失敗だけは console に出す（次の周期で読み直すため。毎秒出すと画面が埋まる）
-- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー。書く前に出す、型に入れられる値 `valueInputHint()`）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）、`theme.test.ts`（`App.css` の文字の色が変数を使い、どの面の上でもコントラストが 4.5:1 以上。#154 U21）
+- 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー。書く前に出す、型に入れられる値 `valueInputHint()`）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）、`utils/panelHeight.ts`（下の帯の高さの範囲とキー操作）、`theme.test.ts`（`App.css` の文字の色が変数を使い、どの面の上でもコントラストが 4.5:1 以上。#154 U21）
 - **上限・既定値・プロトコルの名前を画面に書かない**（#154 MD15）: ポーリングとサブスクリプションの周期・項目の数・失敗の回数の範囲は `ClientPollingDTO.limits` / `ClientSubscriptionDTO.limits`、HTTP API のポートの範囲は `GetHTTPAPIStatus()` の `minPort` / `maxPort` から読む。画面のコード（コメントを除く）にプロトコルの名前があれば `protocolNeutral.test.ts` が落ちる
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
@@ -415,6 +415,7 @@ frontend/src/
   - 隠れている間は、周期的な読み直しを止める。タイマーを足すときは `usePageActive()`（`components/usePageActive.ts`）が true の間だけ動かす
   - 画面を開いたときにだけ読むもの（変数画面のサーバーとエリア・接続先の保存したコマンドと履歴）は、ページが出るたびにも読み直す（隠れている間に、ほかのページ・スクリプト・HTTP API で変わるため）。「ページを移れば読み直される」ことには頼れない
   - ログの行から移るときの「選んでほしいもの」（`selectRequest`）は、そのページが出ているときだけ渡す
+- **下の帯の高さ**は、上の端（`.app-log-resizer`、`role="separator"`）をドラッグするか、フォーカスして ↑ / ↓（Home で既定の 200px）で変えられる。ログとモニタリングで共通で、`localStorage` に覚える（#154 U18）
 - **下の帯の「モニタリング」**（`AppLogPanel` の見出しの「モニタリング」。中身は `WatchPanel`）: 登録した値を、どのページにいても下の欄で見られる（スクリプトを書きながら、レジスタや変数の値を見るため。以前は 2 画面で並べる作りにしたが、使いにくいのでやめた）
   - 出せるもの: レジスタ・変数（まるごと。フィールド・要素は `fieldPath` で指せる）・接続先の値（サブスクリプションの監視項目・ポーリングの読み取り項目）。追加は、欄の「レジスタ」「変数」「接続先の値」のボタンから（変数と接続先の値は、候補の一覧からチェックで選ぶ `WatchPickDialog`）
   - 項目は、サーバーの「モニタリング」のタブと同じ並び（`MonitoringItemDTO`）。`kind` が空ならレジスタ、`variable` / `subscription` / `poll` はそれ以外。サーバーのタブには、そのサーバーのレジスタだけが出る
@@ -467,6 +468,7 @@ frontend/src/
 - タブを切り替えても設定（エリア・表示形式・表示範囲など）を保つため、サーバーを選んでいる間はマウントしたままにし、`active` が false の間は描画と読み取りを止める。別のサーバーを選ぶと作り直す。`MonitoringView` は、タブを開いている間だけマウントする
 - **一覧表示**: 選択中プロトコルのメモリエリアごとのレジスタ値を 10 列の表で表示（100ms ごとに読み直す）。セルのクリックか Enter で書き込みダイアログを開く
   - ビット幅が 32bit / 64bit のときは、複数ワードを 1 つのセルにまとめて表示する
+  - セルの幅は、幅 1024 の窓でも 10 列が横に収まるようにしてある（#154 U18。`app-shell.spec.ts`）
   - 列の見出しは、行の先頭のアドレスからのずれで、どのエリアも `+0` から数える（1 始まりのエリアでも。行「1」・列「+4」が 5 番地。以前は Modbus だけ `+1` から数え、ほかのプロトコルと数え方が違った。#154 U13）
   - 行の組み立て・キーによる選択の移動・値の書式は `registerList.ts` の純粋関数
 - **書き込みダイアログ（`RegisterWriteDialog`）**: 一覧表示とモニタリングで共通。入力形式（10 進・16 進・8 進・2 進）を変えると入力中の値を変換する。32bit / 64bit はワードの並びに従って複数ワードに分けて書く

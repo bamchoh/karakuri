@@ -1,4 +1,11 @@
-import { ReactNode, useEffect, useRef, useState } from "react";
+import {
+  CSSProperties,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ChevronDown, ChevronUp, Eraser } from "lucide-react";
 import { ClearAppLogs, GetAppLogs } from "../../wailsjs/go/main/App";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
@@ -6,6 +13,16 @@ import { application } from "../../wailsjs/go/models";
 import { WatchPanel } from "./WatchPanel";
 import { errorText, formatClock } from "../utils/messages";
 import { showMessage } from "./ConfirmDialog";
+import { clampPanelHeight, panelHeightForKey } from "../utils/panelHeight";
+
+// 下の帯の中身の高さは、アプリを閉じても覚えておく
+const HEIGHT_KEY = "karakuri.bottomPanelHeight";
+function loadPanelHeight(): number {
+  return clampPanelHeight(
+    Number(localStorage.getItem(HEIGHT_KEY) ?? NaN),
+    window.innerHeight,
+  );
+}
 
 // 画面に持っておくログの件数（Go 側が持つ件数と同じ）
 const MAX_LOGS = 1000;
@@ -83,6 +100,43 @@ export function AppLogPanel({ onNavigate, status }: Props) {
   // 開いている欄（閉じていれば null）。"log" はログ、"watch" はモニタリング
   const [tab, setTab] = useState<"log" | "watch" | null>(null);
   const open = tab === "log";
+
+  // 中身（ログ・モニタリング）の高さ
+  const [height, setHeight] = useState(loadPanelHeight);
+  const changeHeight = (h: number) => {
+    setHeight(h);
+    localStorage.setItem(HEIGHT_KEY, String(h));
+  };
+  // 窓を小さくしたら、収まる高さにする
+  useEffect(() => {
+    const onResize = () =>
+      setHeight((h) => clampPanelHeight(h, window.innerHeight));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const startY = e.clientY;
+    const startHeight = height;
+    const onMove = (ev: PointerEvent) =>
+      changeHeight(
+        clampPanelHeight(
+          startHeight + (startY - ev.clientY),
+          window.innerHeight,
+        ),
+      );
+    const onUp = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
+  };
   // 閉じている間に届いた警告・エラーの件数（開くと 0 に戻す）
   const [unseen, setUnseen] = useState({ warn: 0, error: 0 });
   const openRef = useRef(open);
@@ -160,7 +214,29 @@ export function AppLogPanel({ onNavigate, status }: Props) {
   const last = logs[logs.length - 1];
 
   return (
-    <div className={`app-log${tab ? " open" : ""}`}>
+    <div
+      className={`app-log${tab ? " open" : ""}`}
+      style={{ "--bottom-panel-height": `${height}px` } as CSSProperties}
+    >
+      {tab && (
+        // 上の端をドラッグするか、フォーカスして ↑ / ↓ で高さを変える（#154 U18）
+        <div
+          className="app-log-resizer"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="下の欄の高さ"
+          aria-valuenow={height}
+          title="ドラッグして高さを変える（↑ / ↓ でも変えられる。Home で元の高さ）"
+          tabIndex={0}
+          onPointerDown={startResize}
+          onKeyDown={(e) => {
+            const next = panelHeightForKey(e.key, height, window.innerHeight);
+            if (next === null) return;
+            e.preventDefault();
+            changeHeight(next);
+          }}
+        />
+      )}
       <div className="app-log-header">
         <button
           className={`app-log-toggle${open ? " active" : ""}`}

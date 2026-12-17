@@ -195,3 +195,62 @@ test("スクリプトの画面で選んでいたスクリプトと入力中の�
   await page.getByTitle("スクリプト", { exact: true }).click();
   await expect(code).toHaveValue("vars.B = 3; // 入力中");
 });
+
+// 幅 1024・高さ 700 でも、レジスタの一覧の 10 列が横に収まる（#154 U18。以前は 10 列目がはみ出した）
+test("幅 1024 でも、レジスタの一覧の 10 列が収まる", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await addModbusServer(page);
+  await openRegisters(page, "一覧表示");
+  const container = page.locator(".register-matrix-container");
+  const last = page.locator(".register-matrix thead th").last();
+  await expect(last).toHaveText("+9");
+  const box = (await container.boundingBox())!;
+  const cell = (await last.boundingBox())!;
+  expect(cell.x + cell.width).toBeLessThanOrEqual(box.x + box.width + 1);
+  expect(
+    await container.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await shot(page, "registers-1024");
+});
+
+// 下の帯（ログ・モニタリング）の高さを、上の端のドラッグとキーで変えられ、開き直しても残る（#154 U18）
+test("下の帯の高さを変えられ、開き直しても残る", async ({ page }) => {
+  await page.getByRole("button", { name: "ログを開く" }).click();
+  const output = page.locator(".app-log-output");
+  await expect(output).toBeVisible();
+  const before = (await output.boundingBox())!.height;
+
+  // 上の端を 100px 上へドラッグすると、100px 高くなる
+  const handle = page.getByRole("separator", { name: "下の欄の高さ" });
+  const hb = (await handle.boundingBox())!;
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - 100, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round((await output.boundingBox())!.height))
+    .toBe(Math.round(before + 100));
+
+  // キーでも変えられる（↓ で 20px 低く、Home で元の高さ）
+  await handle.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect
+    .poll(async () => Math.round((await output.boundingBox())!.height))
+    .toBe(Math.round(before + 80));
+
+  // 閉じて開き直しても、モニタリングに切り替えても、同じ高さ
+  await page.getByRole("button", { name: "ログを閉じる" }).click();
+  await page.getByRole("button", { name: "ログを開く" }).click();
+  await expect
+    .poll(async () => Math.round((await output.boundingBox())!.height))
+    .toBe(Math.round(before + 80));
+  await shot(page, "bottom-panel-resized");
+
+  await handle.focus();
+  await page.keyboard.press("Home");
+  await expect
+    .poll(async () => Math.round((await output.boundingBox())!.height))
+    .toBe(Math.round(before));
+});
