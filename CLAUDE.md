@@ -257,7 +257,7 @@ internal/
   - プロトコルタイプの値は各プロトコルの実装が決める（Modbus は `"modbus-tcp"` / `"modbus-rtu"` / `"modbus-ascii"` の 3 つ、OPC UA は `"opcua"`）。ホストは値の意味を持たない
   - `variableStore` と `scriptEngine` は全サーバーで共有
   - `factories map[protocol.ProtocolType]protocol.ServerFactory` でプロトコルファクトリーを管理
-  - `RegisterFactory()`: ファクトリーを登録する（起動時に `app.go` が `protocols.Factories()` の分だけ呼ぶ）
+  - `RegisterFactory()`: ファクトリーを登録する（`app.go` の `NewApp()` が `protocols.Factories()` の分だけ呼ぶ。`startup()` で登録すると、画面からの呼び出しが登録の前に届くことがあり、CI の画面のテストで、起動の直後のテストが「プロトコル modbus-tcp がありません」で落ちた）
     - **サーバーの一覧・追加できるプロトコル・クライアントのプロトコルは、登録した順に並ぶ**（名前順ではない）。クライアントは、最初に登録したものが「接続先を追加」の既定になる
   - `AddServer()`: バリアントの指定が空なら、そのプロトコルの最初のバリアントにする。`VariableStoreInjector` を実装するファクトリーへ `VariableStoreAccessor` を注入する
   - `attachServer()`（`plc_service_instance.go`）: DataStore とサーバーを作る。DataStore は `VariableBackedDataStore` で包み、変数と双方向に同期する
