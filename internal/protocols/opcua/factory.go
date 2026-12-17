@@ -19,7 +19,7 @@ type Factory struct {
 	mu       sync.RWMutex
 	accessor protocol.VariableStoreAccessor // CreateAndStart 時に注入される
 
-	// PKIDir は、サーバーの証明書のストアのフォルダ（空なら exe と同じフォルダの pki。テストで差し替える）
+	// PKIDir は、サーバーの証明書のストアのフォルダ（アプリは設定フォルダの pki を入れる。空なら exe と同じフォルダの pki）
 	PKIDir string
 	// SoftwareVersion は、BuildInfo.SoftwareVersion に入れるアプリのバージョン（空なら "dev"。
 	// アプリは protocols.Factories() で appversion.Number() を入れる。以前は 1.0.0 のままだった。#154 PCP12）

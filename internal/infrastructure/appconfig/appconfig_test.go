@@ -90,3 +90,84 @@ func TestDir_EnvOverride(t *testing.T) {
 		t.Errorf("Path = %s", p)
 	}
 }
+
+// SubDir は、設定フォルダにまだないフォルダを、以前の置き場所からまるごと引き継ぐ（1 回だけ）
+func TestSubDir_MigratesLegacyTreeOnce(t *testing.T) {
+	cfg := t.TempDir()
+	t.Setenv(EnvDir, cfg)
+	legacy := filepath.Join(t.TempDir(), "pki")
+	if err := os.MkdirAll(filepath.Join(legacy, "trusted", "certs"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, "trusted", "certs", "a.der"), []byte("cert"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	dir, err := SubDir("pki", legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dir != filepath.Join(cfg, "pki") {
+		t.Errorf("dir = %s", dir)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "trusted", "certs", "a.der")); err != nil || string(b) != "cert" {
+		t.Errorf("引き継いだファイル: %q, %v", b, err)
+	}
+
+	// 2 回目は、以前の置き場所が変わっても、コピーし直さない
+	if err := os.WriteFile(filepath.Join(legacy, "trusted", "certs", "b.der"), []byte("new"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SubDir("pki", legacy); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "trusted", "certs", "b.der")); !os.IsNotExist(err) {
+		t.Errorf("2 回目にもコピーした: %v", err)
+	}
+}
+
+func TestSubDir_NoLegacy(t *testing.T) {
+	cfg := t.TempDir()
+	t.Setenv(EnvDir, cfg)
+	dir, err := SubDir("pki-client", filepath.Join(t.TempDir(), "none"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		t.Errorf("フォルダを作らなかった: %v", err)
+	}
+}
+
+func TestWriteFile_ReplacesWholeFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.json")
+	if err := WriteFile(path, []byte("first, long content")); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(path, []byte("2nd")); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "2nd" {
+		t.Errorf("内容 %q", b)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Errorf("一時ファイルが残った: %v", entries)
+	}
+}
+
+func TestSetAside(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.json")
+	if err := os.WriteFile(path, []byte("{broken"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	dst, err := SetAside(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(dst); string(b) != "{broken" {
+		t.Errorf("移した先 %s: %q", dst, b)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("元のファイルが残った: %v", err)
+	}
+}

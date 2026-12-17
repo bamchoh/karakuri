@@ -54,6 +54,7 @@ type PLCService struct {
 	monitoringSaveSeq   uint64         // 保存する内容の通し番号（mu で保護）
 	monitoringSaveMu    sync.Mutex     // ファイルへの書き込みを 1 つずつにする
 	monitoringSavedSeq  uint64         // 書き込み済みの通し番号（monitoringSaveMu で保護）
+	monitoringSaveFails bool           // 直前の書き込みが失敗したか（ログを起き始めと戻ったときだけ出す。monitoringSaveMu で保護）
 	monitoringSaveGroup sync.WaitGroup // 実行中の自動保存
 
 	// クライアント（外部の機器へつなぐ側）。自分のロックを持つ（plc_service_clients.go）
@@ -106,8 +107,10 @@ func NewPLCService() *PLCService {
 	// スクリプトの clients("名前").send() / .sendHex() から、クライアントの接続先へ送れるようにする
 	service.scriptEngine.SetClientSender(scriptClientSender{svc: service})
 
-	// モニタリング設定を読み込み
-	_ = service.LoadMonitoringConfig()
+	// モニタリング設定を読み込み（読めなければ、理由をアプリ全体のログに出して、項目なしで始める。#154 MD8）
+	if err := service.LoadMonitoringConfig(); err != nil {
+		service.appLog.Warnf(logSourceSettings, "モニタリングの項目を読み込めませんでした: %v", err)
+	}
 	// 前に使っていたときの変数・接続先の項目は、指す先がもうないので消す
 	service.pruneMonitoringItems()
 

@@ -70,7 +70,7 @@ func securityConfigFields() []protocol.ConfigField {
 			Name:  keySecurityEndpoints,
 			Label: "エンドポイント",
 			Description: "クライアントに出すエンドポイント（セキュリティポリシーとモードの組）。1 行が 1 つのポリシーです。" +
-				"None 以外では、サーバーの証明書を exe と同じフォルダの pki に作ります（起動したとき）。モードは None では使いません。",
+				"None 以外では、サーバーの証明書を設定フォルダの pki に作ります（起動したとき）。モードは None では使いません。",
 			Type:     "rows",
 			Required: true,
 			Default:  endpointsToRows(defaultSecurityEndpoints()),
