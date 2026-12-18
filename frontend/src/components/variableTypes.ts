@@ -139,9 +139,19 @@ export const isStructType = (dataType: string): boolean => {
   );
 };
 
-// デフォルト値を取得
+// 時間と日付の既定値。ホストの既定値（variable.DataType.DefaultValue）と同じ書き方にする
+// （ホストは読めない文字を断るので、"0" では変数を作れない）
+const TIME_DEFAULTS: Record<string, string> = {
+  TIME: "T#0ms",
+  DATE: "D#1970-01-01",
+  TIME_OF_DAY: "TOD#00:00:00",
+  DATE_AND_TIME: "DT#1970-01-01-00:00:00",
+};
+
+// スカラーの既定値を、初期値の欄に入れる文字で返す
 export const getDefaultValue = (dataType: string): string => {
   if (dataType.startsWith("STRING[") || dataType === "STRING") return "";
+  if (dataType in TIME_DEFAULTS) return TIME_DEFAULTS[dataType];
   switch (dataType) {
     case "BOOL":
       return "false";
@@ -153,35 +163,12 @@ export const getDefaultValue = (dataType: string): string => {
   }
 };
 
-// 入力値をパース
-export const parseValue = (input: string, dataType: string): any => {
-  switch (dataType) {
-    case "BOOL":
-      return input.toLowerCase() === "true" || input === "1";
-    case "STRING":
-      return input;
-    case "REAL":
-    case "LREAL":
-      return parseFloat(input) || 0;
-    default:
-      if (dataType.startsWith("STRING[")) return input;
-      return parseInt(input, 10) || 0;
-  }
-};
-
-// 数値フォーマット
-export const formatNumeric = (
-  value: number,
-  format: "dec" | "hex" | "bin",
-): string => {
-  switch (format) {
-    case "hex":
-      return "0x" + (value >>> 0).toString(16).toUpperCase();
-    case "bin":
-      return "0b" + (value >>> 0).toString(2);
-    default:
-      return String(value);
-  }
+// スカラーの既定値を、ホストに送る値で返す（BOOL は真偽、数値は数、STRING と時間・日付は文字）
+const scalarDefault = (dataType: string): unknown => {
+  if (dataType === "BOOL") return false;
+  if (dataType.startsWith("STRING[") || dataType === "STRING") return "";
+  if (dataType in TIME_DEFAULTS) return TIME_DEFAULTS[dataType];
+  return 0;
 };
 
 // データ型のワード数を取得
@@ -212,31 +199,6 @@ export const getWordCount = (
   return 1;
 };
 
-// 構造体のデフォルト値を再帰的に生成
-export const generateStructDefault = (
-  typeName: string,
-  structTypes: application.StructTypeDTO[],
-): any => {
-  const st = structTypes.find((s) => s.name === typeName);
-  if (!st) return {};
-  const obj: Record<string, any> = {};
-  for (const f of st.fields) {
-    const arr = parseArrayTypeFE(f.dataType);
-    if (arr) {
-      obj[f.name] = Array.from({ length: arr.size }, () =>
-        isStructType(arr.elemType)
-          ? generateStructDefault(arr.elemType, structTypes)
-          : parseValue(getDefaultValue(arr.elemType), arr.elemType),
-      );
-    } else if (isStructType(f.dataType)) {
-      obj[f.name] = generateStructDefault(f.dataType, structTypes);
-    } else {
-      obj[f.name] = parseValue(getDefaultValue(f.dataType), f.dataType);
-    }
-  }
-  return obj;
-};
-
 // カテゴリ・要素型・STRING長からベース要素型文字列を解決するヘルパー
 export const resolveBaseElemType = (
   category: "scalar" | "struct",
@@ -247,7 +209,7 @@ export const resolveBaseElemType = (
   return elemType === "STRING" ? `STRING[${stringLength}]` : elemType;
 };
 
-// 任意データ型のデフォルト値を再帰生成するヘルパー
+// 任意データ型の既定値を作る（配列は要素ごと、構造体はフィールドごとに、型に合った値で埋める）
 export const generateDefaultForType = (
   dataType: string,
   structTypes: application.StructTypeDTO[],
@@ -258,9 +220,15 @@ export const generateDefaultForType = (
       generateDefaultForType(arr.elemType, structTypes),
     );
   }
-  if (isStructType(dataType))
-    return generateStructDefault(dataType, structTypes);
-  return parseValue(getDefaultValue(dataType), dataType);
+  if (isStructType(dataType)) {
+    const st = structTypes.find((s) => s.name === dataType);
+    const obj: Record<string, unknown> = {};
+    for (const f of st?.fields ?? []) {
+      obj[f.name] = generateDefaultForType(f.dataType, structTypes);
+    }
+    return obj;
+  }
+  return scalarDefault(dataType);
 };
 
 // フラット化された行の型定義

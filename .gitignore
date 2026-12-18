@@ -6,3 +6,8 @@ frontend/e2e/.results/
 frontend/e2e/.screenshots/
 # Wails が npm install の要否を判断するために書くメモ（PC ごとに値が変わる）
 frontend/package.json.md5
+# カバレッジの結果（npm run test:coverage・CI の Go のカバレッジ）
+frontend/coverage/
+coverage.out
+coverage.txt
+coverage.html
