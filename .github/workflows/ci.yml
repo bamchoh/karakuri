@@ -69,7 +69,9 @@ jobs:
         run: go vet ./...
 
       # カバレッジは internal の全部を、どのパッケージのテストで通ったかによらず数える（-coverpkg）
+      # bash で動かす（PowerShell は -coverprofile=coverage.out を「-coverprofile=coverage」と「.out」に分けて渡す）
       - name: Go のテスト（カバレッジつき）
+        shell: bash
         run: go test -count=1 -coverpkg=./internal/... -coverprofile=coverage.out ./...
 
       # パッケージごとの割合と、テストで一度も通らない関数を、実行のページの要約に書く（合否には使わない。#157）
