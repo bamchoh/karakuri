@@ -1,0 +1,6 @@
+# 他社製のクライアント（Python）。internal/protocols/interop_python_test.go が使う。
+# 版は固定する（ライブラリの版が変わって結果が変わっても、Karakuri の変更と見分けられるように）
+pymodbus==3.16.3
+asyncua==2.2.0
+pymcprotocol==0.3.0
+fins==1.0.5
