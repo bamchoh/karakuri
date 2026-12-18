@@ -85,6 +85,7 @@ go build ./...
 - 対象: `utils/keyboard.ts`（一覧の行を Enter / Space で選ぶ）、`utils/browseTree.ts`（参照のツリーの見えている行と、矢印キーで動く先）、`utils/address.ts`（アドレスの表示と入力の変換・範囲の検査・マッピング先のエリアの決め方）、`utils/register.ts`（ワードの結合・分解・書式）、`components/registerList.ts`（行の組み立て・選択の移動）、`utils/windowTitle.ts`（タイトルバーの文字）、`utils/rows.ts`（行を足せる表の行の追加・削除・更新）、`utils/certificates.ts`（証明書の一覧の分け方・書式）、`utils/watch.ts`（下の帯のモニタリングの入力の読み方・候補の絞り込み・畳んだ行の隠し方）、`utils/structForm.ts`（構造体型のダイアログの行と型の文字列の変換・検査）、`utils/valueInput.ts`（変数の値の入力の読み方。読めない入力は黙って 0 などにせずエラー。書く前に出す、型に入れられる値 `valueInputHint()`）、`utils/mappingOrder.ts`（マッピングの並びの既定・型が STRING を含むか）、`utils/messages.ts`（失敗の理由の文・時刻の書き方・サーバーの状態の表示名）、`utils/bulkRows.ts`（一括マッピング編集の、変わった行）、`utils/panelHeight.ts`（下の帯の高さの範囲とキー操作）、`components/variableTypes.ts`（データ型の文字列の読み書き・ワード数・既定値。時間と日付の既定値はホストと同じ `T#0ms` など）、`theme.test.ts`（`App.css` の文字の色が変数を使い、どの面の上でもコントラストが 4.5:1 以上。#154 U21）
 - **上限・既定値・プロトコルの名前を画面に書かない**（#154 MD15）: ポーリングとサブスクリプションの周期・項目の数・失敗の回数の範囲は `ClientPollingDTO.limits` / `ClientSubscriptionDTO.limits`、HTTP API のポートの範囲は `GetHTTPAPIStatus()` の `minPort` / `maxPort` から読む。画面のコード（コメントを除く）にプロトコルの名前があれば `protocolNeutral.test.ts` が落ちる
 - 画面の動き（クリック・入力・表示）は、こちらではなく Playwright で確かめる。**計算や変換を足すときは、コンポーネントの中に書かず純粋な関数にして、ここにテストを足す**
+- プロパティベーステスト（fast-check。バージョンは固定）は `*.property.test.ts`（#155。書き方は「テストの構成」のプロパティベーステスト）
 - 設定は `frontend/vite.config.ts` の `test`（`src/**/*.test.ts` だけを対象にする。`e2e/*.spec.ts` は Playwright のテスト）。Vitest のバージョンは固定
 - カバレッジは `npm run test:coverage`（`@vitest/coverage-v8`。結果は `frontend/coverage/`）。数えるのは純粋な関数の `.ts` だけ（コンポーネントの `.tsx` とフックの `use*.ts` は Playwright で確かめるので数えない）
 - テストのファイルも `npm run build` の型検査の対象
@@ -813,6 +814,10 @@ JavaScript（goja）でPLC動作を記述。
   - 変数とレジスタの同期（`adapter/property_test.go`）: ランダムな型の変数を、ワードのエリア・それをビットで見るエリア・別のビットのエリアに、ランダムな並びで重ならないように置き、変数への書き込み・ワードでの書き込み・ビットでの書き込みをランダムに並べる。どの変数もメモリと一致し、書いた範囲に重ならない変数は変わらない
   - 接続先との同期（`adapter/device_sync_property_test.go`。ステートフル）: 変数への書き込み・機器の側の変更・ポーリングの 1 周・送っている間の変更・書き込みの失敗・ワードの並びの変更をランダムに並べる。機器が先（読む前・マッピングを変えたあと読み直す前は書かない）・書けないエリアに書かない・落ち着いたら変数と機器が一致・変数だけが書かれたなら変数の値、機器だけが変わったなら機器の値が残る（両方ならどちらか）
     - 機器の内容は、変数の値にしてから書き直した形（`canon()`）で比べる（BOOL のワードの 2 など、変数では作り直せない内容があるため）
+  - アドレスの書き方（各プロトコルの `address_property_test.go`。Modbus・FINS・SLMP）: どのエリア・どの番号（最後まで）・どのビットの位置でも、PLC の書き方（大文字・小文字・前のゼロ・空白・別名の前の文字）で書いたものを、正しいエリアとアドレスに読む（逆の向き、読めたものが範囲に収まることは `FuzzParseAddress`）
+  - 画面（`utils/address.property.test.ts`、fast-check）: アドレスの表示と入力の往復・表示が 1 通りに決まる・別の書き方、マッピングの重なりの判定がビットを数え上げたモデルと一致する・範囲の検査を通ったものがはみ出さない
+    - **fast-check 5 の `fc.assert` は Promise を返す。`it` を async にして `await fc.assert(...)` と書く**（待たないと、失敗しても「処理されない例外」になるだけで、テストは通る）
+    - 境目（隣り合う 2 つ）のような、まれにしか出ない入力は、生成を小さい範囲に寄せるか回数を増やす（100 通りでは、重なりの判定の `<` を `<=` にしたものに気づかなかった）
   - シリアルのフレームの切り出し（`fins/hostlink_property_test.go`・`slmp/mc_serial_property_test.go`。Host Link と、MC プロトコルの形式 4 / 5 × サムチェックあり / なし）: 届いたバイトがどこで分かれて届いても応答は同じ。ごみ・途中で切れたフレームのあとに正しいフレームが届いたら、最後の応答は、正しいフレームだけのときと同じ
     - 形式 5 のごみは、DLE で終わらず DLE ETX を含まないものだけ（DLE で終わると次の DLE STX が「重ねた DLE + STX」に、DLE ETX で終わると次の 2 バイトがサムチェックに読める。形の上で見分けられない）
   - モデルとの比較（`domain/protocol/sparse/property_test.go`）: 遅延確保のメモリを、ふつうの配列と比べる（ワード・ビット・ビットの位置からのワードの読み書き。確保しているページは 0 でないワードのあるページだけ）
