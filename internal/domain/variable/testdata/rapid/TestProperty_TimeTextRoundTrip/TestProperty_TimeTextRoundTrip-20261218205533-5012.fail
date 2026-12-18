@@ -1,7 +1,0 @@
-# 2026/12/18 20:55:34.021421 [TestProperty_TimeTextRoundTrip] [rapid] draw time: -2147483648
-# 2026/12/18 20:55:34.021421 [TestProperty_TimeTextRoundTrip] TIME -2147483648 → "T#-24d20h31m23s648ms" → 0, TIME "T#-24d20h31m23s648ms" は範囲（T#-24d20h31m23s648ms〜T#24d20h31m23s647ms）を超えています
-# 
-v0.4.8#13371419510825752791
-0x1083f24a5cd91b
-0x1fa1f1228b874c
-0xffffffffffffffff
