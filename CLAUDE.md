@@ -803,6 +803,10 @@ JavaScript（goja）でPLC動作を記述。
   - 置いたファイルは書き換えない（利用者の手元にあるファイルの代わり）。保存の形を変えて、保存し直したものが元と違うのが正しいときは、期待する内容を `<名前>.expected.json` に置く
   - 保存の形を変えたら、新しいバージョンのファイルを足す: `KARAKURI_WRITE_PROJECT_FIXTURE=v0.0.49 go test -run TestWriteProjectFixture ./internal/protocols`（全プロトコルのサーバーと接続先・全部の型の変数・構造体型・マッピング・公開・スクリプト・モニタリングを、既定値でない値で作る）
 - **後片付けの漏れ**（`internal/protocols/leak_test.go`）: サーバーの起動・停止、クライアントの送信・切断・削除、ポーリングとサブスクリプションの開始・停止、スクリプトの開始・停止を 20 回くり返して、ゴルーチンが増えないことを確かめる（Modbus TCP・FINS・SLMP・OPC UA）。シリアル（Modbus RTU / ASCII・Host Link・MC プロトコル）は、実機の試験 `TestHW_NoGoroutineLeak_Serial`（`integration_serial_hw_test.go`。`KARAKURI_SERIAL_PAIR` を設定したときだけ）
+- **長時間運転**（`internal/protocols/soak_test.go`。#159）: サーバー 4 つ（Modbus TCP・FINS・SLMP・OPC UA）・自分のサーバーへのポーリングと変数の同期・OPC UA のサブスクリプション・スクリプトを動かし続け、一定の間隔でゴルーチン・ヒープ・周回の数を記録する。記録のたびに、どれも動き続けているか（周回・同期した変数・通知・カウンターが進む、読み取りと同期の状態が ok、アプリ全体のログにエラーがない）を、終わりに、ゴルーチンとヒープが増え続けていないかを確かめる
+  - 環境変数 `KARAKURI_SOAK`（`1h` など）を設定したときだけ動く。記録の間隔は `KARAKURI_SOAK_SAMPLE`（既定 1m）。`KARAKURI_SOAK=1h go test -run TestSoak -timeout 2h -v ./internal/protocols`
+  - CI では、毎晩 1 回、Linux で競合検出を有効にして 1 時間流す（`.github/workflows/soak.yml`。Actions の画面から、時間を指定して手で流すこともできる）。記録は実行の要約に出る
+- **1 回の要求の上限の表**（#159）: 上限のちょうど（通る）と 1 つ超え（断る）を、サーバーの処理に直接フレームを渡して確かめる。Modbus は `rtu/rtu_test.go` の `TestProcess_QuantityLimits`、FINS は `fins/limits_test.go`（読み出し 999 個・書き込みと複合読み出しはフレームの最大長 2012 バイトまで・エリアの最後）、SLMP は `slmp/limits_test.go`（一括 960 / 7168 点・ランダム読み出し 192 点・ランダム書き込み（ビット）188 点・デバイスの最後）と `slmp/random_write_limit_test.go`（ランダム書き込み（ワード）の式）
 - **ベンチマーク**（`internal/protocols/bench_test.go`）: 主な経路（Modbus TCP の読み書き・変数の書き込み・OPC UA の読み取り）を、変数 100 個をマッピングした状態で測る。ふだんの `go test` では流れない。`go test -run '^$' -bench . -benchmem ./internal/protocols`
   - CI は、ベンチマークを 1 回ずつ流して、壊れていないかだけを見る（`-benchtime=1x`）。速さは比べない（GitHub の実行環境は、速さが 1〜2 割ぶれる）。遅くなる作りは、回数で確かめるテストで見つける
   - 2026-11-17 の開発 PC（i7-11800H）: 保持レジスタ 125 個の読み取り 20µs、100 個の書き込み 0.29ms（変数 100 個と FINS の DM に反映）、変数 1 つの書き込み 3µs、OPC UA の読み取り 45µs
