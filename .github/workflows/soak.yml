@@ -1,0 +1,49 @@
+name: 長時間運転
+
+# サーバー 4 つ・ポーリング・変数の同期・サブスクリプション・スクリプトを動かし続け、
+# ゴルーチン・ヒープ・周回が増え続けない（止まらない）ことを確かめる（internal/protocols/soak_test.go。#159）。
+# 毎晩 1 回（日本時間 3 時）と、Actions の画面から手で流す。ふだんの CI では流さない（1 時間かかる）
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: 動かす時間（Go の書き方。例: 1h、30m）
+        default: 1h
+      sample:
+        description: 記録の間隔
+        default: 1m
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    name: 長時間運転（Linux、競合検出あり）
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: 長時間運転
+        env:
+          KARAKURI_SOAK: ${{ inputs.duration || '1h' }}
+          KARAKURI_SOAK_SAMPLE: ${{ inputs.sample || '1m' }}
+        run: |
+          set -o pipefail
+          go test -race -count=1 -run '^TestSoak$' -timeout 110m -v ./internal/protocols | tee soak.log
+
+      - name: 記録を要約に書く
+        if: always()
+        run: |
+          {
+            echo '```'
+            grep -E 'soak_test.go|^--- |^(ok|FAIL)' soak.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
