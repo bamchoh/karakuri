@@ -799,7 +799,7 @@ JavaScript（goja）でPLC動作を記述。
   - 実際の COM ポートでの試験: `rtu/serial_hw_test.go`（配線・RTU と ASCII の読み書き・応答の時間）と `rtu/serial_hw_unplug_test.go`（手で抜き差しする）、`internal/protocols/integration_serial_hw_test.go`（Karakuri の Modbus RTU / ASCII・FINS の Host Link・MC プロトコル（シリアル）のサーバーに、同じプロトコルのクライアントからつなぐ。ポーリングと変数マッピングも）。COM ポートを取り合うので、パッケージをまたいで流すときは `go test -p 1` にする。2 つのポートをクロスでつなぎ、環境変数 `KARAKURI_SERIAL_PAIR`（`COM4,COM6` の形。サーバー側, マスター側）を設定したときだけ動く（CI では飛ばす）。抜き差しは `KARAKURI_SERIAL_UNPLUG=1` も要る。CPU の使い方は OS の側（`Get-Process rtu.test` の `TotalProcessorTime`）で見る（Go の `runtime/metrics` の CPU 時間は、システムコールの中の時間を数えない）
 - **OPC UA**（`internal/protocols/opcua/`）: 実際の OPC UA クライアントでつなぐ。`host_integration_test.go` は実際の変数ストアを使う（他のテストはフェイクの変数ストアを使うため、変数ストアが持つ値の型や型変換を通らない）
 - 設定フォルダに書き込むパッケージのテストは、`TestMain` で `KARAKURI_CONFIG_DIR` を一時フォルダに向ける
-- **プロジェクトのファイルの互換**（`internal/protocols/project_compat_test.go`）: `testdata/projects/` の各ファイル（そのバージョンのアプリで保存したもの。いまは `v0.0.48.json`・`v0.0.51.json`・`v0.0.52.json`（モニタリングに変数・接続先の値が入った）・`v0.0.53.json`（マッピングに文字の並び `byteOrder` が入った）。v0.0.48 は、OPC UA のセキュリティの項目が既定値で増えるので `v0.0.48.expected.json` と比べる）を読み込んで保存し直し、元と同じになることを確かめる。読み込みは、読めない変数・構造体型・コマンドなどを黙って読み飛ばすので、エラーにならないだけでは足りない
+- **プロジェクトのファイルの互換**（`internal/protocols/project_compat_test.go`）: `testdata/projects/` の各ファイル（そのバージョンのアプリで保存したもの。いまは `v0.0.48.json`・`v0.0.51.json`・`v0.0.52.json`（モニタリングに変数・接続先の値が入った）・`v0.0.53.json`（マッピングに文字の並び `byteOrder` が入った）。v0.0.48 は、OPC UA のセキュリティの項目が既定値で増えるので `v0.0.48.expected.json` と比べる。どれも、構造体の中の LINT を文字列で保存し直すようになったので `expected.json` がある）を読み込んで保存し直し、元と同じになることを確かめる。読み込みは、読めない変数・構造体型・コマンドなどを黙って読み飛ばすので、エラーにならないだけでは足りない
   - 置いたファイルは書き換えない（利用者の手元にあるファイルの代わり）。保存の形を変えて、保存し直したものが元と違うのが正しいときは、期待する内容を `<名前>.expected.json` に置く
   - 保存の形を変えたら、新しいバージョンのファイルを足す: `KARAKURI_WRITE_PROJECT_FIXTURE=v0.0.49 go test -run TestWriteProjectFixture ./internal/protocols`（全プロトコルのサーバーと接続先・全部の型の変数・構造体型・マッピング・公開・スクリプト・モニタリングを、既定値でない値で作る）
 - **後片付けの漏れ**（`internal/protocols/leak_test.go`）: サーバーの起動・停止、クライアントの送信・切断・削除、ポーリングとサブスクリプションの開始・停止、スクリプトの開始・停止を 20 回くり返して、ゴルーチンが増えないことを確かめる（Modbus TCP・FINS・SLMP・OPC UA）。シリアル（Modbus RTU / ASCII・Host Link・MC プロトコル）は、実機の試験 `TestHW_NoGoroutineLeak_Serial`（`integration_serial_hw_test.go`。`KARAKURI_SERIAL_PAIR` を設定したときだけ）
@@ -818,6 +818,11 @@ JavaScript（goja）でPLC動作を記述。
   - 画面（`utils/address.property.test.ts`、fast-check）: アドレスの表示と入力の往復・表示が 1 通りに決まる・別の書き方、マッピングの重なりの判定がビットを数え上げたモデルと一致する・範囲の検査を通ったものがはみ出さない
     - **fast-check 5 の `fc.assert` は Promise を返す。`it` を async にして `await fc.assert(...)` と書く**（待たないと、失敗しても「処理されない例外」になるだけで、テストは通る）
     - 境目（隣り合う 2 つ）のような、まれにしか出ない入力は、生成を小さい範囲に寄せるか回数を増やす（100 通りでは、重なりの判定の `<` を `<=` にしたものに気づかなかった）
+  - シリアルのフレームの切り出し（`fins/hostlink_property_test.go`・`slmp/mc_serial_property_test.go`。Host Link と、MC プロトコルの形式 4 / 5 × サムチェックあり / なし）: 届いたバイトがどこで分かれて届いても応答は同じ。ごみ・途中で切れたフレームのあとに正しいフレームが届いたら、最後の応答は、正しいフレームだけのときと同じ
+    - 形式 5 のごみは、DLE で終わらず DLE ETX を含まないものだけ（DLE で終わると次の DLE STX が「重ねた DLE + STX」に、DLE ETX で終わると次の 2 バイトがサムチェックに読める。形の上で見分けられない）
+  - モデルとの比較（`domain/protocol/sparse/property_test.go`）: 遅延確保のメモリを、ふつうの配列と比べる（ワード・ビット・ビットの位置からのワードの読み書き。確保しているページは 0 でないワードのあるページだけ）
+  - プロジェクトの往復（`application/project_property_test.go`）: ランダムな構造体型・変数（どの型の、どの値も）・マッピング・スクリプトを、保存して（JSON にして）読み込み、また保存すると同じ
+    - これで見つけて直した: 多次元配列・構造体の中の LINT / ULINT を、保存は JSON の数で書き、読み込みは float64 で読んでいた（2^53 を超える桁が落ち、ULINT の最大値を持つ構造体は、範囲外として変数ごと既定値になった）。保存は `stringify64()` で文字列に、読み込みは `VariableDTO.UnmarshalJSON()` で数を int64 / uint64 のまま読む（以前のファイルも桁を落とさない）。テストは `project_lint_test.go`
   - 失敗の記録（`testdata/rapid/`）は git に入れない（ミューテーションテストでも書かれる）。不具合が見つかったら、直して、小さくした例をふつうのテストに書く
   - 生成器は、型から値を直接作る（型を選び直して探す作りにすると、rapid が例を小さくするときに同じ型しか出なくなり、値を作れない）
 - **ミューテーションテスト**（テストが、わざと壊したコードに気づくか。#157）: go-gremlins（`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`。Windows で動き、作業コピーは書き換えない）。CI では流さない（Modbus のパッケージだけで 30 分かかる）。テストを足したとき・境界の比較を変えたときに、手元でパッケージごとに流す
@@ -1287,7 +1292,7 @@ FINS のコマンドを Host Link（SYSMAC WAY）に載せて、シリアルで�
 
 - **エラー**: `{"error": "理由"}`。入力の誤り・操作の失敗は 400、パスで指した変数・接続先・保存したコマンドがないときは 404。成功して返すものがなければ 204、作ったら 201
 - **変数・接続先は、パスに ID か名前のどちらでも書ける**（`{ref}`。ID を先に探す。接続先の名前が重なれば、追加した順で最初のもの）。保存したコマンド（`{cmd}`）も同じ
-- **値の JSON**: LINT / ULINT は、読むときは文字列（構造体・配列の中も。`PLCService.ReadVariableValue()`）。書くときは数値でも文字列でもよく、数値は桁を落とさずに読む（`decodeValueBody()` が `json.Number` を int64 / uint64 にする）
+- **値の JSON**: LINT / ULINT は、読むときは文字列（構造体・配列の中も。`stringify64()`。プロジェクトの保存と変数の一覧も同じ）。書くときは数値でも文字列でもよく、数値は桁を落とさずに読む（`decodeValueBody()` が `json.Number` を int64 / uint64 にする）
 - **フィールド・要素**: `/api/variables/{ref}/value?path=speed`（`[1]`、`[1].name`。添字は宣言どおり）。`/api/values` のキーは「名前 + パス」（`Motor1.speed`、`Values[1]`）。名前に `.` を含む変数があっても、いちばん長く一致する名前を選ぶ（`resolveValueKey()`）
 - **`PUT /api/values`**: 先にすべてのキーの変数があるかを確かめ、なければ 1 つも書かない。書くのは名前順で、途中で書けないものがあればそこで止まる（それより前は書かれている）
 - **メモリ（アドレスを文字で）**: `/api/memory/{protocolType}/words`・`/bits`（`GET ?address=D10&count=2`、`PUT {"address":"D10.3","value":true}`）。アドレスは PLC の書き方で、書き方はプロトコルが決める（`protocol.AddressParser`。SLMP / MC プロトコルは `D10`・`D10.3`（ビットの位置は 16 進）・`X1F`、FINS は `D100`・`CIO 100.05`・`W10.15`・`TF5`・`E0_100`、Modbus は `40001`・`40001.3`・`00001`）。`PLCService.ResolveMemoryAddress()` がエリアと 0 始まりのアドレスに直す

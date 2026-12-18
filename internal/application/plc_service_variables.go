@@ -439,7 +439,7 @@ func (s *PLCService) variableToDTO(v *variable.Variable) *VariableDTO {
 		ID:              v.ID,
 		Name:            v.Name,
 		DataType:        string(v.DataType),
-		Value:           normalizeVariableValueForJSON(v.Value, v.DataType),
+		Value:           stringify64(v.Value),
 		Mappings:        mappingDTOs,
 		NodePublishings: npDTOs,
 	}
@@ -457,43 +457,6 @@ func (s *PLCService) sortedServerInstances() []*serverInstance {
 		return insts[i].addedOrder < insts[j].addedOrder
 	})
 	return insts
-}
-
-// normalizeVariableValueForJSON はJSONシリアライズ時の精度損失を防ぐため
-// LINT/ULINT の int64/uint64 値を文字列に変換する
-// JavaScript の Number は ±2^53 を超える整数を正確に表現できないため
-func normalizeVariableValueForJSON(value interface{}, dt variable.DataType) interface{} {
-	switch dt {
-	case variable.TypeLINT:
-		if val, ok := value.(int64); ok {
-			return fmt.Sprintf("%d", val)
-		}
-	case variable.TypeULINT:
-		if val, ok := value.(uint64); ok {
-			return fmt.Sprintf("%d", val)
-		}
-	default:
-		// ARRAY[LINT;n] / ARRAY[ULINT;n] の要素も文字列化する
-		if dt.IsArrayType() {
-			elemType, _, err := variable.ParseArrayType(dt)
-			if err != nil {
-				return value
-			}
-			if elemType != variable.TypeLINT && elemType != variable.TypeULINT {
-				return value
-			}
-			arr, ok := value.([]interface{})
-			if !ok {
-				return value
-			}
-			result := make([]interface{}, len(arr))
-			for i, v := range arr {
-				result[i] = normalizeVariableValueForJSON(v, elemType)
-			}
-			return result
-		}
-	}
-	return value
 }
 
 // dataTypeDescription はデータ型の説明を返す
@@ -554,7 +517,9 @@ func (s *PLCService) ReadVariableValue(id, fieldPath string) (interface{}, error
 	return stringify64(val), nil
 }
 
-// stringify64 は値の中の int64 / uint64（LINT / ULINT）を 10 進の文字列にする
+// stringify64 は値の中の int64 / uint64（LINT / ULINT）を 10 進の文字列にする（構造体・多次元配列・構造体の配列の中も）。
+// プロジェクトの保存・画面への一覧・HTTP API で使う。以前は保存と一覧が、スカラーと 1 次元の配列の要素しか文字列にせず、
+// 多次元配列・構造体の中の値は、保存して読み込むと 2^53 を超える桁が落ちた（#155 のプロパティベーステストで見つけた）
 func stringify64(value interface{}) interface{} {
 	switch v := value.(type) {
 	case int64:

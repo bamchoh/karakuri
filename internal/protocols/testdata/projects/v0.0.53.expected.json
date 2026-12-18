@@ -1,0 +1,1842 @@
+{
+  "servers": [
+    {
+      "protocolType": "modbus-ascii",
+      "variant": "ascii",
+      "settings": {
+        "baudRate": 9600,
+        "dataBits": 7,
+        "parity": "O",
+        "serialPort": "COM1",
+        "stopBits": 1
+      },
+      "unitIdSettings": {
+        "min": 1,
+        "max": 247,
+        "disabledIds": [
+          3,
+          7
+        ]
+      }
+    },
+    {
+      "protocolType": "opcua",
+      "variant": "",
+      "settings": {
+        "allowAnonymous": "no",
+        "application_name": "Karakuri PLC Simulator",
+        "endpointHost": "",
+        "host": "0.0.0.0",
+        "manufacture_name": "karakuri",
+        "namespace": "urn:karakuri:plc",
+        "port": 4841,
+        "product_uri": "urn:karakuri",
+        "securityEndpoints": [
+          {
+            "mode": "Both",
+            "policy": "ECC_nistP384"
+          }
+        ],
+        "trustClients": "trusted",
+        "users": [
+          {
+            "password": "secret",
+            "userName": "userName1"
+          }
+        ]
+      }
+    },
+    {
+      "protocolType": "fins",
+      "variant": "ethernet",
+      "settings": {
+        "host": "0.0.0.0",
+        "node": 2,
+        "port": 9601,
+        "transport": "tcp"
+      }
+    },
+    {
+      "protocolType": "fins-hostlink",
+      "variant": "hostlink",
+      "settings": {
+        "baudRate": 9600,
+        "dataBits": 7,
+        "parity": "O",
+        "serialPort": "COM1",
+        "stopBits": 2,
+        "unit": 1
+      }
+    },
+    {
+      "protocolType": "slmp",
+      "variant": "ethernet",
+      "settings": {
+        "host": "0.0.0.0",
+        "port": 5008,
+        "transport": "udp"
+      }
+    },
+    {
+      "protocolType": "mc-serial",
+      "variant": "4c",
+      "settings": {
+        "baudRate": 9600,
+        "dataBits": 8,
+        "format": 5,
+        "parity": "O",
+        "serialPort": "COM1",
+        "station": 1,
+        "stopBits": 1,
+        "sumCheck": "off"
+      }
+    },
+    {
+      "protocolType": "modbus-tcp",
+      "variant": "tcp",
+      "settings": {
+        "tcpAddress": "0.0.0.0",
+        "tcpPort": 503
+      },
+      "unitIdSettings": {
+        "min": 1,
+        "max": 247,
+        "disabledIds": [
+          3,
+          7
+        ]
+      }
+    },
+    {
+      "protocolType": "modbus-rtu",
+      "variant": "rtu",
+      "settings": {
+        "baudRate": 115200,
+        "dataBits": 8,
+        "parity": "O",
+        "serialPort": "COM1",
+        "stopBits": 1
+      },
+      "unitIdSettings": {
+        "min": 1,
+        "max": 247,
+        "disabledIds": [
+          3,
+          7
+        ]
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "741997a5-3932-424b-8f05-e30885fc6483",
+      "name": "カウンター",
+      "code": "vars.Int = vars.Int + 1;",
+      "intervalMs": 100,
+      "isRunning": false,
+      "order": 0
+    },
+    {
+      "id": "6289c187-350a-4a27-8402-cdff291027f2",
+      "name": "BigInt",
+      "code": "vars.Lint = vars.Lint + 1n;\nconsole.log(vars.Lint);",
+      "intervalMs": 1000,
+      "isRunning": false,
+      "order": 0
+    }
+  ],
+  "monitoringItems": [
+    {
+      "id": "24a0fdb7-2d29-4a89-a6d0-19f19157c888",
+      "order": 9,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "subscription",
+      "clientId": "d7c612b9-fe6c-48eb-b8c4-32c36d99727c",
+      "summary": "ns=2;s=Int"
+    },
+    {
+      "id": "e9108afe-de42-41d5-aae8-1ec16ffe4b43",
+      "order": 10,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "6eafa12d-6f53-41f3-9fc7-65c5d8e87e04",
+      "summary": "0101 メモリエリアの読み出し D0 から 1 個"
+    },
+    {
+      "id": "a1cec6d9-05b5-42c3-be20-1dea990d1ab1",
+      "order": 4,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "variable",
+      "variableId": "9bb516a7-b683-49ed-9bb3-ef52ddb2a729",
+      "fieldPath": "motor.speed"
+    },
+    {
+      "id": "4db5ad5c-c899-48d5-9e3c-22d89508ccc6",
+      "order": 5,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "64285556-ab29-440d-921d-3b04d559e72d",
+      "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+    },
+    {
+      "id": "2f106d50-8cc3-4fe5-9e2d-2231025befb5",
+      "order": 11,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "0e952112-78a3-4b1f-9706-99786c53ad5b",
+      "summary": "0101 メモリエリアの読み出し D0 から 1 個"
+    },
+    {
+      "id": "403633c2-3fce-4c10-811b-6e5f7e94a9c8",
+      "order": 12,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "59663f34-7a95-4374-a35b-f71dd4378edb",
+      "summary": "0401 一括読み出し D0 から 1 点（ワード単位）"
+    },
+    {
+      "id": "7789c83f-5bd8-42fc-a6d7-f112d91601ac",
+      "order": 13,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "a0e94dd6-aede-4e80-92d6-7163ae2b171e",
+      "summary": "0401 一括読み出し D0 から 1 点（ワード単位）"
+    },
+    {
+      "id": "ac643a98-d03d-4bc6-87cb-78deb9eeb13e",
+      "order": 1,
+      "protocolType": "modbus-tcp",
+      "memoryArea": "holdingRegisters",
+      "address": 10,
+      "bitWidth": 32,
+      "endianness": "little",
+      "displayFormat": "hex"
+    },
+    {
+      "id": "31667df6-b746-4f7c-99be-5e78a63d38fd",
+      "order": 2,
+      "protocolType": "modbus-tcp",
+      "memoryArea": "coils",
+      "address": 5,
+      "bitWidth": 1,
+      "endianness": "big",
+      "displayFormat": "decimal"
+    },
+    {
+      "id": "c5fbcc2c-fd3c-424b-ba2f-ccbb37c142a4",
+      "order": 3,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "variable",
+      "variableId": "0ed28cf7-15cf-42e7-b2a7-4e628eeaef55"
+    },
+    {
+      "id": "60c3fdac-10f3-488a-a3b6-6e4cb7f2a5f3",
+      "order": 6,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "d418d48a-49e1-4c55-b651-9f651ff30a2f",
+      "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+    },
+    {
+      "id": "4f8ed0b3-6cca-47d5-b1b6-56953f7f970a",
+      "order": 7,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "8f041ece-11b6-4fe4-a422-6a359cf47166",
+      "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+    },
+    {
+      "id": "3e356a9d-7eb7-4947-b53d-4f5bf7eb1f1f",
+      "order": 8,
+      "protocolType": "",
+      "memoryArea": "",
+      "address": 0,
+      "bitWidth": 0,
+      "endianness": "",
+      "displayFormat": "",
+      "kind": "poll",
+      "clientId": "d7c612b9-fe6c-48eb-b8c4-32c36d99727c",
+      "summary": "Read i=2258 の Value"
+    }
+  ],
+  "variables": [
+    {
+      "id": "5223b0eb-5bb9-475d-b560-b8e3083c40ae",
+      "name": "Bool",
+      "dataType": "BOOL",
+      "value": true,
+      "mappings": [
+        {
+          "protocolType": "modbus-tcp",
+          "memoryArea": "coils",
+          "address": 5,
+          "endianness": "big",
+          "byteOrder": "big"
+        },
+        {
+          "protocolType": "fins",
+          "memoryArea": "CIO_BIT",
+          "address": 5,
+          "endianness": "big",
+          "byteOrder": "big"
+        },
+        {
+          "protocolType": "slmp",
+          "memoryArea": "M",
+          "address": 5,
+          "endianness": "big",
+          "byteOrder": "little"
+        },
+        {
+          "protocolType": "client:64285556-ab29-440d-921d-3b04d559e72d",
+          "memoryArea": "coils",
+          "address": 5,
+          "endianness": "big",
+          "byteOrder": "big"
+        },
+        {
+          "protocolType": "client:6eafa12d-6f53-41f3-9fc7-65c5d8e87e04",
+          "memoryArea": "CIO_BIT",
+          "address": 5,
+          "endianness": "big",
+          "byteOrder": "big"
+        }
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "0f5d2e14-45f6-4326-944e-93b559bdbe3f",
+      "name": "Date",
+      "dataType": "DATE",
+      "value": "D#2024-01-02",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "2fb1b567-0f85-4871-9e44-9509d61736ef",
+      "name": "Dint",
+      "dataType": "DINT",
+      "value": 123456,
+      "mappings": [
+        {
+          "protocolType": "modbus-tcp",
+          "memoryArea": "holdingRegisters",
+          "address": 10,
+          "endianness": "little",
+          "byteOrder": "big"
+        },
+        {
+          "protocolType": "fins",
+          "memoryArea": "CIO",
+          "address": 11,
+          "endianness": "little",
+          "byteOrder": "big"
+        },
+        {
+          "protocolType": "slmp",
+          "memoryArea": "D",
+          "address": 12,
+          "endianness": "little",
+          "byteOrder": "little"
+        },
+        {
+          "protocolType": "client:64285556-ab29-440d-921d-3b04d559e72d",
+          "memoryArea": "holdingRegisters",
+          "address": 13,
+          "endianness": "little",
+          "byteOrder": "big"
+        },
+        {
+          "protocolType": "client:6eafa12d-6f53-41f3-9fc7-65c5d8e87e04",
+          "memoryArea": "CIO",
+          "address": 14,
+          "endianness": "little",
+          "byteOrder": "big"
+        }
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "2478de0f-a5ec-4026-9e35-5d02f9356323",
+      "name": "Dt",
+      "dataType": "DATE_AND_TIME",
+      "value": "DT#2024-01-02-03:04:05",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "4633f352-1bca-44a0-ab2d-9a35011a2aba",
+      "name": "Grid",
+      "dataType": "ARRAY[0..1, 0..2] OF INT",
+      "value": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": true,
+          "accessMode": "read"
+        }
+      ]
+    },
+    {
+      "id": "0ed28cf7-15cf-42e7-b2a7-4e628eeaef55",
+      "name": "Int",
+      "dataType": "INT",
+      "value": -1234,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": true,
+          "accessMode": "read"
+        }
+      ]
+    },
+    {
+      "id": "9bb516a7-b683-49ed-9bb3-ef52ddb2a729",
+      "name": "Line1",
+      "dataType": "Line",
+      "value": {
+        "flags": [
+          true,
+          false,
+          true
+        ],
+        "name": "L1",
+        "points": [
+          {
+            "x": 1,
+            "y": 0.5
+          },
+          {
+            "x": -2,
+            "y": 2.5
+          }
+        ],
+        "total": "9007199254740993"
+      },
+      "mappings": [
+        {
+          "protocolType": "modbus-tcp",
+          "memoryArea": "holdingRegisters",
+          "address": 100,
+          "endianness": "big",
+          "byteOrder": "little"
+        },
+        {
+          "protocolType": "fins",
+          "memoryArea": "CIO",
+          "address": 100,
+          "endianness": "big",
+          "byteOrder": "little"
+        },
+        {
+          "protocolType": "slmp",
+          "memoryArea": "D",
+          "address": 100,
+          "endianness": "big",
+          "byteOrder": "little"
+        },
+        {
+          "protocolType": "client:64285556-ab29-440d-921d-3b04d559e72d",
+          "memoryArea": "holdingRegisters",
+          "address": 100,
+          "endianness": "big",
+          "byteOrder": "little"
+        },
+        {
+          "protocolType": "client:6eafa12d-6f53-41f3-9fc7-65c5d8e87e04",
+          "memoryArea": "CIO",
+          "address": 100,
+          "endianness": "big",
+          "byteOrder": "little"
+        }
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": true,
+          "accessMode": "read"
+        }
+      ]
+    },
+    {
+      "id": "52fe4264-0c43-4620-bc25-e0fd29395288",
+      "name": "Lint",
+      "dataType": "LINT",
+      "value": "-9007199254740993",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "b3b50d59-18de-4af9-bdec-eea8a123720a",
+      "name": "Lreal",
+      "dataType": "LREAL",
+      "value": 3.25,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "2cd01528-78dc-44fa-bab1-afe627a0f384",
+      "name": "OldArray",
+      "dataType": "ARRAY[INT;3]",
+      "value": [
+        7,
+        8,
+        9
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "5d032f01-c4d6-478c-97e0-b2ac3a43be5f",
+      "name": "Points",
+      "dataType": "ARRAY[1..2] OF Point",
+      "value": [
+        {
+          "x": 10,
+          "y": 1
+        },
+        {
+          "x": 20,
+          "y": 2
+        }
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "3c9adfc0-ece4-4472-a4bc-74bb6e31699d",
+      "name": "Real",
+      "dataType": "REAL",
+      "value": 1.5,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "99a95b5e-c607-437d-a1f4-28a67aa96f08",
+      "name": "Sint",
+      "dataType": "SINT",
+      "value": -5,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "cebb92cb-c50f-46e7-81ab-81fb1e5fbf0f",
+      "name": "Str",
+      "dataType": "STRING",
+      "value": "hello",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "a8321d63-3063-41c8-a7fa-9756dfe58b17",
+      "name": "StrN",
+      "dataType": "STRING[8]",
+      "value": "日本",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "a8e25658-c5fb-4757-8ffd-4e11e2064881",
+      "name": "Time",
+      "dataType": "TIME",
+      "value": "T#1h2m3s",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "2db6fc05-0da2-4b30-9aae-101767875b6a",
+      "name": "Tod",
+      "dataType": "TIME_OF_DAY",
+      "value": "TOD#12:30:15",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "4966a165-ccc8-4ecc-af4a-ef4dfe2a69a9",
+      "name": "Udint",
+      "dataType": "UDINT",
+      "value": 4000000000,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "67a93d8c-c004-48e9-a4d2-da053ac61ebd",
+      "name": "Uint",
+      "dataType": "UINT",
+      "value": 65000,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "a9ac3855-db68-42d2-86d7-e4fcee07b46c",
+      "name": "Ulint",
+      "dataType": "ULINT",
+      "value": "18446744073709551615",
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "e991ef0a-942d-49b3-aee7-f377c3b719ca",
+      "name": "Usint",
+      "dataType": "USINT",
+      "value": 200,
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    },
+    {
+      "id": "d1389579-3343-4b7d-bdfc-62e901fce0a7",
+      "name": "Values",
+      "dataType": "ARRAY[1..3] OF DINT",
+      "value": [
+        1,
+        2,
+        3
+      ],
+      "nodePublishings": [
+        {
+          "protocolType": "opcua",
+          "enabled": false,
+          "accessMode": "readwrite"
+        }
+      ]
+    }
+  ],
+  "structTypes": [
+    {
+      "name": "Point",
+      "fields": [
+        {
+          "name": "x",
+          "dataType": "INT",
+          "offset": 0
+        },
+        {
+          "name": "y",
+          "dataType": "REAL",
+          "offset": 1
+        }
+      ],
+      "wordCount": 3
+    },
+    {
+      "name": "Line",
+      "fields": [
+        {
+          "name": "name",
+          "dataType": "STRING[10]",
+          "offset": 0
+        },
+        {
+          "name": "points",
+          "dataType": "ARRAY[0..1] OF Point",
+          "offset": 5
+        },
+        {
+          "name": "flags",
+          "dataType": "ARRAY[1..3] OF BOOL",
+          "offset": 11
+        },
+        {
+          "name": "total",
+          "dataType": "LINT",
+          "offset": 14
+        }
+      ],
+      "wordCount": 18
+    }
+  ],
+  "clients": [
+    {
+      "id": "64285556-ab29-440d-921d-3b04d559e72d",
+      "name": "接続先 Modbus TCP",
+      "protocolType": "modbus-tcp",
+      "settings": {
+        "host": "127.0.0.1",
+        "port": 503,
+        "timeoutMs": 1001,
+        "unitId": 2
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "1",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "2",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "3",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "4",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "dea71671-1ec1-4922-a18d-1a0ed3bfbd55",
+          "name": "FC01 コイルの読み取り",
+          "mode": "build",
+          "commandId": "1",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "01 00 00 00 01",
+          "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "a23058f4-cbf6-4b8d-96e4-c705d2e88109",
+          "name": "FC02 入力ステータスの読み取り",
+          "mode": "build",
+          "commandId": "2",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "02 00 00 00 01",
+          "summary": "FC02 入力ステータスの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "6588c0f3-16f3-441e-b9ed-f2b0653e9feb",
+          "name": "FC03 保持レジスタの読み取り",
+          "mode": "build",
+          "commandId": "3",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "03 00 00 00 01",
+          "summary": "FC03 保持レジスタの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "8efbf45b-5941-4b86-bac8-8a1e3b12ae5b",
+          "name": "FC04 入力レジスタの読み取り",
+          "mode": "build",
+          "commandId": "4",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "04 00 00 00 01",
+          "summary": "FC04 入力レジスタの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "a942f42c-1c34-4ceb-ac3c-7f886c5f7b59",
+          "name": "FC05 コイル 1 点の書き込み",
+          "mode": "build",
+          "commandId": "5",
+          "params": {
+            "address": 0,
+            "value": "on"
+          },
+          "request": "05 00 00 FF 00",
+          "summary": "FC05 コイル 1 点の書き込み アドレス 0 = ON"
+        },
+        {
+          "id": "184074c0-1adc-449f-8330-ae7cdea575bb",
+          "name": "FC06 保持レジスタ 1 点の書き込み",
+          "mode": "build",
+          "commandId": "6",
+          "params": {
+            "address": 0,
+            "value": "0"
+          },
+          "request": "06 00 00 00 00",
+          "summary": "FC06 保持レジスタ 1 点の書き込み アドレス 0 = 0 (0x0000)"
+        },
+        {
+          "id": "2f2b3ddc-054c-4c13-8ad2-bee7545662b9",
+          "name": "FC15 コイルの複数書き込み",
+          "mode": "build",
+          "commandId": "15",
+          "params": {
+            "address": 0,
+            "values": "1"
+          },
+          "request": "0F 00 00 00 01 01 01",
+          "summary": "FC15 コイルの複数書き込み アドレス 0 から 1 個"
+        },
+        {
+          "id": "9eae4fa6-3967-4839-8d97-c748ada818f8",
+          "name": "FC16 保持レジスタの複数書き込み",
+          "mode": "build",
+          "commandId": "16",
+          "params": {
+            "address": 0,
+            "values": "0"
+          },
+          "request": "10 00 00 00 01 02 00 00",
+          "summary": "FC16 保持レジスタの複数書き込み アドレス 0 から 1 個"
+        },
+        {
+          "id": "70d02cb1-7001-4f02-bdaf-acd74defc36b",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 00 00 00 01",
+          "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+        }
+      ]
+    },
+    {
+      "id": "d418d48a-49e1-4c55-b651-9f651ff30a2f",
+      "name": "接続先 Modbus RTU",
+      "protocolType": "modbus-rtu",
+      "settings": {
+        "baudRate": 115200,
+        "dataBits": 8,
+        "parity": "O",
+        "serialPort": "COM1",
+        "stopBits": 1,
+        "timeoutMs": 1001,
+        "unitId": 2
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "1",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "2",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "3",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "4",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "1d3164e5-9916-41a9-af6f-333f17043c3d",
+          "name": "FC01 コイルの読み取り",
+          "mode": "build",
+          "commandId": "1",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "01 00 00 00 01",
+          "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "8ced2e12-7cf9-4c7e-8ac3-b9cff74c635f",
+          "name": "FC02 入力ステータスの読み取り",
+          "mode": "build",
+          "commandId": "2",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "02 00 00 00 01",
+          "summary": "FC02 入力ステータスの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "6333f4af-c38c-4a94-a230-cfe146d19c79",
+          "name": "FC03 保持レジスタの読み取り",
+          "mode": "build",
+          "commandId": "3",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "03 00 00 00 01",
+          "summary": "FC03 保持レジスタの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "c0ffbe4b-864c-4e62-92e1-0be1c55a52cd",
+          "name": "FC04 入力レジスタの読み取り",
+          "mode": "build",
+          "commandId": "4",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "04 00 00 00 01",
+          "summary": "FC04 入力レジスタの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "9ccb20f9-a856-46dc-9154-1f9b428035ef",
+          "name": "FC05 コイル 1 点の書き込み",
+          "mode": "build",
+          "commandId": "5",
+          "params": {
+            "address": 0,
+            "value": "on"
+          },
+          "request": "05 00 00 FF 00",
+          "summary": "FC05 コイル 1 点の書き込み アドレス 0 = ON"
+        },
+        {
+          "id": "ced9008c-80e0-406b-9861-ad9ff22e4bc4",
+          "name": "FC06 保持レジスタ 1 点の書き込み",
+          "mode": "build",
+          "commandId": "6",
+          "params": {
+            "address": 0,
+            "value": "0"
+          },
+          "request": "06 00 00 00 00",
+          "summary": "FC06 保持レジスタ 1 点の書き込み アドレス 0 = 0 (0x0000)"
+        },
+        {
+          "id": "2a61aef0-e75c-4d6e-9dcb-212eb39247a9",
+          "name": "FC15 コイルの複数書き込み",
+          "mode": "build",
+          "commandId": "15",
+          "params": {
+            "address": 0,
+            "values": "1"
+          },
+          "request": "0F 00 00 00 01 01 01",
+          "summary": "FC15 コイルの複数書き込み アドレス 0 から 1 個"
+        },
+        {
+          "id": "7e53d576-f022-4819-bf59-29702d004f33",
+          "name": "FC16 保持レジスタの複数書き込み",
+          "mode": "build",
+          "commandId": "16",
+          "params": {
+            "address": 0,
+            "values": "0"
+          },
+          "request": "10 00 00 00 01 02 00 00",
+          "summary": "FC16 保持レジスタの複数書き込み アドレス 0 から 1 個"
+        },
+        {
+          "id": "869fdbb8-445b-4b3e-80f7-26089af16bc6",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 00 00 00 01",
+          "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+        }
+      ]
+    },
+    {
+      "id": "8f041ece-11b6-4fe4-a422-6a359cf47166",
+      "name": "接続先 Modbus ASCII",
+      "protocolType": "modbus-ascii",
+      "settings": {
+        "baudRate": 9600,
+        "dataBits": 7,
+        "parity": "O",
+        "serialPort": "COM1",
+        "stopBits": 1,
+        "timeoutMs": 1001,
+        "unitId": 2
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "1",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "2",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "3",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "4",
+            "params": {
+              "address": 0,
+              "count": 1
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "b6496274-50ab-43f2-b8a0-6d48ac2097dc",
+          "name": "FC01 コイルの読み取り",
+          "mode": "build",
+          "commandId": "1",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "01 00 00 00 01",
+          "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "3b0dd398-9ca7-4a4b-af7a-26125b012e1d",
+          "name": "FC02 入力ステータスの読み取り",
+          "mode": "build",
+          "commandId": "2",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "02 00 00 00 01",
+          "summary": "FC02 入力ステータスの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "248e11b6-e66e-44d9-91ac-2a545d2994b7",
+          "name": "FC03 保持レジスタの読み取り",
+          "mode": "build",
+          "commandId": "3",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "03 00 00 00 01",
+          "summary": "FC03 保持レジスタの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "229de02d-5e37-4ca7-a359-fd30c9acd7da",
+          "name": "FC04 入力レジスタの読み取り",
+          "mode": "build",
+          "commandId": "4",
+          "params": {
+            "address": 0,
+            "count": 1
+          },
+          "request": "04 00 00 00 01",
+          "summary": "FC04 入力レジスタの読み取り アドレス 0 から 1 個"
+        },
+        {
+          "id": "a9e30fac-6462-42a0-a9a3-5b343cc80882",
+          "name": "FC05 コイル 1 点の書き込み",
+          "mode": "build",
+          "commandId": "5",
+          "params": {
+            "address": 0,
+            "value": "on"
+          },
+          "request": "05 00 00 FF 00",
+          "summary": "FC05 コイル 1 点の書き込み アドレス 0 = ON"
+        },
+        {
+          "id": "26061a86-76ec-4325-9aa7-bc95fd2d2f46",
+          "name": "FC06 保持レジスタ 1 点の書き込み",
+          "mode": "build",
+          "commandId": "6",
+          "params": {
+            "address": 0,
+            "value": "0"
+          },
+          "request": "06 00 00 00 00",
+          "summary": "FC06 保持レジスタ 1 点の書き込み アドレス 0 = 0 (0x0000)"
+        },
+        {
+          "id": "ab71e58f-88ae-48bc-b72f-2f9f06319b56",
+          "name": "FC15 コイルの複数書き込み",
+          "mode": "build",
+          "commandId": "15",
+          "params": {
+            "address": 0,
+            "values": "1"
+          },
+          "request": "0F 00 00 00 01 01 01",
+          "summary": "FC15 コイルの複数書き込み アドレス 0 から 1 個"
+        },
+        {
+          "id": "56c7a963-e3cf-4a09-9ea6-d6a065f1dec7",
+          "name": "FC16 保持レジスタの複数書き込み",
+          "mode": "build",
+          "commandId": "16",
+          "params": {
+            "address": 0,
+            "values": "0"
+          },
+          "request": "10 00 00 00 01 02 00 00",
+          "summary": "FC16 保持レジスタの複数書き込み アドレス 0 から 1 個"
+        },
+        {
+          "id": "3e6eb477-44f3-4e6b-9dd7-8e00f0bd67a9",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 00 00 00 01",
+          "summary": "FC01 コイルの読み取り アドレス 0 から 1 個"
+        }
+      ]
+    },
+    {
+      "id": "d7c612b9-fe6c-48eb-b8c4-32c36d99727c",
+      "name": "接続先 OPC UA",
+      "protocolType": "opcua",
+      "settings": {
+        "endpointUrl": "opc.tcp://127.0.0.1:4840",
+        "password": "secret",
+        "securityMode": "Sign",
+        "securityPolicy": "ECC_nistP384",
+        "timeoutMs": 3001,
+        "trustServers": "trusted",
+        "userName": ""
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "read",
+            "params": {
+              "attribute": "Value",
+              "nodeId": "i=2258"
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "subscription": {
+        "intervalMs": 500,
+        "items": [
+          {
+            "params": {
+              "nodeId": "ns=2;s=Int"
+            }
+          },
+          {
+            "params": {
+              "nodeId": "ns=2;s=Values"
+            }
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "7eb4994b-21d1-4a6d-9ceb-888f6a50173d",
+          "name": "Read（ノードの読み取り）",
+          "mode": "build",
+          "commandId": "read",
+          "params": {
+            "attribute": "Value",
+            "nodeId": "i=2258"
+          },
+          "request": "01 00 77 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 01 00 00 00 01 00 D2 08 0D 00 00 00 FF FF FF FF 00 00 FF FF FF FF",
+          "summary": "Read i=2258 の Value"
+        },
+        {
+          "id": "aa394b2f-9f1b-4798-b566-5747ecfcc9c7",
+          "name": "Write（ノードの値の書き込み）",
+          "mode": "build",
+          "commandId": "write",
+          "params": {
+            "dataType": "Int16",
+            "nodeId": "ns=2;s=Int",
+            "rank": "scalar",
+            "value": "0"
+          },
+          "request": "01 00 A1 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 00 00 00 00 00 00 00 01 00 00 00 03 02 00 03 00 00 00 49 6E 74 0D 00 00 00 FF FF FF FF 01 04 00 00",
+          "summary": "Write ns=2;s=Int = 0（Int16）"
+        },
+        {
+          "id": "c77eb92e-b85d-4783-9081-97de445eaded",
+          "name": "Browse（子ノードの一覧）",
+          "mode": "build",
+          "commandId": "browse",
+          "params": {
+            "nodeId": "i=85"
+          },
+          "request": "01 00 0F 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 55 00 00 00 00 00 21 01 00 00 00 00 3F 00 00 00",
+          "summary": "Browse i=85"
+        },
+        {
+          "id": "1bb8101e-c0d9-4459-acb7-1b8c29e9c945",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 00 77 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 01 00 00 00 01 00 D2 08 0D 00 00 00 FF FF FF FF 00 00 FF FF FF FF",
+          "summary": "Read i=2258 の Value"
+        }
+      ]
+    },
+    {
+      "id": "6eafa12d-6f53-41f3-9fc7-65c5d8e87e04",
+      "name": "接続先 FINS",
+      "protocolType": "fins",
+      "settings": {
+        "destNode": 1,
+        "host": "127.0.0.1",
+        "port": 9601,
+        "srcNode": 1,
+        "timeoutMs": 1001,
+        "transport": "tcp"
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "read",
+            "params": {
+              "address": 0,
+              "area": "DM",
+              "bit": 0,
+              "count": 1,
+              "unit": "word"
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "844f3262-e725-463f-8321-8272bf64834d",
+          "name": "0101 メモリエリアの読み出し",
+          "mode": "build",
+          "commandId": "read",
+          "params": {
+            "address": 0,
+            "area": "DM",
+            "bit": 0,
+            "count": 1,
+            "unit": "word"
+          },
+          "request": "01 01 82 00 00 00 00 01",
+          "summary": "0101 メモリエリアの読み出し D0 から 1 個"
+        },
+        {
+          "id": "b469a245-6080-499e-ad36-2cb42613e475",
+          "name": "0102 メモリエリアの書き込み",
+          "mode": "build",
+          "commandId": "write",
+          "params": {
+            "address": 0,
+            "area": "DM",
+            "bit": 0,
+            "unit": "word",
+            "values": "0"
+          },
+          "request": "01 02 82 00 00 00 00 01 00 00",
+          "summary": "0102 メモリエリアの書き込み D0 から 1 個"
+        },
+        {
+          "id": "01b4b485-f82c-463b-bc95-b8ddba49eafe",
+          "name": "0103 メモリエリアの一括書き込み",
+          "mode": "build",
+          "commandId": "fill",
+          "params": {
+            "address": 0,
+            "area": "DM",
+            "count": 1,
+            "value": "0"
+          },
+          "request": "01 03 82 00 00 00 00 01 00 00",
+          "summary": "0103 メモリエリアの一括書き込み D0 から 1 個"
+        },
+        {
+          "id": "88836922-d98d-431b-af07-3fb6292d5262",
+          "name": "0501 CPU ユニット情報の読み出し",
+          "mode": "build",
+          "commandId": "cpuUnitData",
+          "request": "05 01",
+          "summary": "0501 CPU ユニット情報の読み出し"
+        },
+        {
+          "id": "217f913c-8598-4d59-abbf-c13d569ebe9c",
+          "name": "0601 CPU ユニットステータスの読み出し",
+          "mode": "build",
+          "commandId": "cpuUnitStatus",
+          "request": "06 01",
+          "summary": "0601 CPU ユニットステータスの読み出し"
+        },
+        {
+          "id": "496b6186-1d33-491c-94a8-d4414acadd67",
+          "name": "0701 時計の読み出し",
+          "mode": "build",
+          "commandId": "clock",
+          "request": "07 01",
+          "summary": "0701 時計の読み出し"
+        },
+        {
+          "id": "bcd67185-d877-4100-881d-464dfb8b304e",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 01 82 00 00 00 00 01",
+          "summary": "0101 メモリエリアの読み出し D0 から 1 個"
+        }
+      ]
+    },
+    {
+      "id": "0e952112-78a3-4b1f-9706-99786c53ad5b",
+      "name": "接続先 FINS（Host Link）",
+      "protocolType": "fins-hostlink",
+      "settings": {
+        "baudRate": 9600,
+        "dataBits": 7,
+        "parity": "O",
+        "serialPort": "COM1",
+        "stopBits": 2,
+        "timeoutMs": 1001,
+        "unit": 1
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "read",
+            "params": {
+              "address": 0,
+              "area": "DM",
+              "bit": 0,
+              "count": 1,
+              "unit": "word"
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "5ca5c58f-99d5-40a6-b610-2af8599068ae",
+          "name": "0101 メモリエリアの読み出し",
+          "mode": "build",
+          "commandId": "read",
+          "params": {
+            "address": 0,
+            "area": "DM",
+            "bit": 0,
+            "count": 1,
+            "unit": "word"
+          },
+          "request": "01 01 82 00 00 00 00 01",
+          "summary": "0101 メモリエリアの読み出し D0 から 1 個"
+        },
+        {
+          "id": "ff4a0247-6f86-4da5-9e54-04247aec4903",
+          "name": "0102 メモリエリアの書き込み",
+          "mode": "build",
+          "commandId": "write",
+          "params": {
+            "address": 0,
+            "area": "DM",
+            "bit": 0,
+            "unit": "word",
+            "values": "0"
+          },
+          "request": "01 02 82 00 00 00 00 01 00 00",
+          "summary": "0102 メモリエリアの書き込み D0 から 1 個"
+        },
+        {
+          "id": "9987949a-907b-4338-b199-47ee77037147",
+          "name": "0103 メモリエリアの一括書き込み",
+          "mode": "build",
+          "commandId": "fill",
+          "params": {
+            "address": 0,
+            "area": "DM",
+            "count": 1,
+            "value": "0"
+          },
+          "request": "01 03 82 00 00 00 00 01 00 00",
+          "summary": "0103 メモリエリアの一括書き込み D0 から 1 個"
+        },
+        {
+          "id": "6e4088a0-d16f-440d-9c73-95b7ed2c909c",
+          "name": "0501 CPU ユニット情報の読み出し",
+          "mode": "build",
+          "commandId": "cpuUnitData",
+          "request": "05 01",
+          "summary": "0501 CPU ユニット情報の読み出し"
+        },
+        {
+          "id": "e625a8d2-bc17-4f62-b083-7a3c7a9053b3",
+          "name": "0601 CPU ユニットステータスの読み出し",
+          "mode": "build",
+          "commandId": "cpuUnitStatus",
+          "request": "06 01",
+          "summary": "0601 CPU ユニットステータスの読み出し"
+        },
+        {
+          "id": "b60072ae-42ea-4a86-b910-095eecd3c93e",
+          "name": "0701 時計の読み出し",
+          "mode": "build",
+          "commandId": "clock",
+          "request": "07 01",
+          "summary": "0701 時計の読み出し"
+        },
+        {
+          "id": "d3c18629-2ab9-42f1-ad30-5b80403f7b23",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 01 82 00 00 00 00 01",
+          "summary": "0101 メモリエリアの読み出し D0 から 1 個"
+        }
+      ]
+    },
+    {
+      "id": "59663f34-7a95-4374-a35b-f71dd4378edb",
+      "name": "接続先 SLMP",
+      "protocolType": "slmp",
+      "settings": {
+        "frame": "4e",
+        "host": "127.0.0.1",
+        "moduleIO": 1024,
+        "multidrop": 1,
+        "network": 1,
+        "port": 5008,
+        "station": 255,
+        "timeoutMs": 1001,
+        "timer": 17,
+        "transport": "udp"
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "read",
+            "params": {
+              "address": "0",
+              "count": 1,
+              "device": "D"
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "randomRead",
+            "params": {
+              "items": [
+                {
+                  "address": "0",
+                  "device": "D",
+                  "unit": "word"
+                }
+              ]
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "f7a355c2-ee10-47d4-a2aa-6a6572756024",
+          "name": "0401 一括読み出し",
+          "mode": "build",
+          "commandId": "read",
+          "params": {
+            "address": "0",
+            "count": 1,
+            "device": "D"
+          },
+          "request": "01 04 00 00 00 00 00 A8 01 00",
+          "summary": "0401 一括読み出し D0 から 1 点（ワード単位）"
+        },
+        {
+          "id": "a69c18af-5cf4-4163-bc5a-f32264610d50",
+          "name": "1401 一括書き込み",
+          "mode": "build",
+          "commandId": "write",
+          "params": {
+            "address": "0",
+            "device": "D",
+            "values": "0"
+          },
+          "request": "01 14 00 00 00 00 00 A8 01 00 00 00",
+          "summary": "1401 一括書き込み D0 から 1 点（ワード単位）"
+        },
+        {
+          "id": "fa8a90d6-8ed0-4a8b-8a68-986a21ad4cd1",
+          "name": "0403 ランダム読み出し",
+          "mode": "build",
+          "commandId": "randomRead",
+          "params": {
+            "items": [
+              {
+                "address": "0",
+                "device": "D",
+                "unit": "word"
+              }
+            ]
+          },
+          "request": "03 04 00 00 01 00 00 00 00 A8",
+          "summary": "0403 ランダム読み出し ワード 1 点（D0）"
+        },
+        {
+          "id": "83d75986-a7fa-46c6-bf2f-315b9cde2158",
+          "name": "1402 ランダム書き込み",
+          "mode": "build",
+          "commandId": "randomWrite",
+          "params": {
+            "items": [
+              {
+                "address": "0",
+                "device": "D",
+                "unit": "word",
+                "value": "0"
+              }
+            ]
+          },
+          "request": "02 14 00 00 01 00 00 00 00 A8 00 00",
+          "summary": "1402 ランダム書き込み ワード 1 点"
+        },
+        {
+          "id": "f747884f-4493-4580-b3da-57586f2b2001",
+          "name": "0101 形名の読み出し",
+          "mode": "build",
+          "commandId": "typeName",
+          "request": "01 01 00 00",
+          "summary": "0101 形名の読み出し"
+        },
+        {
+          "id": "37ae3e02-0939-4299-a5b9-1be9a7425e6a",
+          "name": "0619 折り返しテスト",
+          "mode": "build",
+          "commandId": "selfTest",
+          "params": {
+            "data": "ABCDE"
+          },
+          "request": "19 06 00 00 05 00 41 42 43 44 45",
+          "summary": "0619 折り返しテスト"
+        },
+        {
+          "id": "d4e476de-fc90-4c5c-8019-cbcd86283090",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 04 00 00 00 00 00 A8 01 00",
+          "summary": "0401 一括読み出し D0 から 1 点（ワード単位）"
+        }
+      ]
+    },
+    {
+      "id": "a0e94dd6-aede-4e80-92d6-7163ae2b171e",
+      "name": "接続先 MC プロトコル（シリアル）",
+      "protocolType": "mc-serial",
+      "settings": {
+        "baudRate": 9600,
+        "dataBits": 8,
+        "format": 5,
+        "parity": "O",
+        "serialPort": "COM1",
+        "station": 1,
+        "stopBits": 1,
+        "sumCheck": "off",
+        "timeoutMs": 1001
+      },
+      "polling": {
+        "intervalMs": 250,
+        "failThreshold": 5,
+        "items": [
+          {
+            "commandId": "read",
+            "params": {
+              "address": "0",
+              "count": 1,
+              "device": "D"
+            },
+            "format": "hex"
+          },
+          {
+            "commandId": "randomRead",
+            "params": {
+              "items": [
+                {
+                  "address": "0",
+                  "device": "D",
+                  "unit": "word"
+                }
+              ]
+            },
+            "format": "hex"
+          }
+        ]
+      },
+      "savedCommands": [
+        {
+          "id": "ecfade1b-34da-49be-ab41-389d50db3aa9",
+          "name": "0401 一括読み出し",
+          "mode": "build",
+          "commandId": "read",
+          "params": {
+            "address": "0",
+            "count": 1,
+            "device": "D"
+          },
+          "request": "01 04 00 00 00 00 00 A8 01 00",
+          "summary": "0401 一括読み出し D0 から 1 点（ワード単位）"
+        },
+        {
+          "id": "d037191d-464f-46bc-8e40-717ac06219ba",
+          "name": "1401 一括書き込み",
+          "mode": "build",
+          "commandId": "write",
+          "params": {
+            "address": "0",
+            "device": "D",
+            "values": "0"
+          },
+          "request": "01 14 00 00 00 00 00 A8 01 00 00 00",
+          "summary": "1401 一括書き込み D0 から 1 点（ワード単位）"
+        },
+        {
+          "id": "acfa91ff-3763-478e-980e-ddd2e082b69b",
+          "name": "0403 ランダム読み出し",
+          "mode": "build",
+          "commandId": "randomRead",
+          "params": {
+            "items": [
+              {
+                "address": "0",
+                "device": "D",
+                "unit": "word"
+              }
+            ]
+          },
+          "request": "03 04 00 00 01 00 00 00 00 A8",
+          "summary": "0403 ランダム読み出し ワード 1 点（D0）"
+        },
+        {
+          "id": "fbd11f78-e4b9-432b-ab85-27b6e1c2c070",
+          "name": "1402 ランダム書き込み",
+          "mode": "build",
+          "commandId": "randomWrite",
+          "params": {
+            "items": [
+              {
+                "address": "0",
+                "device": "D",
+                "unit": "word",
+                "value": "0"
+              }
+            ]
+          },
+          "request": "02 14 00 00 01 00 00 00 00 A8 00 00",
+          "summary": "1402 ランダム書き込み ワード 1 点"
+        },
+        {
+          "id": "d35559ab-d1e6-4b65-8747-e9f583cc1c33",
+          "name": "0101 形名の読み出し",
+          "mode": "build",
+          "commandId": "typeName",
+          "request": "01 01 00 00",
+          "summary": "0101 形名の読み出し"
+        },
+        {
+          "id": "dfcddc96-2c21-4044-b020-ee4484c0995e",
+          "name": "0619 折り返しテスト",
+          "mode": "build",
+          "commandId": "selfTest",
+          "params": {
+            "data": "ABCDE"
+          },
+          "request": "19 06 00 00 05 00 41 42 43 44 45",
+          "summary": "0619 折り返しテスト"
+        },
+        {
+          "id": "210d4987-daad-403a-a568-94f41d76a1cc",
+          "name": "16 進",
+          "mode": "hex",
+          "request": "01 04 00 00 00 00 00 A8 01 00",
+          "summary": "0401 一括読み出し D0 から 1 点（ワード単位）"
+        }
+      ]
+    }
+  ]
+}
