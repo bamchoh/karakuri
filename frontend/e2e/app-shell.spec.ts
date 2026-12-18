@@ -215,7 +215,7 @@ test("幅 1024 でも、レジスタの一覧の 10 列が収まる", async ({ p
 
 // 下の帯（ログ・モニタリング）の高さを、上の端のドラッグとキーで変えられ、開き直しても残る（#154 U18）
 test("下の帯の高さを変えられ、開き直しても残る", async ({ page }) => {
-  await page.getByRole("button", { name: "ログを開く" }).click();
+  await page.locator(".app-log-toggle").click();
   const output = page.locator(".app-log-output");
   await expect(output).toBeVisible();
   const before = (await output.boundingBox())!.height;
@@ -241,8 +241,8 @@ test("下の帯の高さを変えられ、開き直しても残る", async ({ pa
     .toBe(Math.round(before + 80));
 
   // 閉じて開き直しても、モニタリングに切り替えても、同じ高さ
-  await page.getByRole("button", { name: "ログを閉じる" }).click();
-  await page.getByRole("button", { name: "ログを開く" }).click();
+  await page.locator(".app-log-toggle").click();
+  await page.locator(".app-log-toggle").click();
   await expect
     .poll(async () => Math.round((await output.boundingBox())!.height))
     .toBe(Math.round(before + 80));

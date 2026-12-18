@@ -17,6 +17,8 @@ interface Props {
   max?: number;
   // 範囲外など、入力が正しくないとき（赤く表示する）
   invalid?: boolean;
+  // ラベル（<label htmlFor>）と結ぶための ID
+  id?: string;
 }
 
 // メモリエリアのアドレスの入力欄。
@@ -28,6 +30,7 @@ export function AddressInput({
   className,
   max,
   invalid,
+  id,
 }: Props) {
   const inputClass =
     [className, invalid ? "address-invalid" : ""].filter(Boolean).join(" ") ||
@@ -53,6 +56,7 @@ export function AddressInput({
   if (wordBit) {
     return (
       <input
+        id={id}
         className={inputClass}
         aria-invalid={invalid || undefined}
         type="text"
@@ -70,6 +74,7 @@ export function AddressInput({
 
   return (
     <input
+      id={id}
       className={inputClass}
       aria-invalid={invalid || undefined}
       type="number"

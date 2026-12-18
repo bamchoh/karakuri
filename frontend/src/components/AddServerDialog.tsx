@@ -37,8 +37,9 @@ export function AddServerDialog({ protocols, onAdd, onClose }: Props) {
         <h3>サーバーを追加</h3>
         <div className="dialog-content">
           <div className="form-group">
-            <label>プロトコル</label>
+            <label htmlFor="add-server-1">プロトコル</label>
             <select
+              id="add-server-1"
               value={selectedProtocol}
               onChange={(e) => handleProtocolChange(e.target.value)}
             >
@@ -51,8 +52,9 @@ export function AddServerDialog({ protocols, onAdd, onClose }: Props) {
           </div>
           {variants.length > 1 && (
             <div className="form-group">
-              <label>バリアント</label>
+              <label htmlFor="add-server-2">バリアント</label>
               <select
+                id="add-server-2"
                 value={selectedVariant}
                 onChange={(e) => setSelectedVariant(e.target.value)}
               >

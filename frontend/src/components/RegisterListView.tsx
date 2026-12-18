@@ -330,8 +330,9 @@ export function RegisterListView({ protocolType, active }: Props) {
     <>
       <div className="register-controls">
         <div className="form-group">
-          <label>メモリエリア</label>
+          <label htmlFor="register-list-1">メモリエリア</label>
           <select
+            id="register-list-1"
             value={selectedArea}
             onChange={(e) => handleAreaChange(e.target.value)}
           >
@@ -344,8 +345,9 @@ export function RegisterListView({ protocolType, active }: Props) {
         </div>
 
         <div className="form-group">
-          <label>開始アドレス</label>
+          <label htmlFor="register-list-2">開始アドレス</label>
           <input
+            id="register-list-2"
             value={startAddressText}
             onChange={(e) => {
               setStartAddressText(e.target.value);
@@ -383,8 +385,9 @@ export function RegisterListView({ protocolType, active }: Props) {
 
         {!isBitType && (
           <div className="form-group">
-            <label>表示形式</label>
+            <label htmlFor="register-list-3">表示形式</label>
             <select
+              id="register-list-3"
               value={displayFormat}
               onChange={(e) =>
                 setDisplayFormat(e.target.value as DisplayFormat)
@@ -401,8 +404,9 @@ export function RegisterListView({ protocolType, active }: Props) {
 
         {(!isBitType || oneBit) && (
           <div className="form-group">
-            <label>ビット幅</label>
+            <label htmlFor="register-list-4">ビット幅</label>
             <select
+              id="register-list-4"
               value={oneBit ? "1" : bitWidth}
               onChange={(e) => handleBitWidthChange(e.target.value)}
             >
@@ -419,8 +423,9 @@ export function RegisterListView({ protocolType, active }: Props) {
         {!isBitType && (
           <>
             <div className="form-group">
-              <label>ワードの並び</label>
+              <label htmlFor="register-list-5">ワードの並び</label>
               <select
+                id="register-list-5"
                 value={endianness}
                 onChange={(e) => setEndianness(e.target.value as Endianness)}
               >

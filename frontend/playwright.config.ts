@@ -4,6 +4,13 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   outputDir: "./e2e/.results",
+  // 見た目の比較（visual.spec.ts）の基準の画像。CI（Windows）で作ったものだけを置く（e2e/README.md）。
+  // 名前に OS を入れないのは、基準を CI の 1 つの環境だけで作るため
+  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
+  expect: {
+    // 同じ環境でも、文字の縁の数画素が揺れることがあるので、0.1% までの違いは許す
+    toHaveScreenshot: { maxDiffPixelRatio: 0.001 },
+  },
   // テストは 1 つのアプリ（1 つのバックエンド）を共有するため、並列にしない
   workers: 1,
   fullyParallel: false,

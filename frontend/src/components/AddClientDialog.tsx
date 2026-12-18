@@ -28,8 +28,9 @@ export function AddClientDialog({ protocols, onAdd, onClose }: Props) {
         <h3>接続先を追加</h3>
         <div className="dialog-content">
           <div className="form-group">
-            <label>プロトコル</label>
+            <label htmlFor="add-client-1">プロトコル</label>
             <select
+              id="add-client-1"
               value={selectedProtocol}
               onChange={(e) => setSelectedProtocol(e.target.value)}
             >
@@ -41,8 +42,9 @@ export function AddClientDialog({ protocols, onAdd, onClose }: Props) {
             </select>
           </div>
           <div className="form-group">
-            <label>名前</label>
+            <label htmlFor="add-client-2">名前</label>
             <input
+              id="add-client-2"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}

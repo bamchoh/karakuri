@@ -131,50 +131,13 @@ jobs:
         working-directory: frontend
         run: npx playwright install chromium
 
-      # 開発サーバーを起動し、応答したらテストを流す。
-      # テストはアプリの状態と設定を消すので、設定フォルダは一時フォルダにする。
-      # 起動とテストは 1 つのステップにする（Windows の実行環境は、ステップが終わるとその中で起動したプロセスを止める。
-      # ステップを分けたら、テストの前に開発サーバーが止まっていた）。
-      # 最初の起動は Go のビルドがあるので時間がかかる。Vite の起動を待つ時間も、既定（10 秒）より長くする
+      # 開発サーバーを起動して、テストを全部流す（.github/scripts/run-e2e.ps1）。
+      # 見た目の比較（visual.spec.ts）も流す。基準の画像（e2e/__screenshots__）は、この実行環境で作ったもの（#158）
       - name: 画面の確認用テスト
         shell: pwsh
-        run: |
-          $env:KARAKURI_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'karakuri-e2e-config'
-          $log = Join-Path $env:RUNNER_TEMP 'wails-dev.log'
-          $err = Join-Path $env:RUNNER_TEMP 'wails-dev.err.log'
-          $p = Start-Process wails -PassThru -WorkingDirectory $env:GITHUB_WORKSPACE `
-            -ArgumentList 'dev', '-m', '-nosyncgomod', '-noreload', '-nogorebuild', '-nocolour', '-viteservertimeout', '120' `
-            -RedirectStandardOutput $log -RedirectStandardError $err
-          $ready = $false
-          $sw = [Diagnostics.Stopwatch]::StartNew()
-          while (-not $ready -and $sw.Elapsed.TotalMinutes -lt 10) {
-            if ($p.HasExited) {
-              Get-Content $log, $err
-              throw "開発サーバーが終了しました（終了コード $($p.ExitCode)）"
-            }
-            try {
-              Invoke-WebRequest -UseBasicParsing http://localhost:34115 -TimeoutSec 5 | Out-Null
-              $ready = $true
-            } catch {
-              Start-Sleep -Seconds 3
-            }
-          }
-          if (-not $ready) {
-            Get-Content $log, $err
-            throw '開発サーバーが 10 分たっても応答しません'
-          }
-          Write-Host "開発サーバーが応答しました（$([int]$sw.Elapsed.TotalSeconds) 秒）"
-
-          Push-Location frontend
-          npx playwright test
-          $code = $LASTEXITCODE
-          Pop-Location
-          if ($p.HasExited) {
-            Write-Host "開発サーバーがテストの途中で終了していました（終了コード $($p.ExitCode)）"
-            $code = 1
-          }
-          taskkill /T /F /PID $p.Id | Out-Null
-          exit $code
+        env:
+          KARAKURI_VISUAL: "1"
+        run: ./.github/scripts/run-e2e.ps1
 
       # 失敗したときの記録（スクリーンショット・トレース）と、開発サーバーのログ
       - name: 失敗したときの記録を残す
@@ -182,8 +145,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: e2e-results
+          # 見た目が基準と違えば、.results に今回の画像と違い（-actual・-diff）が入る。
+          # 基準の画像がなければ、今回の画像を e2e/__screenshots__ に書くので、それも残す（基準を足すときに取り出す）
           path: |
             frontend/e2e/.results
+            frontend/e2e/__screenshots__
             ${{ runner.temp }}/wails-dev.log
             ${{ runner.temp }}/wails-dev.err.log
           if-no-files-found: ignore
