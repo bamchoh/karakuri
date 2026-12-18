@@ -242,8 +242,8 @@ export function AppLogPanel({ onNavigate, status }: Props) {
           className={`app-log-toggle${open ? " active" : ""}`}
           onClick={toggle}
           title={open ? "ログを閉じる" : "ログを開く"}
-          // 見出しに出す最後のログの文面を、ボタンの名前に含めない（ほかのボタンと名前が重なるため）
-          aria-label={open ? "ログを閉じる" : "ログを開く"}
+          // ボタンの名前は、見えている文字（「ログ 3 件」）のまま。開いているかは aria-expanded で伝える
+          // （以前は名前を「ログを開く」にしていて、見えている文字と名前が違った。#158 の axe の検査。WCAG 2.5.3）
           aria-expanded={open}
         >
           {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}

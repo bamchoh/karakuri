@@ -54,4 +54,15 @@ describe("App.css の色", () => {
     }
     expect(low).toEqual([]);
   });
+
+  // 定義していない変数を使うと、その指定は効かず、色が親から引き継がれる（エラーの札が --destructive を使っていて、赤くなかった。#158）
+  it("使っている色の変数は、どれも :root で定義してある", () => {
+    const defined = new Set(
+      [...root.matchAll(/(--[\w-]+):/g)].map((m) => m[1]),
+    );
+    const used = new Set(
+      [...rest.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]),
+    );
+    expect([...used].filter((v) => !defined.has(v))).toEqual([]);
+  });
 });

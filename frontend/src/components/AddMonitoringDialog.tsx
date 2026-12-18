@@ -141,8 +141,9 @@ export function AddMonitoringDialog({
         <div className="dialog-content">
           {serverInstances.length > 1 && (
             <div className="dialog-row">
-              <label>プロトコル:</label>
+              <label htmlFor="add-monitoring-1">プロトコル:</label>
               <select
+                id="add-monitoring-1"
                 value={formProtocolType}
                 onChange={(e) => handleFormProtocolChange(e.target.value)}
               >
@@ -156,8 +157,9 @@ export function AddMonitoringDialog({
           )}
 
           <div className="dialog-row">
-            <label>メモリエリア:</label>
+            <label htmlFor="add-monitoring-2">メモリエリア:</label>
             <select
+              id="add-monitoring-2"
               value={formArea}
               onChange={(e) => handleAreaChange(e.target.value)}
             >
@@ -170,8 +172,9 @@ export function AddMonitoringDialog({
           </div>
 
           <div className="dialog-row">
-            <label>開始アドレス:</label>
+            <label htmlFor="add-monitoring-3">開始アドレス:</label>
             <AddressInput
+              id="add-monitoring-3"
               area={targetArea}
               value={formAddress}
               onChange={setFormAddress}
@@ -187,8 +190,9 @@ export function AddMonitoringDialog({
           </div>
 
           <div className="dialog-row">
-            <label>個数:</label>
+            <label htmlFor="add-monitoring-4">個数:</label>
             <input
+              id="add-monitoring-4"
               type="number"
               min="1"
               max="100"
@@ -199,8 +203,9 @@ export function AddMonitoringDialog({
 
           {(!targetIsBit || oneBit) && (
             <div className="dialog-row">
-              <label>ビット幅:</label>
+              <label htmlFor="add-monitoring-5">ビット幅:</label>
               <select
+                id="add-monitoring-5"
                 value={oneBit ? "1" : formBitWidth}
                 onChange={(e) => handleBitWidthChange(e.target.value)}
               >
@@ -217,8 +222,9 @@ export function AddMonitoringDialog({
           {!targetIsBit && (
             <>
               <div className="dialog-row">
-                <label>ワードの並び:</label>
+                <label htmlFor="add-monitoring-6">ワードの並び:</label>
                 <select
+                  id="add-monitoring-6"
                   value={formEndianness}
                   onChange={(e) =>
                     setFormEndianness(e.target.value as Endianness)
@@ -233,8 +239,9 @@ export function AddMonitoringDialog({
               </div>
 
               <div className="dialog-row">
-                <label>表示形式:</label>
+                <label htmlFor="add-monitoring-7">表示形式:</label>
                 <select
+                  id="add-monitoring-7"
                   value={formDisplayFormat}
                   onChange={(e) =>
                     setFormDisplayFormat(e.target.value as DisplayFormat)

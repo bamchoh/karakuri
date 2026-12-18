@@ -717,7 +717,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg-elevated);
-  color: var(--text);
+  color: var(--text-main);
   font-size: 0.875rem;
 }
 
@@ -736,7 +736,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg-elevated);
-  color: var(--text);
+  color: var(--text-main);
   font-size: 0.875rem;
   width: 100%;
   box-sizing: border-box;
@@ -751,7 +751,7 @@ button:disabled {
 
 .dialog-value {
   font-family: "Consolas", "Monaco", monospace;
-  color: var(--text);
+  color: var(--text-main);
   background: var(--bg-elevated);
   padding: 0.25rem 0.5rem;
   border-radius: 4px;
@@ -763,7 +763,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg-elevated);
-  color: var(--text);
+  color: var(--text-main);
   font-family: "Consolas", "Monaco", monospace;
   font-size: 0.875rem;
 }
@@ -1500,7 +1500,8 @@ button:disabled {
 
 .server-status-badge.running {
   background: rgba(63, 185, 80, 0.2);
-  color: var(--success);
+  /* 薄く塗った上でも 4.5:1 以上にするため、文字は明るい緑（--success は 4.4:1。#158 の axe の検査） */
+  color: var(--success-text);
   border: 1px solid var(--success);
 }
 
@@ -1512,8 +1513,8 @@ button:disabled {
 
 .server-status-badge.error {
   background: rgba(220, 38, 38, 0.2);
-  color: var(--destructive);
-  border: 1px solid var(--destructive);
+  color: var(--danger-text);
+  border: 1px solid var(--danger);
 }
 
 /* VSCode風設定リスト */
@@ -1661,7 +1662,7 @@ button:disabled {
 .variable-table .var-name {
   font-family: "Consolas", "Monaco", monospace;
   font-weight: 500;
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .variable-table .var-type {
@@ -1893,7 +1894,7 @@ button:disabled {
   padding: 10px;
   border-radius: 8px;
 
-  background: var(--panel-bg);
+  background: var(--bg-panel);
 }
 
 .editor-header-row {

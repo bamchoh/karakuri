@@ -49,6 +49,7 @@ export function FieldControl({
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           autoComplete="off"
+          aria-label={field.label}
         />
       );
     case "textarea":
@@ -59,6 +60,7 @@ export function FieldControl({
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           spellCheck={false}
+          aria-label={field.label}
         />
       );
     case "number":
@@ -100,6 +102,7 @@ export function FieldControl({
             value={displayValue || ""}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
+            aria-label={field.label}
           >
             {serialPorts.length === 0 && (
               <option value="">ポートが見つかりません</option>
@@ -139,6 +142,7 @@ export function FieldControl({
           value={displayValue || ""}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
+          aria-label={field.label}
         />
       );
   }

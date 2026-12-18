@@ -260,16 +260,37 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
               <div key={index} className="dialog-section">
                 {/* ヘッダ行 */}
                 <div className="dialog-row">
-                  <label className="mapping-col">プロトコル</label>
-                  <label className="mapping-col">メモリエリア</label>
+                  <label
+                    className="mapping-col"
+                    htmlFor={`mapping-${index}-protocol`}
+                  >
+                    プロトコル
+                  </label>
+                  <label
+                    className="mapping-col"
+                    htmlFor={`mapping-${index}-area`}
+                  >
+                    メモリエリア
+                  </label>
                   <label className="mapping-col-width">ビット幅</label>
-                  <label className="mapping-col">アドレス</label>
-                  <label className="mapping-col">ワードの並び</label>
+                  <label
+                    className="mapping-col"
+                    htmlFor={`mapping-${index}-address`}
+                  >
+                    アドレス
+                  </label>
+                  <label
+                    className="mapping-col"
+                    htmlFor={`mapping-${index}-endianness`}
+                  >
+                    ワードの並び
+                  </label>
                   <span className="mapping-col-spacer"></span>
                 </div>
                 {/* コントロール行 */}
                 <div className="dialog-row">
                   <select
+                    id={`mapping-${index}-protocol`}
                     className="mapping-col"
                     value={m.protocolType}
                     onChange={(e) => {
@@ -299,6 +320,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                   </select>
 
                   <select
+                    id={`mapping-${index}-area`}
                     className="mapping-col"
                     value={selectedAreaId(
                       areasOf(m.protocolType),
@@ -339,6 +361,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                   </span>
 
                   <AddressInput
+                    id={`mapping-${index}-address`}
                     className="mapping-col"
                     area={areaOf(m.protocolType, m.memoryArea)}
                     value={m.address}
@@ -351,6 +374,7 @@ export const MappingDialog = forwardRef<MappingDialogHandle, Props>(
                   />
 
                   <select
+                    id={`mapping-${index}-endianness`}
                     className="mapping-col"
                     value={m.endianness}
                     disabled={isBitVariable}

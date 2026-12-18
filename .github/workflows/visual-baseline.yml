@@ -1,0 +1,57 @@
+name: 見た目の基準を作り直す
+
+# 見た目の比較（frontend/e2e/visual.spec.ts）の基準の画像を、CI と同じ実行環境で撮り直す（#158）。
+# 画面を変えて見た目が変わったときに、Actions の画面から、変えたブランチを選んで流す。
+# できた画像は Artifacts の visual-baseline に入る。中身を確かめてから frontend/e2e/__screenshots__ に置いてコミットする
+# （手順は frontend/e2e/README.md）
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    name: 見た目の基準を撮る（Windows, Playwright）
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Wails を入れる
+        shell: bash
+        run: |
+          wails_version=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+          go install "github.com/wailsapp/wails/v2/cmd/wails@$wails_version"
+
+      - name: 画面の依存パッケージを入れる
+        working-directory: frontend
+        run: npm ci
+
+      - name: Playwright の Chromium を入れる
+        working-directory: frontend
+        run: npx playwright install chromium
+
+      - name: 見た目の基準を撮る
+        shell: pwsh
+        env:
+          KARAKURI_VISUAL: "1"
+        run: ./.github/scripts/run-e2e.ps1 visual --update-snapshots=all
+
+      - name: 撮った画像を残す
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baseline
+          path: frontend/e2e/__screenshots__
+          if-no-files-found: error

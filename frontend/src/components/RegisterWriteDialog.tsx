@@ -152,8 +152,9 @@ export function RegisterWriteDialog({
           </div>
           {!isBit && (
             <div className="dialog-row">
-              <label>入力形式:</label>
+              <label htmlFor="register-write-1">入力形式:</label>
               <select
+                id="register-write-1"
                 value={inputFormat}
                 onChange={(e) =>
                   handleInputFormatChange(e.target.value as DisplayFormat)
@@ -189,8 +190,9 @@ export function RegisterWriteDialog({
             </div>
           ) : (
             <div className="dialog-row">
-              <label>新しい値:</label>
+              <label htmlFor="register-write-2">新しい値:</label>
               <input
+                id="register-write-2"
                 ref={inputRef}
                 type="text"
                 value={value}

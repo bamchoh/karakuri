@@ -38,8 +38,9 @@ export function DataTypeFields({
 
   const stringLengthRow = (
     <div className="dialog-row">
-      <label>バイト長:</label>
+      <label htmlFor="data-type-1">バイト長:</label>
       <input
+        id="data-type-1"
         type="number"
         value={value.stringLength}
         onChange={(e) => set({ stringLength: parseInt(e.target.value) || 1 })}
@@ -52,8 +53,9 @@ export function DataTypeFields({
   return (
     <>
       <div className="dialog-row">
-        <label>型カテゴリ:</label>
+        <label htmlFor="data-type-2">型カテゴリ:</label>
         <select
+          id="data-type-2"
           value={value.category}
           onChange={(e) => {
             const category = e.target.value as DataTypeFormValue["category"];
@@ -76,8 +78,9 @@ export function DataTypeFields({
       {value.category === "scalar" && (
         <>
           <div className="dialog-row">
-            <label>データ型:</label>
+            <label htmlFor="data-type-3">データ型:</label>
             <select
+              id="data-type-3"
               value={value.dataType}
               onChange={(e) => {
                 set({ dataType: e.target.value });
@@ -99,8 +102,9 @@ export function DataTypeFields({
 
       {value.category === "struct" && (
         <div className="dialog-row">
-          <label>構造体型:</label>
+          <label htmlFor="data-type-4">構造体型:</label>
           <select
+            id="data-type-4"
             value={value.dataType}
             onChange={(e) => set({ dataType: e.target.value })}
           >
@@ -116,8 +120,9 @@ export function DataTypeFields({
       {value.category === "array" && (
         <>
           <div className="dialog-row">
-            <label>要素型:</label>
+            <label htmlFor="data-type-5">要素型:</label>
             <select
+              id="data-type-5"
               value={value.arrayElemType}
               onChange={(e) => {
                 const arrayElemType = e.target.value;
@@ -154,8 +159,9 @@ export function DataTypeFields({
             value.arrayElemType === "STRING" &&
             stringLengthRow}
           <div className="dialog-row">
-            <label>次元数:</label>
+            <label htmlFor="data-type-6">次元数:</label>
             <select
+              id="data-type-6"
               value={value.dimCount}
               onChange={(e) => set({ dimCount: parseInt(e.target.value) })}
             >
@@ -167,16 +173,22 @@ export function DataTypeFields({
           {[0, 1, 2].slice(0, value.dimCount).map((i) => (
             <React.Fragment key={i}>
               <div className="dialog-row">
-                <label>開始インデックス({i + 1}次元目):</label>
+                <label htmlFor={`data-type-7-${i}`}>
+                  開始インデックス({i + 1}次元目):
+                </label>
                 <input
+                  id={`data-type-7-${i}`}
                   type="number"
                   value={value.dimBounds[i].lower}
                   onChange={(e) => setDimBound(i, "lower", e.target.value)}
                 />
               </div>
               <div className="dialog-row">
-                <label>終了インデックス({i + 1}次元目):</label>
+                <label htmlFor={`data-type-8-${i}`}>
+                  終了インデックス({i + 1}次元目):
+                </label>
                 <input
+                  id={`data-type-8-${i}`}
                   type="number"
                   value={value.dimBounds[i].upper}
                   onChange={(e) => setDimBound(i, "upper", e.target.value)}

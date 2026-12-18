@@ -92,8 +92,9 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
           <h3>変数を追加</h3>
           <div className="dialog-content">
             <div className="dialog-row">
-              <label>変数名:</label>
+              <label htmlFor="add-variable-1">変数名:</label>
               <input
+                id="add-variable-1"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -111,8 +112,9 @@ export const AddVariableDialog = forwardRef<AddVariableDialogHandle, Props>(
               }
               scalarExtra={
                 <div className="dialog-row">
-                  <label>初期値:</label>
+                  <label htmlFor="add-variable-2">初期値:</label>
                   <input
+                    id="add-variable-2"
                     type="text"
                     value={initialValue}
                     onChange={(e) => setInitialValue(e.target.value)}

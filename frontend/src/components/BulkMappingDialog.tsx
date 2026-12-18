@@ -391,8 +391,9 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
           {/* プロトコル選択 */}
           <div className="dialog-content dialog-content-fixed">
             <div className="dialog-row">
-              <label>プロトコル:</label>
+              <label htmlFor="bulk-mapping-1">プロトコル:</label>
               <select
+                id="bulk-mapping-1"
                 value={bulkProtocol}
                 onChange={(e) => handleBulkProtocolChange(e.target.value)}
               >
@@ -430,6 +431,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                       <td className="cell-center">
                         <input
                           type="checkbox"
+                          aria-label={`${row.variableName} を公開`}
                           checked={row.nodeEnabled}
                           onChange={(e) =>
                             handleBulkRowChange(row.variableId, {
@@ -440,6 +442,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                       </td>
                       <td>
                         <select
+                          aria-label={`${row.variableName} のアクセスモード`}
                           value={row.accessMode}
                           disabled={!row.nodeEnabled}
                           onChange={(e) =>
@@ -517,6 +520,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                               </td>
                               <td>
                                 <select
+                                  aria-label={`${row.variableName} のメモリエリア`}
                                   value={selectedAreaId(areas, row.memoryArea)}
                                   onChange={(e) =>
                                     handleBulkAreaChange(
@@ -535,6 +539,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                               <td>
                                 <div className="bulk-address-cell">
                                   <input
+                                    aria-label={`${row.variableName} のアドレス`}
                                     type={wordBit ? "text" : "number"}
                                     value={row.addressStr}
                                     min={rowArea?.oneOrigin ? 1 : 0}
@@ -569,6 +574,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                               </td>
                               <td>
                                 <select
+                                  aria-label={`${row.variableName} のワードの並び`}
                                   value={row.endianness}
                                   onChange={(e) =>
                                     handleBulkRowChange(row.variableId, {
@@ -587,7 +593,7 @@ export const BulkMappingDialog = forwardRef<BulkMappingDialogHandle, Props>(
                               <td>
                                 {usesString(row.dataType) ? (
                                   <select
-                                    aria-label="文字の並び"
+                                    aria-label={`${row.variableName} の文字の並び`}
                                     value={row.byteOrder}
                                     onChange={(e) =>
                                       handleBulkRowChange(row.variableId, {

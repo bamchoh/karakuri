@@ -75,8 +75,9 @@ export const MetaEditDialog = forwardRef<MetaEditDialogHandle, Props>(
           <h3>変数を編集</h3>
           <div className="dialog-content">
             <div className="dialog-row">
-              <label>変数名:</label>
+              <label htmlFor="meta-edit-1">変数名:</label>
               <input
+                id="meta-edit-1"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
