@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
     inputs:
       duration:
-        description: 動かす時間（Go の書き方。例: 1h、30m）
+        description: "動かす時間（Go の書き方。例: 1h、30m）"
         default: 1h
       sample:
-        description: 記録の間隔
+        description: "記録の間隔"
         default: 1m
 
 permissions:
