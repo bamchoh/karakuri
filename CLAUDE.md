@@ -842,6 +842,12 @@ JavaScript（goja）でPLC動作を記述。
   - 逆向き（Karakuri のクライアントから、他社製のサーバーへ）: Modbus TCP は simonvetter/modbus の `NewServer`（`modbus/interop_simonvetter_server_test.go`。FC01〜06・15・16 の読み書き・例外応答・UnitID）、OPC UA は gopcua の `server`（`opcua/interop_gopcua_server_test.go`。複数のノードの Read・Write・Browse・ないノード）。以前は、自分のサーバーと自作のフェイクとしか試していなかった（#154 MD9）
     - FINS（gofins の `NewPLCSimulator`）は使わない: DM のアドレスをバイトの位置として扱い（実機とずれる）、通信のエラーで `log.Fatal` する。SLMP（go-mcprotocol）にはサーバーがない
   - テストだけで使う（`go.mod` の require に入るが、exe には入らない。`go list -deps .` で確かめられる）
+  - **プロトコルの慣習**（`internal/protocols/interop_conventions_test.go`・`interop_conventions_fins_test.go`。#156）: DINT・REAL・LINT・LREAL・STRING の変数を、並びを指定せずに（プロトコルの既定で）マッピングし、他社製のクライアントが、そのプロトコルでふつうに使う読み方で読み書きする。`TestMappingOrder_ProtocolDefaults` は Karakuri が決めた並びと比べるだけなので、決めた慣習そのものの誤りには気づかない
+    - Modbus は simonvetter の 32 / 64 ビットの関数（既定の上位ワードが先・上位バイトが先）、SLMP は go-mcprotocol の応答のデータをそのままリトルエンディアンで、FINS は gofins の `ReadString`（上位バイトが先）と、下位ワードが先に組み立てたワード
+    - 他社製のライブラリは、最後のアドレスを超える要求・1 回で読める個数を超える要求を、送る前に自分で断るものが多い（simonvetter・pymodbus）。それはフレームを直接送るテスト（`TestTCP_InvalidRequestsGetExceptions` など）で確かめる
+  - **Python の他社製のクライアント**（`internal/protocols/interop_python_test.go`、スクリプトは `testdata/python/`）: pymodbus・fins（Joseph Ryan 作）・pymcprotocol・asyncua。2 ワード以上の値の読み方を、ライブラリ自身が持っている（fins の `'di'` `'r'` は下位ワードが先、pymcprotocol の `randomread` のダブルワードは下位ワードが先、pymodbus の `convert_from_registers` は上位ワードが先）。asyncua は、暗号化したエンドポイント（ポリシーごと）とユーザー名でつなぎ、匿名・違うパスワードが断られることも確かめる
+    - **CI では流さない**（Python とライブラリの版で結果が変わるため）。環境変数 `KARAKURI_PYTHON`（ライブラリを入れた Python）があるときだけ動く。手順はテストのファイルの先頭。ライブラリの版は `testdata/python/requirements.txt` で固定
+    - プロトコルの慣習・既定の並び・クライアントの読み方を変えたら、手元で流す
 
 ## 新プロトコル追加手順
 
@@ -1047,8 +1053,9 @@ JavaScript（goja）でPLC動作を記述。
 
 #### OPC UA ライブラリ
 
-- **bamchoh/uastack v0.1.2**（サーバーは `github.com/bamchoh/uastack/server`、クライアントは `github.com/bamchoh/uastack/client`）
+- **bamchoh/uastack v0.1.3**（サーバーは `github.com/bamchoh/uastack/server`、クライアントは `github.com/bamchoh/uastack/client`）
 - v0.1.2 より前は、自動のつなぎ直し（`AutoReconnect`）でセッションを作り直すと keep-alive とデータ競合になる（`go test -race` が落ちる）。サブスクリプションが `AutoReconnect` を使うので、v0.1.2 以上にする
+- v0.1.3 より前は、None のエンドポイントがないサーバー（暗号化したエンドポイントだけ）が、None のセキュアチャネルをすべて断った。OPC Foundation の .NET のクライアント・UaExpert・asyncua は、None のチャネルでエンドポイントの一覧を読んでから暗号化してつなぐので、つなげなかった（#156 で asyncua から見つけた）。v0.1.3 から OPC Foundation のスタックと同じく、None のチャネルを探索（GetEndpoints・FindServers・FindServersOnNetwork）だけに使わせ、ほかの要求（セッションの作成など）は BadSecurityPolicyRejected で断る。テストは `opcua/interop_gopcua_discovery_test.go`（gopcua で一覧を読む）と、`TestPython_Asyncua`
 - 証明書のストア（`PKIDir`）は、サーバーは設定フォルダの `pki`、クライアントは `pki-client`（`protocols.Factories()` / `ClientFactories()` が `Factory.PKIDir` / `ClientFactory.PKIDir` に入れる。空なら exe と同じフォルダ。テストは一時フォルダにする）
   - 以前は exe と同じフォルダで、版を上げる（別のフォルダの exe にする）と信頼の一覧を引き継がず、`KARAKURI_CONFIG_DIR` にも従わなかった。初めて使うときに、exe と同じフォルダの `pki` / `pki-client` から引き継ぐ（#154 PCP10）
   - 自分の証明書は、サーバーは暗号化したエンドポイントで起動したとき、クライアントは None 以外でつないだときに uastack が作る（`own/certs`）
