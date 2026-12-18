@@ -3,7 +3,7 @@ module karakuri
 go 1.25.0
 
 require (
-	github.com/bamchoh/uastack v0.1.2
+	github.com/bamchoh/uastack v0.1.3
 	github.com/dop251/goja v0.0.0-20260106131823-651366fbe6e3
 	github.com/future-architect/go-mcprotocol v0.0.0-20210518065132-abfb4ef2fb9b
 	github.com/google/uuid v1.6.0

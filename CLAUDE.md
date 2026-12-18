@@ -1053,8 +1053,9 @@ JavaScript（goja）でPLC動作を記述。
 
 #### OPC UA ライブラリ
 
-- **bamchoh/uastack v0.1.2**（サーバーは `github.com/bamchoh/uastack/server`、クライアントは `github.com/bamchoh/uastack/client`）
+- **bamchoh/uastack v0.1.3**（サーバーは `github.com/bamchoh/uastack/server`、クライアントは `github.com/bamchoh/uastack/client`）
 - v0.1.2 より前は、自動のつなぎ直し（`AutoReconnect`）でセッションを作り直すと keep-alive とデータ競合になる（`go test -race` が落ちる）。サブスクリプションが `AutoReconnect` を使うので、v0.1.2 以上にする
+- v0.1.3 より前は、None のエンドポイントがないサーバー（暗号化したエンドポイントだけ）が、None のセキュアチャネルをすべて断った。OPC Foundation の .NET のクライアント・UaExpert・asyncua は、None のチャネルでエンドポイントの一覧を読んでから暗号化してつなぐので、つなげなかった（#156 で asyncua から見つけた）。v0.1.3 から OPC Foundation のスタックと同じく、None のチャネルを探索（GetEndpoints・FindServers・FindServersOnNetwork）だけに使わせ、ほかの要求（セッションの作成など）は BadSecurityPolicyRejected で断る。テストは `opcua/interop_gopcua_discovery_test.go`（gopcua で一覧を読む）と、`TestPython_Asyncua`
 - 証明書のストア（`PKIDir`）は、サーバーは設定フォルダの `pki`、クライアントは `pki-client`（`protocols.Factories()` / `ClientFactories()` が `Factory.PKIDir` / `ClientFactory.PKIDir` に入れる。空なら exe と同じフォルダ。テストは一時フォルダにする）
   - 以前は exe と同じフォルダで、版を上げる（別のフォルダの exe にする）と信頼の一覧を引き継がず、`KARAKURI_CONFIG_DIR` にも従わなかった。初めて使うときに、exe と同じフォルダの `pki` / `pki-client` から引き継ぐ（#154 PCP10）
   - 自分の証明書は、サーバーは暗号化したエンドポイントで起動したとき、クライアントは None 以外でつないだときに uastack が作る（`own/certs`）
