@@ -1,0 +1,87 @@
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw structs: 3
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.fields: 1
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.shape: 4
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.type: "DATE_AND_TIME"
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0: 0xd2
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.fields: 4
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.shape: 1
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.type: "USINT"
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0: 0x44
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.shape: 8
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.dims: 1
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.lower: -2
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.size: 2
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.elem.shape: 7
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.elem.struct: "S0"
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.elem.f0: 0x21
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.v.f0: 0x1684
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.v.f0: 0x16b98
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.shape: 6
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.struct: "S0"
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.f0: 0x5cf7
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f3.shape: 7
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f3.struct: "S0"
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f3.f0: 0x73
+# 2026/12/18 20:56:49.917723 [TestProperty_ValueWordsRoundTrip] 構造体型 S1: フィールド f1 の要素の構造体型 S0 がありません
+# 
+v0.4.8#8315192384372292627
+0x7fc240b2e3c6a
+0x1f68638356e826
+0xffffffffffffffff
+0x3aeb4c97bbc2c
+0xf6b7b2f220311
+0x0
+0x180c1dba0fb55a
+0x1af531b77641dd
+0x4
+0x1f3d439969aab6
+0xffffffffffffffff
+0x111e47e8b69dd8
+0xd2
+0x8f2e29ca22409
+0xc4cf301d238ac
+0x3
+0x1bc5bfe873b54a
+0x1391e0d59e8e88
+0x1
+0x922ba10b6101f
+0x5
+0x15f5b45fdba9d0
+0x44
+0x1aa631c307e296
+0x1b9ac63cce3757
+0x8
+0x1031dfd8d23377
+0x13be2f31a71453
+0x0
+0x193aef3ff49196
+0xaf47267ededdc
+0x1
+0xeae7855f404d7
+0xfd760ad665b77
+0x1
+0x1b714e1afeefad
+0x1d7202dab3d2ef
+0x7
+0x861c8cc58a8e9
+0x0
+0xbae946caf341b
+0x21
+0x15e23feac20dbd
+0x1684
+0x1711b1d5ae5118
+0x16b98
+0x1606a4d361d737
+0x1adf1c10b3db49
+0x6
+0x18ea65e9bbbb48
+0x0
+0x16c27f8382fd9e
+0x5cf7
+0x12e3d96d3afa44
+0xe4b65a85e584c
+0x7
+0x1cae6ee6ceec1c
+0x0
+0xec46d28e99b60
+0x73

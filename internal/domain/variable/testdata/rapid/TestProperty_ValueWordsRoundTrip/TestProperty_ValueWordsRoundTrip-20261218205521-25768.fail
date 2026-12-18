@@ -1,0 +1,235 @@
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw structs: 2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.fields: 4
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.shape: 8
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.dims: 3
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.lower: -2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.size: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.lower: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.size: 2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.lower: -1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.size: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.elem.shape: 3
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.elem.type: "DINT"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.elem: 182
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.v: -6
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.v: -1240459820
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f1.shape: 5
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f1.type: "DINT"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f1: 24
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f2.shape: 2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f2.type: "UDINT"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f2: 0x73b
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f3.shape: 0
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f3.type: "ULINT"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f3: 0x90
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.fields: 3
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.shape: 9
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.dims: 3
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.lower: -2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.size: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.lower: 0
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.size: 2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.lower: 2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.size: 3
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.elem.shape: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.elem.type: "LINT"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.elem: -86
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.v: 7
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.v: 32408479
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.v: -495
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.v: -1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.v: -22550478
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.v: -1987747769
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.shape: 2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.type: "TIME_OF_DAY"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1: 0x7c7
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.shape: 8
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.dims: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.lower: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.size: 3
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.elem.shape: 4
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.elem.type: "BOOL"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.elem: false
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.v: true
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.v: false
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.v: true
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.shape: 7
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.struct: "S0"
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.f0: 1
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.f0: 35293
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.f1: 1000183317
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.f2: 0xc
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.f3: 0x2
+# 2026/12/18 20:55:21.305182 [TestProperty_ValueWordsRoundTrip] [rapid] draw order: variable.Order{Endianness:"big", ByteOrder:"big"}
+# 2026/12/18 20:55:21.305854 [TestProperty_ValueWordsRoundTrip] S0（{Endianness:big ByteOrder:big}）: map[string]interface {}{"f0":[]interface {}{[]interface {}{[]interface {}{1}, []interface {}{35293}}}, "f1":1000183317, "f2":0xc, "f3":0x2} → [0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000] → map[string]interface {}{"f0":[]interface {}{[]interface {}{[]interface {}{0}, []interface {}{0}}}, "f1":0, "f2":0x0, "f3":0x0}
+# 
+v0.4.8#12505988554609156368
+0x194843ea999317
+0xeefa402034fd1
+0x2
+0x110ffac0614597
+0x44c00080c7b75
+0x3
+0x798a3f31cdd03
+0x9d15a872e3c57
+0x8
+0x29a78defcc4e6
+0x1bcfa79a2af0e8
+0x2
+0x16737d47b8c087
+0x51125c91052d0
+0x1
+0x1838541d7da279
+0x4863197c043e
+0x0
+0xbf9c6f495c32e
+0xebfce27459c98
+0x1
+0x1b56a00ddc10d
+0x11964b791ac015
+0x1
+0x1cfa4a58c409e1
+0xbf65525b1ce26
+0x0
+0x403f1bef5d40d
+0x10268f8bdfbc27
+0x0
+0x416088e5a7d8c
+0x148fb5b8923829
+0x3
+0x14527e6462bd49
+0x3
+0xc1462fc1fdd26
+0x10b81ced796dc0
+0xb6
+0x1485e16147cf7c
+0xc0048e7ee90be
+0x5
+0x1e5d16185615a3
+0x1dfb0e9135eba5
+0x49efea2b
+0x1ecdc26219954b
+0x72698c1758654
+0x5
+0x65d66674e9f8b
+0x3
+0x6bdb462f4bc6d
+0xa5a5534139833
+0x18
+0x13ffb6f1e1f3d1
+0x9137734d80edc
+0x2
+0x1df3763681c9dc
+0x7
+0x13ed4546dbfed6
+0x73b
+0xcc61a1e4a986b
+0x98982b3c345d
+0x0
+0x106bf8005c87c7
+0x8
+0xdf636c7c9ee93
+0x90
+0x10cf39ddeafb93
+0x435166b66d94c
+0x2
+0x1a5cc8e6c54623
+0x1fcf3d93b83d67
+0xffffffffffffffff
+0xb89c815cc10d4
+0x18c8748b11c1b1
+0x2
+0x1ab7f01f8bcc22
+0x18f83cd8437c31
+0x1
+0x43fe2deb739de
+0xc1d594f46a43d
+0x0
+0x6a58b91cb2baa
+0x17ffe73dce0410
+0x0
+0x5a841d11f0829
+0x19b0e00cc9df69
+0x1
+0xe2b0bd8f317c8
+0x1754c7d371a2e1
+0x2
+0x4a652a7b2778b
+0x44b926d8373a7
+0x2
+0x16222efcab85a0
+0x26d45f10e6ad6
+0x1
+0x97eed15b5bca8
+0x4
+0x1f18757136d73c
+0xacdac28a09c81
+0x55
+0x6275037c53420
+0x4ce7a8457ac5a
+0x7
+0x5efa7cb730c0d
+0x18aa958dbe7841
+0x1ee839f
+0x14e8034de71bda
+0xd99b4f3ac3d53
+0x1ee
+0x1a24d7db55fc10
+0xf4cc5aacb6bf
+0x0
+0x18aa834c9b876a
+0x1925ebe7d6d1aa
+0x15817cd
+0x1c1a126c9eca83
+0x1b57daecf5fb15
+0x767a9fb8
+0xa618c3a354201
+0x13e341eacb68ec
+0x2
+0x1de275e46cab41
+0xe
+0x13fbc5fb1abb4d
+0x7c7
+0x8a598124ff517
+0xe3d5ee169f048
+0x8
+0x181007a91dbc69
+0xe7ae7e1d5814f
+0x0
+0xf61d2768b0391
+0x3c5f68b47915f
+0x1
+0x172725c878bf45
+0x1b632eae907969
+0x2
+0x1c7deeeb1dc2a2
+0xe66febecc895d
+0x4
+0x1dc51abe9a0704
+0x0
+0x0
+0x1
+0x0
+0x1
+0x10877f7ff8e6c0
+0xd2a8c0d901228
+0x7
+0x16e67ea3fda93c
+0x0
+0x345dfd6c798b9
+0x1dc418b0ca45c
+0x1
+0x6fb42ad515cc1
+0x171212cd930f0d
+0x89dd
+0xee6a328897b59
+0x1e98c27c53c078
+0x3b9d9615
+0xef2046c3e7198
+0xc
+0x31810e2d0f83d
+0x2
+0x198595ae20fcf5
+0x0
+0x1a65901f5464e
+0x0

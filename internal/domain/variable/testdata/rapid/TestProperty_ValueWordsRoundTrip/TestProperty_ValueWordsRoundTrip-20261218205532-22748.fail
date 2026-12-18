@@ -1,0 +1,275 @@
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw structs: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.fields: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.shape: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0.type: "INT"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S0.f0: 7
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.fields: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.shape: 6
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.struct: "S0"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f0.f0: 0
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.shape: 7
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.struct: "S0"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f1.f0: -26148
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.shape: 0
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2.type: "LINT"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S1.f2: -2
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.fields: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f0.shape: 0
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f0.type: "SINT"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f0: 51
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f1.shape: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f1.type: "DATE_AND_TIME"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f1: 0x24cf3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.shape: 8
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.dims: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.lower: -1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.size: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.shape: 8
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.dims: 2
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.lower: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.size: 2
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.lower: -3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.size: 2
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.elem.shape: 6
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.elem.struct: "S1"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.elem.f0.f0: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.elem.f1.f0: -1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.elem.f2: -3346
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f0.f0: 9
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f1.f0: -25459
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f2: -60867
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f0.f0: -14
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f1.f0: 3671
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f2: 31236
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f0.f0: 6119
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f1.f0: 16701
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f2: -128416668823
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f0.f0: -2
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f1.f0: 5
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.elem.v.f2: -40839
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f0.f0: -8679
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f1.f0: 3
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f2: -242
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f0.f0: 18216
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f1.f0: -1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f2: -333735
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f0.f0: 11
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f1.f0: 6024
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f2: -9288086
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f0.f0: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f1.f0: 0
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw S2.f2.v.f2: -6852
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.shape: 8
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.dims: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.lower: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.size: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.elem.shape: 2
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.elem.type: "TIME"
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.elem: 1
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.v: -16
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] [rapid] draw order: variable.Order{Endianness:"little", ByteOrder:"little"}
+# 2026/12/18 20:55:32.996113 [TestProperty_ValueWordsRoundTrip] ARRAY[1..1] OF TIME（{Endianness:little ByteOrder:little}）: []interface {}{"T#-16ms"} → [0010 0000] → []interface {}{"T#16ms"}
+# 
+v0.4.8#8078806214158302432
+0x42a3f5e8dbeed
+0x1d0f684bcdc758
+0x3
+0xfd9d87353d0a8
+0xef12db3038e05
+0x0
+0x59be00e3fffed
+0xe15b80e474002
+0x1
+0x1628d5194a4881
+0x2
+0xb977a0ebed23a
+0x748f95f8f6ff6
+0x7
+0xc0d3930951469
+0x187fb1eb06a156
+0x2
+0x1cbe20de8e038c
+0x1a77a32faa2cc0
+0x6
+0x17664b027eac81
+0x0
+0x88d06cf7fb753
+0x6fff9e2b2fd2
+0x0
+0x106491a67447dd
+0x1825e958a49f13
+0x7
+0x15aac7682842c4
+0x0
+0x1bd9a3dd3a9159
+0x1aaf75f762638f
+0x6623
+0x5ef75058f08d4
+0x1e3410148ca453
+0x0
+0xcdb6dd9506836
+0x4
+0x10550c665c8e3c
+0xb2fd5e1b77a7
+0x1
+0x137e7b853e92b2
+0xf027977c60551
+0x2
+0x154ec6dc5a2bf
+0x9510c4e90188
+0x0
+0x2b85d558f8e53
+0x1
+0x9218be9daef65
+0xe7a62617acf8f
+0x33
+0xcaef5bbf523a2
+0x15504e921db1bf
+0x3
+0x1f2c858a2578c9
+0xffffffffffffffff
+0x180cccf570174a
+0x24cf3
+0x3e3a255000e70
+0xaba396259f551
+0x8
+0x1197e94e635438
+0x56d1ea5af69df
+0x0
+0x179d816fe06447
+0x1eae548e79ba6e
+0x0
+0x1731ed9db6cc02
+0x12b8d435bb7ddc
+0x0
+0x167613c030a8cd
+0x1b3965a282313f
+0x8
+0x10a0698fbdbb6
+0x1b72d5f2b00969
+0x1
+0xaae20a6c89c34
+0x14dfe28ddcc128
+0x3
+0xcc058de371de6
+0x1233547d40e072
+0x1
+0x1d6d41467b2fff
+0xa0d1e6ad8cae1
+0x2
+0x1565aecb444bfd
+0x14e79917089a45
+0x1
+0xb53dcc7acf159
+0xfdaf1bfb1640d
+0x6
+0x1c51bfc999b9c
+0x1
+0xc2b7c3ad8e301
+0x76a332d626cf2
+0x3
+0x1015f12acbd738
+0x586ccf909f4b4
+0x0
+0x19cbc7db51f83c
+0x107bc7edb193ba
+0xd11
+0xb47b702c5683c
+0xeae36b286b9c4
+0x9
+0x16ec6af012409a
+0x1bb73a99893abf
+0x6372
+0x1279a01cada753
+0x13f643263d249a
+0xedc2
+0x1debafba8cf5bb
+0xa974e2e07b236
+0xd
+0x55f1445e18d52
+0x1ab4b04d73e96c
+0xe57
+0xfd5b674cfc510
+0x129a591c9b2422
+0x7a04
+0x55b4fcd60809
+0x18414ee7d96221
+0x17e7
+0x1e0237c6a90a5
+0x1bbd618f420948
+0x413d
+0x158373700b41f5
+0x1cc072ea6e688e
+0x1de63adc96
+0x164590a0326bb5
+0x8c485a523705b
+0x1
+0xdae3c51691b66
+0x6cfeec14e569f
+0x5
+0x11bc47d8d3ccce
+0x13ec2bb6b49a4e
+0x9f86
+0x1a8760bed103b4
+0x1aa29f48d6bc1b
+0x21e6
+0x195a6be4a27a4
+0x3693edd390912
+0x3
+0x1019944da97ef1
+0xc15c8d2ba6e51
+0xf1
+0x4533a9b3c7886
+0x1d639707e0094b
+0x4728
+0x1506f77b48a80a
+0x1f2942f1bbace
+0x0
+0x1a92124d298ea8
+0x16b5e4e5cac37c
+0x517a6
+0x4d12a0cd43688
+0xc2b53ef7be397
+0xb
+0x24efb38a0968d
+0x1e78e3265d9291
+0x1788
+0x153b5a2e6e3e19
+0x183eb69febaecc
+0x8db995
+0x32b9a8e3c546d
+0xea4005300f71
+0x1
+0x2daed013553a3
+0x17c20a5e8df1c
+0x0
+0x167c1f84fe36cb
+0x116724df22b09c
+0x1ac3
+0x103201e7ba6e8
+0x1de548645e64a4
+0x8
+0xeda9a08d87a26
+0x9677a8e3fbf1e
+0x0
+0xe70bac77144c
+0x1d4b7d8f8ffe88
+0x1
+0x17aba695098552
+0x134cb5ef270c55
+0x0
+0x2f258434450b1
+0x1aa32d43bcbd05
+0x2
+0x1b8e2fa4149c84
+0xc
+0x663aaefbf6038
+0x90c860ed3f6f1
+0x1
+0x1bef8215f03665
+0x93ac473fe974b
+0xf
+0x1c6611067e2a0e
+0x1
+0x1cbd8648bef644
+0x1

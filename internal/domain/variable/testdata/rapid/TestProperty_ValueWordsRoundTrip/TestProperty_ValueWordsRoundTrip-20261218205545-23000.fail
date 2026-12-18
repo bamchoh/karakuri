@@ -1,0 +1,22 @@
+# 2026/12/18 20:55:45.319954 [TestProperty_ValueWordsRoundTrip] [rapid] draw structs: 0
+# 2026/12/18 20:55:45.319954 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.shape: 4
+# 2026/12/18 20:55:45.319954 [TestProperty_ValueWordsRoundTrip] [rapid] draw v.type: "TIME_OF_DAY"
+# 2026/12/18 20:55:45.319954 [TestProperty_ValueWordsRoundTrip] [rapid] draw v: 0x6
+# 2026/12/18 20:55:45.319954 [TestProperty_ValueWordsRoundTrip] [rapid] draw order: variable.Order{Endianness:"little", ByteOrder:"big"}
+# 2026/12/18 20:55:45.319954 [TestProperty_ValueWordsRoundTrip] TIME_OF_DAY（{Endianness:little ByteOrder:big}）: "TOD#00:00:00.006" → [FFFA FFFF] → "TOD#17:02:47.290"
+# 
+v0.4.8#2124408785042351302
+0x133827fe1241d4
+0x1b1ec4b4d17c0
+0x0
+0x1e0ea7ddc63794
+0x11f4b7f7edec31
+0x4
+0xcb9d8a7820ed0
+0xe
+0xb5cebe821250e
+0x6
+0xfaed1ffe30d01
+0x1
+0x7f1aeffc10d57
+0x0
