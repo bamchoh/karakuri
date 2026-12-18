@@ -95,8 +95,11 @@ type syncEntry struct {
 	changes   uint64      // この同期以外から変数が変わった回数
 	userValue interface{} // この同期以外から最後に書かれた値
 
-	synced       bool // 機器から一度でも読めたか
-	last         DeviceImage
+	synced bool // 機器から一度でも読めたか
+	last   DeviceImage
+	// lastAsValue は、last を変数の値にしてから書き直した内容。変数の値では作り直せない内容（BOOL のワードの 2、
+	// 9999 年を超える DATE、STRING の NUL のあとの文字など）は、last と違う。変数がこの内容のままなら、変わっていないので書かない
+	lastAsValue  DeviceImage
 	pending      *DeviceImage
 	writeErr     string
 	readFailures int
@@ -193,8 +196,10 @@ func (d *DeviceSync) OnVariableChanged(v *variable.Variable, mappings []variable
 		e.synced = false
 	} else if e.state != SyncStateInvalid && e.synced {
 		if img, ok := d.imageOf(v, e); ok {
-			if img.equal(e.last) {
-				e.pending = nil // 機器と同じ値に戻った
+			if img.equal(e.last) || img.equal(e.lastAsValue) {
+				// 機器と同じ値に戻った。読んだ値のまま（名前の変更・同じマッピングの保存などの通知）なら、
+				// 書き直した内容が機器と違っても、書かない（機器の値を、丸めた値で上書きしない）
+				e.pending = nil
 			} else {
 				e.pending = &img
 				notify = true
@@ -327,6 +332,16 @@ func (d *DeviceSync) ApplyRead(block ReadBlock, words []uint16, bits []bool, at 
 			continue
 		}
 		e.last = img
+		e.lastAsValue = img
+		read := *mv.v
+		read.Value = value
+		// 変数ストアは、入れるときに型に合わせ直す（REAL のシグナリング NaN はクワイエット NaN になる）ので、同じ変換を通す
+		if conv, err := variable.ConvertValueWithResolver(value, mv.v.DataType, d.varStore.TypeResolver()); err == nil {
+			read.Value = conv
+		}
+		if asValue, ok := d.imageOf(&read, e); ok {
+			e.lastAsValue = asValue
+		}
 		e.synced = true
 		updates = append(updates, update{id: mv.v.ID, value: value, changes: e.changes})
 	}
@@ -491,6 +506,7 @@ func (d *DeviceSync) WriteDone(w PendingWrite) {
 		return
 	}
 	e.last = w.Image
+	e.lastAsValue = w.Image
 	e.writeErr = ""
 	if e.pending != nil && e.pending.equal(w.Image) {
 		e.pending = nil
