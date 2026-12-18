@@ -334,6 +334,13 @@ func TestClients_CRUD(t *testing.T) {
 	}
 	api.do("POST", "/api/clients", `{"protocolType":"nope"}`).isError(http.StatusBadRequest)
 
+	// 一覧（以前は、一覧を読むテストがなかった。#157）
+	var list []application.ClientDTO
+	api.do("GET", "/api/clients", "").status(http.StatusOK).json(&list)
+	if len(list) != 1 || list[0].ID != c.ID || list[0].Name != "PLC1" {
+		t.Fatalf("一覧: %+v", list)
+	}
+
 	for _, ref := range []string{c.ID, "PLC1"} {
 		var got application.ClientDTO
 		api.do("GET", "/api/clients/"+ref, "").status(http.StatusOK).json(&got)
@@ -357,6 +364,10 @@ func TestClients_CRUD(t *testing.T) {
 	api.do("POST", "/api/clients/PLC2/disconnect", "").status(http.StatusNoContent)
 	api.do("DELETE", "/api/clients/PLC2", "").status(http.StatusNoContent)
 	api.do("GET", "/api/clients/PLC2", "").isError(http.StatusNotFound)
+	api.do("GET", "/api/clients", "").status(http.StatusOK).json(&list)
+	if len(list) != 0 {
+		t.Errorf("削除したあとの一覧: %+v", list)
+	}
 	api.do("POST", "/api/clients/PLC2/send", `{"request":"41"}`).isError(http.StatusNotFound)
 }
 

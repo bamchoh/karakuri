@@ -193,6 +193,36 @@ test.describe("変数追加ダイアログ", () => {
     ]);
   });
 
+  // 以前は、初期値の既定が "0"、配列の要素が数値の 0 で、ホストが読めずに断った（#157）
+  test("時間と日付の変数と、その配列を、初期値を入れずに追加できる", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "変数を追加" }).click();
+    const dialog = dialogByTitle(page, "変数を追加");
+    await field(dialog, "変数名:").fill("Elapsed");
+    await field(dialog, "データ型:").selectOption("TIME");
+    await expect(field(dialog, "初期値:")).toHaveValue("T#0ms");
+    await field(dialog, "初期値:").fill("");
+    await dialog.getByRole("button", { name: "追加" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      variableRow(page, "Elapsed").locator("td.var-value"),
+    ).toHaveText("T#0ms");
+
+    await page.getByRole("button", { name: "変数を追加" }).click();
+    await field(dialog, "変数名:").fill("Days");
+    await field(dialog, "型カテゴリ:").selectOption("array");
+    await field(dialog, "要素型:").selectOption("DATE");
+    await field(dialog, "開始インデックス(1次元目):").fill("0");
+    await field(dialog, "終了インデックス(1次元目):").fill("1");
+    await dialog.getByRole("button", { name: "追加" }).click();
+    await expect(dialog).toBeHidden();
+    expect((await getVariable(page, "Days")).value).toEqual([
+      "D#1970-01-01",
+      "D#1970-01-01",
+    ]);
+  });
+
   test("構造体型は、型が登録されているときだけ選べる", async ({ page }) => {
     await page.getByRole("button", { name: "変数を追加" }).click();
     let dialog = dialogByTitle(page, "変数を追加");

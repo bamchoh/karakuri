@@ -50,16 +50,46 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      # 画面の単体テスト（Vitest）。開発サーバーなしで走る、純粋な関数のテスト
-      - name: 画面の単体テスト
+      # 画面の単体テスト（Vitest）。開発サーバーなしで走る、純粋な関数のテスト。
+      # カバレッジを、実行のページの要約に書く（合否には使わない。#157）
+      - name: 画面の単体テスト（カバレッジつき）
         working-directory: frontend
-        run: npm test
+        shell: bash
+        run: |
+          npm run test:coverage | tee "$RUNNER_TEMP/vitest-coverage.txt"
+          {
+            echo "## 画面の純粋な関数のカバレッジ"
+            echo
+            echo '```'
+            sed -n '/^-----/,$p' "$RUNNER_TEMP/vitest-coverage.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: go vet
         run: go vet ./...
 
-      - name: Go のテスト
-        run: go test -count=1 ./...
+      # カバレッジは internal の全部を、どのパッケージのテストで通ったかによらず数える（-coverpkg）
+      # bash で動かす（PowerShell は -coverprofile=coverage.out を「-coverprofile=coverage」と「.out」に分けて渡す）
+      - name: Go のテスト（カバレッジつき）
+        shell: bash
+        run: go test -count=1 -coverpkg=./internal/... -coverprofile=coverage.out ./...
+
+      # パッケージごとの割合と、テストで一度も通らない関数を、実行のページの要約に書く（合否には使わない。#157）
+      - name: Go のカバレッジを報告する
+        shell: bash
+        run: |
+          .github/scripts/go-coverage-summary.sh coverage.out >> "$GITHUB_STEP_SUMMARY"
+          go tool cover -html=coverage.out -o coverage.html
+
+      # どの行を通っていないかは、ここから取り出して見る
+      - name: カバレッジの詳細を残す
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: |
+            coverage.html
+            frontend/coverage
+          retention-days: 14
 
       # ベンチマークを 1 回ずつ流す（壊れていないかだけを見る。速さは比べない: 実行環境の速さがぶれるため）。
       # 遅くなる作りに戻っていないかは、ふだんのテストが回数で確かめる（variable_datastore_scaling_test.go）

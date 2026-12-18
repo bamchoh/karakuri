@@ -6,3 +6,4 @@ e2e/.results/
 e2e/.screenshots/
 package-lock.json
 package.json.md5
+coverage/
