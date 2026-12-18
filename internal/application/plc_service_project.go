@@ -120,7 +120,7 @@ func (s *PLCService) ExportProject() *ProjectDataDTO {
 			ID:              v.ID,
 			Name:            v.Name,
 			DataType:        string(v.DataType),
-			Value:           normalizeVariableValueForJSON(v.Value, v.DataType),
+			Value:           stringify64(v.Value),
 			Mappings:        mappingDTOs,
 			NodePublishings: npDTOs,
 		})

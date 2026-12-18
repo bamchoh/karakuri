@@ -115,13 +115,13 @@ func TestVariables_ByNameAndMetadata(t *testing.T) {
 	// 名前だけ変える（型はそのまま）
 	var renamed application.VariableDTO
 	api.do("PUT", "/api/variables/Speed", `{"name":"Speed2"}`).status(http.StatusOK).json(&renamed)
-	if renamed.Name != "Speed2" || renamed.DataType != "INT" || renamed.Value != float64(12) {
+	if renamed.Name != "Speed2" || renamed.DataType != "INT" || renamed.Value != int64(12) {
 		t.Errorf("名前を変えたあと: %+v", renamed)
 	}
 	// 型を変えると値は既定値
 	var retyped application.VariableDTO
 	api.do("PUT", "/api/variables/Speed2", `{"dataType":"DINT"}`).status(http.StatusOK).json(&retyped)
-	if retyped.Name != "Speed2" || retyped.DataType != "DINT" || retyped.Value != float64(0) {
+	if retyped.Name != "Speed2" || retyped.DataType != "DINT" || retyped.Value != int64(0) {
 		t.Errorf("型を変えたあと: %+v", retyped)
 	}
 	api.do("PUT", "/api/variables/Speed2", `{"dataType":"NOPE"}`).isError(http.StatusBadRequest)

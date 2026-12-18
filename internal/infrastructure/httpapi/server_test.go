@@ -272,7 +272,7 @@ func TestVariables_CRUD(t *testing.T) {
 
 	var created application.VariableDTO
 	api.do("POST", "/api/variables", `{"name":"Speed","dataType":"INT","value":12}`).status(http.StatusCreated).json(&created)
-	if created.ID == "" || created.Name != "Speed" || created.DataType != "INT" || created.Value != float64(12) {
+	if created.ID == "" || created.Name != "Speed" || created.DataType != "INT" || created.Value != int64(12) {
 		t.Fatalf("作成した変数が違う: %+v", created)
 	}
 
@@ -287,7 +287,7 @@ func TestVariables_CRUD(t *testing.T) {
 	}
 
 	api.do("PUT", "/api/variables/"+created.ID+"/value", `{"value":345}`).status(http.StatusNoContent)
-	if vars := list(); vars[0].Value != float64(345) {
+	if vars := list(); vars[0].Value != int64(345) {
 		t.Errorf("更新後の値 = %v, want 345", vars[0].Value)
 	}
 
