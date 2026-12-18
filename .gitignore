@@ -11,3 +11,5 @@ frontend/coverage/
 coverage.out
 coverage.txt
 coverage.html
+# rapid（プロパティベーステスト）が失敗したときの記録。ミューテーションテストでも書かれるので入れない
+**/testdata/rapid/

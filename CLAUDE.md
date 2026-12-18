@@ -807,6 +807,10 @@ JavaScript（goja）でPLC動作を記述。
   - 2026-11-17 の開発 PC（i7-11800H）: 保持レジスタ 125 個の読み取り 20µs、100 個の書き込み 0.29ms（変数 100 個と FINS の DM に反映）、変数 1 つの書き込み 3µs、OPC UA の読み取り 45µs
   - 大きいもの（`bench_large_test.go`）: 構造体 10000 個の配列の要素 1 つ・レジスタ 1 ワードの書き込み、OPC UA の起動中の公開の保存（1 つずつ・まとめて）
   - 変数の数に比例して増えること（2 乗で増えないこと）は、`internal/infrastructure/adapter` の `BenchmarkVariableBackedDataStore_WriteWords`（変数 100 個と 1000 個で、1 変数あたりの時間を比べる）で見る
+- **プロパティベーステスト**（`pgregory.net/rapid`。#155）: 入力をランダムに作り、どの入力でも成り立つべき性質を確かめる。失敗したら、rapid が小さくした例と再現の指定（`-rapid.failfile`）を出す。ふだんは 100 通り、探すときは `go test -run TestProperty ./internal/domain/variable -rapid.checks=20000`
+  - 変数の値（`domain/variable/property_test.go`）: ランダムな構造体型（DAG）・1〜3 次元の配列（開始の添字は 0 以外も）・全部のスカラー型の値を、両方の並びでワードにして読み戻すと元の値・ワード数は型のワード数・`ConvertValue` しても変わらない。時間と日付の文字の往復、TIME の別の書き方、整数の範囲（Go の整数と JSON の数）
+  - 失敗の記録（`testdata/rapid/`）は git に入れない（ミューテーションテストでも書かれる）。不具合が見つかったら、直して、小さくした例をふつうのテストに書く
+  - 生成器は、型から値を直接作る（型を選び直して探す作りにすると、rapid が例を小さくするときに同じ型しか出なくなり、値を作れない）
 - **ミューテーションテスト**（テストが、わざと壊したコードに気づくか。#157）: go-gremlins（`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`。Windows で動き、作業コピーは書き換えない）。CI では流さない（Modbus のパッケージだけで 30 分かかる）。テストを足したとき・境界の比較を変えたときに、手元でパッケージごとに流す
   - 流し方: `gremlins unleash ./internal/domain/variable -S l --timeout-coefficient 5`（生き残ったものだけを出す）。1 つの中身を見るのは `--mutant <ID> --output-diff-statuses l`
   - 2026-12-18 の結果（殺せた割合）: variable 87%・adapter 72%・modbus/rtu 84%・modbus 82%・fins 86%・slmp 83%。生き残ったもののうち、意味のあるものにテストを足した（`variable/boundary_test.go`・`adapter/variable_datastore_edges_test.go`・`modbus/client_bounds_test.go`・`fins/edges_test.go`・`slmp/edges_test.go`）
