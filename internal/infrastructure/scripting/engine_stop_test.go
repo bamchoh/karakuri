@@ -124,6 +124,16 @@ func waitUntil(t *testing.T, cond func() bool) {
 	}
 }
 
+// valueOf は、変数のいまの値
+func valueOf(t *testing.T, vs *variable.VariableStore, name string) interface{} {
+	t.Helper()
+	v, err := vs.GetVariableByName(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v.Value
+}
+
 func mustID(t *testing.T, vs *variable.VariableStore, name string) string {
 	t.Helper()
 	v, err := vs.GetVariableByName(name)

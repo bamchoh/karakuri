@@ -326,14 +326,8 @@ func TestScriptEngine_StartStopScript(t *testing.T) {
 		t.Error("expected script to be running")
 	}
 
-	// 少し待ってカウンターが増加していることを確認
-	time.Sleep(200 * time.Millisecond)
-
-	v, _ := vs.GetVariableByName("Counter")
-	val := v.Value.(int16)
-	if val < 2 {
-		t.Errorf("expected counter >= 2, got %d", val)
-	}
+	// 周期ごとにカウンターが増える（2 回以上）
+	waitUntil(t, func() bool { return valueOf(t, vs, "Counter").(int16) >= 2 })
 
 	// スクリプト停止
 	err = engine.StopScript("test-1")
@@ -416,23 +410,17 @@ func TestScriptEngine_StartScript_ReplaceRunning(t *testing.T) {
 	s1 := script.NewScript("test-1", "script1", `vars.Val = 111`, 50*time.Millisecond, 0)
 	s2 := script.NewScript("test-1", "script1-updated", `vars.Val = 222`, 50*time.Millisecond, 0)
 
-	// 最初のスクリプト開始
-	_ = engine.StartScript(s1)
-	time.Sleep(100 * time.Millisecond)
-
-	v, _ := vs.GetVariableByName("Val")
-	if v.Value != int16(111) {
-		t.Errorf("expected int16(111), got %v", v.Value)
+	// 最初のスクリプト開始。書くまで待つ（以前は 100ms 決め打ちで待ち、遅い CI で最初の実行が間に合わずに落ちた）
+	if err := engine.StartScript(s1); err != nil {
+		t.Fatal(err)
 	}
+	waitUntil(t, func() bool { return valueOf(t, vs, "Val") == int16(111) })
 
 	// 同じIDで別のスクリプトを開始（置き換え）
-	_ = engine.StartScript(s2)
-	time.Sleep(100 * time.Millisecond)
-
-	v, _ = vs.GetVariableByName("Val")
-	if v.Value != int16(222) {
-		t.Errorf("expected int16(222), got %v", v.Value)
+	if err := engine.StartScript(s2); err != nil {
+		t.Fatal(err)
 	}
+	waitUntil(t, func() bool { return valueOf(t, vs, "Val") == int16(222) })
 
 	// クリーンアップ
 	engine.StopAll()
@@ -584,7 +572,8 @@ func TestScriptEngine_RuntimeError_LoggedOncePerStreak(t *testing.T) {
 	}
 	defer engine.StopAll()
 
-	// 何周期も失敗しても、ログは 1 件
+	// 何周期も失敗しても、ログは 1 件（最初の 1 件が出るまで待ち、そのあと何周期か様子を見る）
+	waitUntil(t, func() bool { return len(rec.messages(LogLevelError)) >= 1 })
 	time.Sleep(150 * time.Millisecond)
 	errs := rec.messages(LogLevelError)
 	if len(errs) != 1 || !strings.Contains(errs[0], "boom") {
@@ -595,10 +584,12 @@ func TestScriptEngine_RuntimeError_LoggedOncePerStreak(t *testing.T) {
 	}
 
 	// 直ってから、また失敗すると出し直す
+	// （成功した周期を挟むまで待つ。以前は 80ms・150ms 決め打ちで待っていた）
 	vs.UpdateValueByName("Fail", false)
-	time.Sleep(80 * time.Millisecond)
+	waitUntil(t, func() bool { return engine.RunError("err-1") == "" })
 	vs.UpdateValueByName("Fail", true)
-	time.Sleep(150 * time.Millisecond)
+	waitUntil(t, func() bool { return len(rec.messages(LogLevelError)) >= 2 })
+	time.Sleep(50 * time.Millisecond)
 	if got := len(rec.messages(LogLevelError)); got != 2 {
 		t.Errorf("エラーのログ = %d 件, want 2", got)
 	}
